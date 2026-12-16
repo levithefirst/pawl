@@ -13,11 +13,14 @@
     "setup": "tsx scripts/setup.ts",
     "replay": "tsx scripts/replay.ts",
     "reset": "tsx scripts/reset.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test:js": "tsx --test \"scripts/**/*.test.ts\" \"cli/src/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p web/tsconfig.json",
+    "test:js": "tsx --test \"scripts/**/*.test.ts\" \"cli/src/**/*.test.ts\" \"web/src/**/*.test.ts\"",
     "test:rust": "cargo test --workspace",
     "test": "npm run test:rust && npm run test:js",
-    "pawl-check": "pawl-check"
+    "pawl-check": "pawl-check",
+    "build:web": "vite build web",
+    "demo": "npm run build:web && tsx web/server/server.ts",
+    "demo:recorded": "npm run build:web && vite preview web --port 4173 --strictPort"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.4.0"
@@ -25,7 +28,8 @@
   "devDependencies": {
     "@types/node": "22.19.1",
     "tsx": "4.23.16",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "vite": "8.4.4"
   },
   "workspaces": [
     "cli"

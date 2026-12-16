@@ -3,6 +3,17 @@
 Working notes for judges and for us. Every number and hash here was printed
 by a real run; the run each one comes from is named next to it.
 
+## Facts about 6 Dec 2026 (from Fluid, per the post mortem)
+
+Times are UTC. 12:42 UTC first drain; six pools drained between 12:42 and
+12:47 UTC; 13:00 UTC alert; 13:22 UTC pools paused: 40 minutes after the
+first drain. About $119.6K lost. The attack did not create any tokens.
+
+Our replay is a replica of the bug TYPE. Our setup mints test LIAR to some
+attacker accounts only because the replica's Short, Skim and Misdirected
+modes need a real balance to move; that is our test setup, not a claim
+about what the 6 Dec attacker did.
+
 ## Toolchain (verified 16 Dec 2026, 4:16 PM WAT)
 
 | Tool | Version | How checked |

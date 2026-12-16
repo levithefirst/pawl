@@ -3,6 +3,8 @@ resolver = "2"
 members = [
   "crates/pawl_guard",
   "crates/pool_math",
+  "crates/pool_core",
+  "crates/attack_tests",
   "contracts/liar_token",
   "contracts/pool_plain",
   "contracts/pool_pawl",

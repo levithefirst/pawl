@@ -1,0 +1,15 @@
+[package]
+name = "pool_core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+pool_math = { path = "../pool_math" }
+pawl_guard = { path = "../pawl_guard" }

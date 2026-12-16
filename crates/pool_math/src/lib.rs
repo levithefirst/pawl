@@ -20,7 +20,12 @@ pub const MAX_FEE_BPS: u32 = 1_000;
 /// The fee is applied to the input before the multiplication, which keeps the
 /// intermediate product at `reserve_out * in_after_fee` and avoids an extra
 /// factor of 10,000 that could overflow `i128`.
-pub fn amount_out(amount_in: i128, reserve_in: i128, reserve_out: i128, fee_bps: u32) -> Option<i128> {
+pub fn amount_out(
+    amount_in: i128,
+    reserve_in: i128,
+    reserve_out: i128,
+    fee_bps: u32,
+) -> Option<i128> {
     if amount_in <= 0 || reserve_in <= 0 || reserve_out <= 0 {
         return None;
     }
@@ -72,7 +77,13 @@ mod tests {
     #[test]
     fn never_pays_the_whole_reserve() {
         // A huge claim takes all but the last unit: floor rounding keeps 1.
-        let out = amount_out(100_000_000_000_000_000_000_000_000, 10_000_000_000, 10_000_000_000, 30).unwrap();
+        let out = amount_out(
+            100_000_000_000_000_000_000_000_000,
+            10_000_000_000,
+            10_000_000_000,
+            30,
+        )
+        .unwrap();
         assert_eq!(out, 9_999_999_999);
     }
 

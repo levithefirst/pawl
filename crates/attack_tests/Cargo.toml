@@ -1,0 +1,19 @@
+[package]
+name = "attack_tests"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Runs every liar mode against both pools with the same inputs."
+
+[lib]
+doctest = false
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+liar_token = { path = "../../contracts/liar_token" }
+pool_plain = { path = "../../contracts/pool_plain" }
+pool_pawl = { path = "../../contracts/pool_pawl" }
+pool_core = { path = "../pool_core" }
+pool_math = { path = "../pool_math" }
+pawl_guard = { path = "../pawl_guard" }

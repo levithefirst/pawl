@@ -182,6 +182,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 
 [[package]]
+name = "attack_tests"
+version = "0.1.0"
+dependencies = [
+ "liar_token",
+ "pawl_guard",
+ "pool_core",
+ "pool_math",
+ "pool_pawl",
+ "pool_plain",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "autocfg"
 version = "1.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1306,6 +1319,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "pool_core"
+version = "0.1.0"
+dependencies = [
+ "pawl_guard",
+ "pool_math",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "pool_math"
 version = "0.1.0"
 
@@ -1313,6 +1335,8 @@ version = "0.1.0"
 name = "pool_pawl"
 version = "0.1.0"
 dependencies = [
+ "pawl_guard",
+ "pool_core",
  "soroban-sdk",
 ]
 
@@ -1320,6 +1344,7 @@ dependencies = [
 name = "pool_plain"
 version = "0.1.0"
 dependencies = [
+ "pool_core",
  "soroban-sdk",
 ]
 

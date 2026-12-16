@@ -11,6 +11,5 @@ doctest = false
 
 [dependencies]
 soroban-sdk = { workspace = true }
+pool_core = { path = "../../crates/pool_core" }
 
-[dev-dependencies]
-soroban-sdk = { workspace = true, features = ["testutils"] }

@@ -24,7 +24,8 @@
     "check:dashes": "./scripts/check-dashes.sh",
     "extend": "tsx scripts/extend.ts",
     "check:fixtures": "tsx scripts/check-fixtures.ts",
-    "test:e2e": "npm run build:web && tsx --test web/e2e/*.e2e.ts"
+    "test:e2e": "npm run build:web && tsx --test web/e2e/*.e2e.ts",
+    "cost": "tsx scripts/cost.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.4.0"

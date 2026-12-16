@@ -2,52 +2,57 @@
   "network": "testnet",
   "networkPassphrase": "Test SDF Network ; September 2015",
   "rpcUrl": "https://soroban-testnet.stellar.org",
-  "createdAt": "2026-12-16T17:28:00.725Z",
-  "ledger": 6283685,
+  "createdAt": "2026-12-16T19:14:45.527Z",
+  "ledger": 6284966,
   "wasm": {
     "liar_token": {
-      "hash": "3c9e57009e27b1cbbe2c04948b4fe8e0f024b1741a5450f934c7c360ef6902ed",
-      "uploadTx": "4c2536a4193929c7fdc2b73c08bc87afa47d1d46fef4faedf6df3dca16eb41bd"
+      "hash": "96f98c5e35eefb5028c3d381d7f952dd9e189acbb2c330f429e0d8466983ec61",
+      "uploadTx": "7592ebef1981eed7c59078a96991ad68348cdca8c6224fc23d073813697cc371"
     },
     "pool_plain": {
       "hash": "920baab4508f9819b0989e9b09c4dcb969d26d3206e61d52f2bd4394a0351a0d",
-      "uploadTx": "d5bbab7a78424c3f30e25323cfae365936b2dcdc70601e0d4f82c01bb981b52e"
+      "uploadTx": "d1bb35a6c5c1829d3144233a102c5306242568f7bf7850f70fce4f28d6121f94"
     },
     "pool_pawl": {
       "hash": "e6fdd3011dc37d43921896c31a39cf4d87febb39da5915e7cebe7e8b23ed78e3",
-      "uploadTx": "31cea652a671d33daf2f333f0d91aa9e41c8b46510df320363426913f03086d5"
+      "uploadTx": "583fe61ffa97a515acde6563f3e18f481cf0f9c7d4cae2f7ddc9e94f4c5df63d"
     },
     "pawl_probe": {
       "hash": "cf19ab7fd50e6409c745b30ff0f7242866c9c494f628c7cd985d1ade965945f5",
-      "uploadTx": "9e51fe80a0071a2e37a98554d9738919c051f1f17bd582417bd121e3e4cc5187"
+      "uploadTx": "50b5de203abaeff32ea9199ef4274166f6ea4f1109643cf66649540d383870b2"
     }
   },
   "contracts": {
     "liar": {
-      "id": "CDFEJTVQFTAUYRZ3GUIV5M7M5HVED3YDLTLZOHAURQMK3SXZCPO2JRZV",
-      "deployTx": "a07346305cb76f149f7a5f218252cedead5abbbbb26744e8749a3dce04b01405"
+      "id": "CB7OVQT7BTALU2PCBAX6RZIN23EJA3FOPY4IJYJ3LKEMDXAWOVXIYS2O",
+      "deployTx": "7f9a9b2895961201fa119ab27b5b9d7f0d8332d57a96d7dca4d98063a8be283b"
     },
     "xlm": {
       "id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
       "note": "native XLM Stellar Asset Contract (built in, not deployed by us)"
     },
     "plain": {
-      "id": "CAQOYHVJBEO3SHNZGBZXLEGRL5QMKDVOJHEYLZI2CF6LTQCWAC4Q7A3T",
-      "deployTx": "4b3673c9307db37bc4be20ef5809367d602b1baf4042508a9829dcdc192913a9"
+      "id": "CDBUFCCUZHBNKSW3M77UYTGHYTB4WIAOMYII5VC5HQW75ASUORIJD3AQ",
+      "deployTx": "66bf48530d8f779bbe7b10b6236114a924a02dc3a9cf80fbd8405a47064d82d5"
     },
     "pawl": {
-      "id": "CBJ6EMCFQWKQREWOMZVSZIQ3EO7UPHLCDYCE6GBYRJ3Y3YS5O5GCSWQF",
-      "deployTx": "6179a35524a91fb50f6b5a57c644f60644234ed609c5fd4be1ba9f89be1040ff"
+      "id": "CARLKOX22OK23NK3SECOECT7BWKUZZR5ZVOKA4HIIHJZPW7ETMEC3CAC",
+      "deployTx": "71e8e0a032b274e72d9d6fdef7def36b52c5886ce5815a4dd1f6a1e2b72b61e5"
+    },
+    "pawlLimit": {
+      "id": "CCZOZ6A4LAYG7O6XVYXFQAMDSKJJFOTGJB4YRU3KIDYPRMFQOHMADOZZ",
+      "deployTx": "6c6fcb5018cc3ed747898a2a2badc3538578097b4e0bc5295f4a9cc6c6adb980"
     },
     "probe": {
-      "id": "CB2BJCQ4NPEQHQR776PBVEGJ4UJVO63QH2S3DMTOT3RE7DW3TXGPC66W",
-      "deployTx": "de0aaa739c7cdfcc557c4dd830b8311288cc1c665e3c5cdee9bc92a298fe1bc9"
+      "id": "CA2ANWZNK5YA6QRVBZCFUN24TUK7FDSD6TXT5U62OPEWCZS2OBYDVREC",
+      "deployTx": "b1755db4e91d124b5bc82c31169f65c9229ce9cd23480c8d0844a070d6e13ddd"
     }
   },
   "accounts": {
     "admin": "GALTA2RRMD7IE6KMNJFZMOKHM56527VQMZVIV7HC57UR3LAWHCMMPXBT",
     "honest": "GC4BMOSRD3VNKPBMNBGPOO4ULNOCK2E6ONJPGQB7IQYQ2D3OEWNJQSGR",
     "sink": "GD57HWPDXKUGRW7WFL3BSOJ2UEY3E4CF32B6U6H3YNG34O77RCWZKX3B",
+    "limit": "GAXFXDYF6MLGJOYURL6QCIY2OQQH4TRWGKITR4SOH7NCOEEVH5ICQRIQ",
     "attackers": {
       "plain": [
         "GD6P4UAU23AK7ZLZVUHFOZZBJ7AXVDUMQYWAK2XIMQD6BZBCM5TBRIA6",
@@ -71,19 +76,19 @@
   },
   "checkerFixtures": {
     "Honest": {
-      "id": "CAZWUNIXDAHH3LHW62HQMUQKZMIAPDXQFIA4QGXSE43DW62UVZEIANFW",
+      "id": "CAY53VDSKNU2Y7CC5QZFLT4FHFLMO3K2UDU7NOVGNTO6CKEIMKHTJI7Y",
       "holder": "GC4BMOSRD3VNKPBMNBGPOO4ULNOCK2E6ONJPGQB7IQYQ2D3OEWNJQSGR"
     },
     "PhantomTransfer": {
-      "id": "CBZMTAC62F7W4UAKOI7EWFYXEWO44YQBLB6FXQDYQFMQK6AOJQUUE5W3",
+      "id": "CBYW54ASIOHA3ST22JACXGBFYXTI2DTXGHAYLA7MRFGZZWZ37HJ54JFG",
       "holder": "GC4BMOSRD3VNKPBMNBGPOO4ULNOCK2E6ONJPGQB7IQYQ2D3OEWNJQSGR"
     },
     "ShortTransfer": {
-      "id": "CDX3AYA72GMHUX4V5JVPWYM2U7R5CP5IXDHHLDCJOXIBR7IVFFVQCNF5",
+      "id": "CB3DSEBKKBXROHSHN7V6MFIJ7FCNTDKZ3HMY4VSB5OGUQGW7GXKKUEAK",
       "holder": "GC4BMOSRD3VNKPBMNBGPOO4ULNOCK2E6ONJPGQB7IQYQ2D3OEWNJQSGR"
     },
     "FullLiar": {
-      "id": "CBEHSC3ZOQI2BS7UTKZG6AOHF5RWDYWBJTFVQIM4IEHDGCI5L4XAY7ZT",
+      "id": "CAAXMFURTGNREO4ZLEP7TVYT5X4NHVTYVJNDDNDBKCHG5GX6TZZY2K6Y",
       "holder": "GC4BMOSRD3VNKPBMNBGPOO4ULNOCK2E6ONJPGQB7IQYQ2D3OEWNJQSGR"
     }
   },
@@ -95,167 +100,183 @@
   "setupTxs": [
     {
       "label": "upload liar_token wasm",
-      "hash": "4c2536a4193929c7fdc2b73c08bc87afa47d1d46fef4faedf6df3dca16eb41bd"
+      "hash": "7592ebef1981eed7c59078a96991ad68348cdca8c6224fc23d073813697cc371"
     },
     {
       "label": "upload pool_plain wasm",
-      "hash": "d5bbab7a78424c3f30e25323cfae365936b2dcdc70601e0d4f82c01bb981b52e"
+      "hash": "d1bb35a6c5c1829d3144233a102c5306242568f7bf7850f70fce4f28d6121f94"
     },
     {
       "label": "upload pool_pawl wasm",
-      "hash": "31cea652a671d33daf2f333f0d91aa9e41c8b46510df320363426913f03086d5"
+      "hash": "583fe61ffa97a515acde6563f3e18f481cf0f9c7d4cae2f7ddc9e94f4c5df63d"
     },
     {
       "label": "upload pawl_probe wasm",
-      "hash": "9e51fe80a0071a2e37a98554d9738919c051f1f17bd582417bd121e3e4cc5187"
+      "hash": "50b5de203abaeff32ea9199ef4274166f6ea4f1109643cf66649540d383870b2"
+    },
+    {
+      "label": "top up admin XLM from GBHTUV",
+      "hash": "4115662771b50c3cb9b42f50743ee296b4c844c8d5e61a7f31df98c228c03a1a"
     },
     {
       "label": "deploy liar_token",
-      "hash": "a07346305cb76f149f7a5f218252cedead5abbbbb26744e8749a3dce04b01405"
+      "hash": "7f9a9b2895961201fa119ab27b5b9d7f0d8332d57a96d7dca4d98063a8be283b"
     },
     {
       "label": "deploy pool_plain",
-      "hash": "4b3673c9307db37bc4be20ef5809367d602b1baf4042508a9829dcdc192913a9"
+      "hash": "66bf48530d8f779bbe7b10b6236114a924a02dc3a9cf80fbd8405a47064d82d5"
     },
     {
       "label": "deploy pool_pawl",
-      "hash": "6179a35524a91fb50f6b5a57c644f60644234ed609c5fd4be1ba9f89be1040ff"
+      "hash": "71e8e0a032b274e72d9d6fdef7def36b52c5886ce5815a4dd1f6a1e2b72b61e5"
+    },
+    {
+      "label": "deploy pool_pawl copy for the known limit run",
+      "hash": "6c6fcb5018cc3ed747898a2a2badc3538578097b4e0bc5295f4a9cc6c6adb980"
     },
     {
       "label": "mint LIAR to admin",
-      "hash": "927dd5a441033daab83fce4dfd92d7e2d0395592fa15371080602f3dc72eefa1"
+      "hash": "f37c5b1a3ad53bc08d5771c3b5a289489ccc7b5f227de00017780765a51d32c3"
     },
     {
       "label": "set Misdirected sink",
-      "hash": "152bdd699a0422ca2e653a8e0a6b971b926e3be8cbb6cf0eec3ddb3630e98829"
+      "hash": "de339dc9cf35bda7aa7cc9136e87e358376be8c01ce3c1c1e0f9cfe1251e8c1b"
     },
     {
       "label": "deploy checker fixture Honest",
-      "hash": "97d77b040357382d2ad3a0d08dbc26b5ed1f9f487b8813c9f812c72728102b0a"
+      "hash": "be39aafca9016f07a1f95ad864383c664fe449b1bbef7491a6949a317444f0c7"
     },
     {
       "label": "deploy checker fixture PhantomTransfer",
-      "hash": "c74e48a297b859892b26375c79b006166255a0cda943aab1f7a05276df38280a"
+      "hash": "5030ebd07d1224ceecaf0210b09ffa231c78eab73f98d104af8c9b9ddb603d2d"
     },
     {
       "label": "deploy checker fixture ShortTransfer",
-      "hash": "f79b8459ea8d3ff393d4581b69b08b723c6f17258c2ba97f558b99836380daa6"
+      "hash": "d32d6c02ab3ad90c3625aba6efcbafc6a1f9fff2bdf3ae029619add27f0910cd"
     },
     {
       "label": "deploy checker fixture FullLiar",
-      "hash": "c07e71463bbc33926b74e0ea5c3d42fc37c7ec5fdc615d02bc99b3a01526db81"
+      "hash": "54f4ffbabb9eef24d5877f0c742a49d43dcb520d538a894a8957f4bc490f8ef1"
     },
     {
       "label": "deploy pawl_probe",
-      "hash": "de0aaa739c7cdfcc557c4dd830b8311288cc1c665e3c5cdee9bc92a298fe1bc9"
-    },
-    {
-      "label": "set mode Misdirected for plain attacker 4",
-      "hash": "0609be902f1ee047a4af8d9ac67ad47d601533e54b8a77da8be16298afbc20d9"
-    },
-    {
-      "label": "set mode PhantomTransfer for plain attacker 1",
-      "hash": "201a36d9a8a9e6aee50250816b5791acb3f7458f14da8828d3a92c795eec8660"
-    },
-    {
-      "label": "set mode SkimTransfer for plain attacker 3",
-      "hash": "c59e2a32fb29d2188fa5d8825d66ceeea23570274dac491d561d703320639ac9"
-    },
-    {
-      "label": "set mode NegativeTransfer for plain attacker 7",
-      "hash": "ca14b15bd05000a0e722de7d53a3fe4675cf4f8c75ac5085d6877f11459b10e1"
-    },
-    {
-      "label": "set mode ShortTransfer for plain attacker 2",
-      "hash": "82e6c65a8ab4c319655925fdbd7853e0583fd0b23fc6cff6145f5684ec6d728d"
-    },
-    {
-      "label": "set mode PhantomTransfer for plain attacker 5",
-      "hash": "21e83b8ead82837376014ebd633ef78af85d217139fd2a782e54f8bbdebddbb8"
-    },
-    {
-      "label": "set mode NegativeTransfer for pawl attacker 7",
-      "hash": "aaeb98d87d862b541d8f9b44e052468566ac214e75ce1dad0d8a2bf6e9357328"
-    },
-    {
-      "label": "set mode PhantomTransfer for pawl attacker 1",
-      "hash": "fb7462662c617f9b33394a92414c0ab2d75b0925278cdde4cfd9ea0f96952c2e"
-    },
-    {
-      "label": "set mode PhantomTransfer for pawl attacker 6",
-      "hash": "3e6c5c0c93609f08a0b19d96a9e6d23a94459dc28f108258cac35f6bc7d69687"
-    },
-    {
-      "label": "seed pool_pawl",
-      "hash": "fdc27ef3feae9531735eafff73220f2e74822202f426ca70bde805254cbfb51f"
-    },
-    {
-      "label": "set mode PhantomTransfer for plain attacker 6",
-      "hash": "9b8a968da3bd8fff1cd03c1f269ca356e306a9d120b3ba4f1e5fd5447e855389"
-    },
-    {
-      "label": "set mode PhantomTransfer for pawl attacker 5",
-      "hash": "ee6b2d23ab98382afa4f7d8b6f7c4b95c54f8fbc8cbc7bb9298ff02411dd39b9"
-    },
-    {
-      "label": "set mode ShortTransfer for pawl attacker 2",
-      "hash": "eee369281ef93183380a1d38b95b7a1cb3192e302dd25f5d6e2927a15eb79052"
-    },
-    {
-      "label": "set mode Misdirected for pawl attacker 4",
-      "hash": "8331831e546c3f5c1142cf65862da2ade26bb4839f7240a4d343e952bab8774f"
-    },
-    {
-      "label": "set mode SkimTransfer for pawl attacker 3",
-      "hash": "9f0d5d6a9bccfc878a33da7e860b82d18998fdf1d450772d8f4bc20ec27f76af"
+      "hash": "b1755db4e91d124b5bc82c31169f65c9229ce9cd23480c8d0844a070d6e13ddd"
     },
     {
       "label": "seed pool_plain",
-      "hash": "def641e481ae7ee85fbbd83e7700036dc9843f7eed8f1bad7cc3dc2cc935ce2c"
+      "hash": "0c0d4934abe75e07cab1944a094b32404da291e99dcb9edbdb10f5b89726c138"
     },
     {
-      "label": "mint 1000000000 LIAR stroops to plain attacker 4",
-      "hash": "c512df497e89bdf3d8d7ac07e5eb7b484087325a376765812fd31ede7cb2baeb"
+      "label": "set mode PhantomTransfer for plain attacker 1",
+      "hash": "5af3bedc9dc07658e1d444e1ec95b03a16c26a93cdf70cba39942b8f49065633"
+    },
+    {
+      "label": "set mode SkimTransfer for plain attacker 3",
+      "hash": "c3b77683b3e6f6116b10545caf7d6f805b1f18444e3732550de6b29839f7e0e2"
+    },
+    {
+      "label": "set mode NegativeTransfer for plain attacker 7",
+      "hash": "2ede6a9d53e4ba994c86a7fa7fb4e435fc4a088149ace2287842d10eaf0c5f61"
+    },
+    {
+      "label": "set mode Misdirected for plain attacker 4",
+      "hash": "ecb5b14cbc0e24a42d15c4685513824d8c040f67af4ac47e38f1203dc2cfb5df"
+    },
+    {
+      "label": "set mode ShortTransfer for plain attacker 2",
+      "hash": "07bbb6c0abe262184a2d178e470c82c6e16394d08cd4309d9ef25316bcb9ea2c"
+    },
+    {
+      "label": "set mode Misdirected for pawl attacker 4",
+      "hash": "4ab9b1ff1e81d7381bd02fa1bdd5454367e0d2c3f77df7e1edbf9482b35b89c7"
+    },
+    {
+      "label": "set mode NegativeTransfer for pawl attacker 7",
+      "hash": "1432e141c3b2cced5f036fc9183491d46c76a42e339927ca7925c4eb239929e3"
+    },
+    {
+      "label": "set mode PhantomTransfer for plain attacker 6",
+      "hash": "49df0f2f2d0ce154aefb7a4018183ee999d89591e8a46b7dc7466150f267348b"
+    },
+    {
+      "label": "set mode PhantomTransfer for pawl attacker 5",
+      "hash": "4ad6eccf61f91ba6ec79b5ae260734d0c24fa0e96b853e85f78f6522c2fe40d5"
+    },
+    {
+      "label": "set mode PhantomTransfer for plain attacker 5",
+      "hash": "f82cfe99f9d56b6cc4a0dc74d42d7e528d18f26b61e6b06b244b33a355e11e28"
+    },
+    {
+      "label": "set mode SkimTransfer for pawl attacker 3",
+      "hash": "b41b491b49821d82e99e9b8916855b5e04247820c2aab296c9d9a171ea22ba60"
+    },
+    {
+      "label": "set mode PhantomTransfer for pawl attacker 1",
+      "hash": "89c255767eb2c8a8f146ffa5c761bab107b551b0997e65da210dd75a2ad2dbe5"
+    },
+    {
+      "label": "seed pool_pawl copy for the known limit run",
+      "hash": "038dace7de71416ff6149f0c7d373b49c331afb14496319e398689d51f9c63e5"
+    },
+    {
+      "label": "set mode ShortTransfer for pawl attacker 2",
+      "hash": "0c876ec3f5998a1a3dc24fe47b81702d94c04a2593057865e07eb5bb05c7670c"
+    },
+    {
+      "label": "set mode PhantomTransfer for pawl attacker 6",
+      "hash": "7cb705b0e8e713ba9d166c95d3569726f2eea85b23f0dbd40432c8af9a9208e8"
+    },
+    {
+      "label": "seed pool_pawl",
+      "hash": "05c9b9a3ce4fc334bcb9c227132f9e930eb151358651b6a8362419997268f089"
     },
     {
       "label": "mint 1000000000 LIAR stroops to plain attacker 3",
-      "hash": "91f1c5a0ea8030a90b23fc8b4bf52ed8aea080b5499683ff5d862389b6ea0086"
-    },
-    {
-      "label": "mint 1000000000 LIAR stroops to pawl attacker 3",
-      "hash": "f80d0f7239bc836ae822a3d041dbaf7df5da51f4bbc04160081b7b6726e9fafe"
-    },
-    {
-      "label": "mint fixture PhantomTransfer to honest holder",
-      "hash": "b2310f445a7140b53f87b66eade0960c050ebdc8fb2dbe1b1cb3691d29df9746"
-    },
-    {
-      "label": "mint fixture ShortTransfer to honest holder",
-      "hash": "acccfb134008366935755adc81a73d2f33b66e75cf087e21d1e1118586c1e760"
+      "hash": "23ecea1ab918bcba1abf04324174511738291ad773d2744701a70e7bc077f343"
     },
     {
       "label": "mint 1000000000 LIAR stroops to pawl attacker 4",
-      "hash": "0bf2b2c479f592fad333cf28bc41445fadcbfaddc771285401984dd6af0c604c"
-    },
-    {
-      "label": "mint 10000000 LIAR stroops to pawl attacker 2",
-      "hash": "2d5547cb1eb03d8d833b9de906c63b8f529ac5a2f6cd370ed096f92597484554"
-    },
-    {
-      "label": "mint fixture Honest to honest holder",
-      "hash": "2b567d67fc387f4403be07c92292585e51dcbbdb9f3387805b3d7541a65f8e69"
-    },
-    {
-      "label": "mint LIAR to honest user",
-      "hash": "c6b6fb372f0d9b3cba76a8d1cd53df354b850df4913f893c4b6a492f6ee65f0c"
+      "hash": "926cb442b963d86fbebd433b7b75e25742460abaabf7f6ae6d7f1dba8db62d74"
     },
     {
       "label": "mint 10000000 LIAR stroops to plain attacker 2",
-      "hash": "731e593c5ba8e3f1b3e6d55686101f6e4690d230bfa363ede22ea3d206a47ccd"
+      "hash": "5fea2cb9c8c917fc3a7007a916d3ea900ee187201f23a992481395c2f9319e68"
+    },
+    {
+      "label": "mint 10000000 LIAR stroops to pawl attacker 2",
+      "hash": "c2327d43a8550e09177f9f168c032247824d870843e12d597cf366925bd4cace"
+    },
+    {
+      "label": "mint 1000000000 LIAR stroops to plain attacker 4",
+      "hash": "af2541f2eda77618899ce7b5afb5c94fbf8c6bdf6d7add6e97b86e7ee334937a"
     },
     {
       "label": "mint fixture FullLiar to honest holder",
-      "hash": "7f1ac7d382cccad1065f44fccca9e23e96f2fd1f61389f6fa1d68a4a6ab77499"
+      "hash": "804d86d902dba7923206a2989db5d1acd474cd7d8b59c3f54e964506413e13d9"
+    },
+    {
+      "label": "mint fixture ShortTransfer to honest holder",
+      "hash": "a6ca63187a5ea35f4c63c67c9ec573546b88087104d28676d8f79f817f53704d"
+    },
+    {
+      "label": "mint LIAR to honest user",
+      "hash": "21336fecb3c792c92e0c780d81248a28ecd505e6af0ac354ef4150da2de3e35d"
+    },
+    {
+      "label": "mint 1000000000 LIAR stroops to pawl attacker 3",
+      "hash": "c5d04a68a4557e94cb68922c2959619dfa7cb1c2bb9e917a3540cb7b4b3eb3e1"
+    },
+    {
+      "label": "mint fixture PhantomTransfer to honest holder",
+      "hash": "866640875dd277a1074dbd9a276576c2c53a165b72355877faa34a2e7fcdb5e8"
+    },
+    {
+      "label": "set mode FullLiar for the known limit account",
+      "hash": "e28d54c43f4a577671dad5d76a1de7f86e8daa76d0788ed6a30ecda1aa9a0906"
+    },
+    {
+      "label": "mint fixture Honest to honest holder",
+      "hash": "edf6ee9d0f99b6a816720bdbc719c69b4b9d50525071a61e7bbc161ac9bed601"
     }
   ]
 }

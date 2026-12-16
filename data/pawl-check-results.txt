@@ -1,8 +1,8 @@
 === Honest
-pawl-check on Stellar testnet: CAZWUNIXDAHH3LHW62HQMUQKZMIAPDXQFIA4QGXSE43DW62UVZEIANFW
+pawl-check on Stellar testnet: CAY53VDSKNU2Y7CC5QZFLT4FHFLMO3K2UDU7NOVGNTO6CKEIMKHTJI7Y
 Kind:   custom WASM contract
 Holder: GC4BMOSRD3VNKPBMNBGPOO4ULNOCK2E6ONJPGQB7IQYQ2D3OEWNJQSGR (used only in simulation, nothing is signed)
-Probe:  CB2BJCQ4NPEQHQR776PBVEGJ4UJVO63QH2S3DMTOT3RE7DW3TXGPC66W
+Probe:  CA2ANWZNK5YA6QRVBZCFUN24TUK7FDSD6TXT5U62OPEWCZS2OBYDVREC
   probe: claimed 1 FX1, sender down 1 FX1, receiver up 1 FX1, event 1 FX1
   probe: claimed 0.0000001 FX1, sender down 0.0000001 FX1, receiver up 0.0000001 FX1, event 0.0000001 FX1
   probe: claimed 100 FX1, sender down 100 FX1, receiver up 100 FX1, event 100 FX1
@@ -11,10 +11,10 @@ Verdict: PASS (matched on all 4 probes)
 A coin can behave on a probe and still lie later. This is a screen, not proof.
 exit code: 0
 === PhantomTransfer
-pawl-check on Stellar testnet: CBZMTAC62F7W4UAKOI7EWFYXEWO44YQBLB6FXQDYQFMQK6AOJQUUE5W3
+pawl-check on Stellar testnet: CBYW54ASIOHA3ST22JACXGBFYXTI2DTXGHAYLA7MRFGZZWZ37HJ54JFG
 Kind:   custom WASM contract
 Holder: GC4BMOSRD3VNKPBMNBGPOO4ULNOCK2E6ONJPGQB7IQYQ2D3OEWNJQSGR (used only in simulation, nothing is signed)
-Probe:  CB2BJCQ4NPEQHQR776PBVEGJ4UJVO63QH2S3DMTOT3RE7DW3TXGPC66W
+Probe:  CA2ANWZNK5YA6QRVBZCFUN24TUK7FDSD6TXT5U62OPEWCZS2OBYDVREC
   probe: claimed 1 FX2, sender down 0 FX2, receiver up 0 FX2, event 1 FX2
   probe: claimed 0.0000001 FX2, sender down 0 FX2, receiver up 0 FX2, event 0.0000001 FX2
   probe: claimed 100 FX2, sender down 0 FX2, receiver up 0 FX2, event 100 FX2
@@ -29,10 +29,10 @@ Verdict: SUSPECT (mismatch on 3 of 4 probes)
 A coin can behave on a probe and still lie later. This is a screen, not proof.
 exit code: 2
 === ShortTransfer
-pawl-check on Stellar testnet: CDX3AYA72GMHUX4V5JVPWYM2U7R5CP5IXDHHLDCJOXIBR7IVFFVQCNF5
+pawl-check on Stellar testnet: CB3DSEBKKBXROHSHN7V6MFIJ7FCNTDKZ3HMY4VSB5OGUQGW7GXKKUEAK
 Kind:   custom WASM contract
 Holder: GC4BMOSRD3VNKPBMNBGPOO4ULNOCK2E6ONJPGQB7IQYQ2D3OEWNJQSGR (used only in simulation, nothing is signed)
-Probe:  CB2BJCQ4NPEQHQR776PBVEGJ4UJVO63QH2S3DMTOT3RE7DW3TXGPC66W
+Probe:  CA2ANWZNK5YA6QRVBZCFUN24TUK7FDSD6TXT5U62OPEWCZS2OBYDVREC
   probe: claimed 1 FX3, sender down 0.0000001 FX3, receiver up 0.0000001 FX3, event 1 FX3
   probe: claimed 0.0000001 FX3, sender down 0.0000001 FX3, receiver up 0.0000001 FX3, event 0.0000001 FX3
   probe: claimed 100 FX3, sender down 0.0000001 FX3, receiver up 0.0000001 FX3, event 100 FX3
@@ -45,10 +45,10 @@ Verdict: SUSPECT (mismatch on 2 of 4 probes)
 A coin can behave on a probe and still lie later. This is a screen, not proof.
 exit code: 2
 === FullLiar
-pawl-check on Stellar testnet: CBEHSC3ZOQI2BS7UTKZG6AOHF5RWDYWBJTFVQIM4IEHDGCI5L4XAY7ZT
+pawl-check on Stellar testnet: CAAXMFURTGNREO4ZLEP7TVYT5X4NHVTYVJNDDNDBKCHG5GX6TZZY2K6Y
 Kind:   custom WASM contract
 Holder: GC4BMOSRD3VNKPBMNBGPOO4ULNOCK2E6ONJPGQB7IQYQ2D3OEWNJQSGR (used only in simulation, nothing is signed)
-Probe:  CB2BJCQ4NPEQHQR776PBVEGJ4UJVO63QH2S3DMTOT3RE7DW3TXGPC66W
+Probe:  CA2ANWZNK5YA6QRVBZCFUN24TUK7FDSD6TXT5U62OPEWCZS2OBYDVREC
   probe: claimed 1 FX4, sender down 0 FX4, receiver up 1 FX4, event 1 FX4
   probe: claimed 0.0000001 FX4, sender down 0 FX4, receiver up 0.0000001 FX4, event 0.0000001 FX4
   probe: claimed 100 FX4, sender down 0 FX4, receiver up 100 FX4, event 100 FX4
@@ -60,10 +60,10 @@ Verdict: SUSPECT (mismatch on 3 of 4 probes)
 A coin can behave on a probe and still lie later. This is a screen, not proof.
 exit code: 2
 === LIAR
-pawl-check on Stellar testnet: CDFEJTVQFTAUYRZ3GUIV5M7M5HVED3YDLTLZOHAURQMK3SXZCPO2JRZV
+pawl-check on Stellar testnet: CB7OVQT7BTALU2PCBAX6RZIN23EJA3FOPY4IJYJ3LKEMDXAWOVXIYS2O
 Kind:   custom WASM contract
 Holder: GALTA2RRMD7IE6KMNJFZMOKHM56527VQMZVIV7HC57UR3LAWHCMMPXBT (used only in simulation, nothing is signed)
-Probe:  CB2BJCQ4NPEQHQR776PBVEGJ4UJVO63QH2S3DMTOT3RE7DW3TXGPC66W
+Probe:  CA2ANWZNK5YA6QRVBZCFUN24TUK7FDSD6TXT5U62OPEWCZS2OBYDVREC
   probe: claimed 1 LIAR, sender down 1 LIAR, receiver up 1 LIAR, event 1 LIAR
   probe: claimed 0.0000001 LIAR, sender down 0.0000001 LIAR, receiver up 0.0000001 LIAR, event 0.0000001 LIAR
   probe: claimed 100 LIAR, sender down 100 LIAR, receiver up 100 LIAR, event 100 LIAR
@@ -72,10 +72,10 @@ Verdict: PASS (matched on all 4 probes)
 A coin can behave on a probe and still lie later. This is a screen, not proof.
 exit code: 0
 === LIAR from the NegativeTransfer account
-pawl-check on Stellar testnet: CDFEJTVQFTAUYRZ3GUIV5M7M5HVED3YDLTLZOHAURQMK3SXZCPO2JRZV
+pawl-check on Stellar testnet: CB7OVQT7BTALU2PCBAX6RZIN23EJA3FOPY4IJYJ3LKEMDXAWOVXIYS2O
 Kind:   custom WASM contract
 Holder: GBDVH6SJIZUDIILO5PT2CNDVW7YAJZ73V3I6R4WV56V5Q2RCXMJVPIQP (used only in simulation, nothing is signed)
-Probe:  CB2BJCQ4NPEQHQR776PBVEGJ4UJVO63QH2S3DMTOT3RE7DW3TXGPC66W
+Probe:  CA2ANWZNK5YA6QRVBZCFUN24TUK7FDSD6TXT5U62OPEWCZS2OBYDVREC
   probe: claimed -0.0000001 LIAR, the coin reported success
 Verdict: SUSPECT (mismatch on 1 of 1 probes)
   accepted a transfer of -0.0000001 LIAR and reported success (a negative amount must be refused)

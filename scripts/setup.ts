@@ -28,6 +28,8 @@ import {
   ensureNativeAssetContract,
   friendbot,
   invoke,
+  payXlm,
+  read,
   server,
   uploadWasm,
   type TxOutcome,
@@ -60,6 +62,35 @@ function ensureWasm(): Record<"liar_token" | "pool_plain" | "pool_pawl" | "pawl_
     (typeof names)[number],
     Buffer
   >;
+}
+
+/** XLM the admin needs: 1,000 for each of the three pools, plus room for fees and resets. */
+const ADMIN_NEEDS = 5_000n * 10_000_000n;
+/** What each other account keeps when it tops the admin up. */
+const DONOR_KEEPS = 1_000n * 10_000_000n;
+
+/**
+ * Every setup run seeds new pools from the admin, and the old pools keep
+ * their XLM, so a second run would leave the admin short (the XLM contract
+ * refuses with error #10). Top the admin up from the other throwaway
+ * accounts first, which Friendbot funded with 10,000 XLM each.
+ */
+async function ensureAdminXlm(accounts: ReturnType<typeof loadOrCreateAccounts>["accounts"], xlmId: string): Promise<void> {
+  const bal = async (kp: Keypair): Promise<bigint> =>
+    BigInt((await read(xlmId, "balance", [addr(kp.publicKey())], accounts.admin.publicKey())) as bigint);
+  let have = await bal(accounts.admin);
+  if (have >= ADMIN_NEEDS) return;
+  const donors = fundedAccounts(accounts).filter((kp) => kp !== accounts.admin);
+  const spare = await Promise.all(donors.map(async (kp) => ({ kp, extra: (await bal(kp)) - DONOR_KEEPS })));
+  const sends: Promise<void>[] = [];
+  for (const { kp, extra } of spare.sort((x, y) => (y.extra > x.extra ? 1 : -1))) {
+    if (have >= ADMIN_NEEDS || extra <= 0n) break;
+    const amount = extra < ADMIN_NEEDS - have ? extra : ADMIN_NEEDS - have;
+    have += amount;
+    sends.push(payXlm(kp, accounts.admin.publicKey(), amount).then((o) => void record(`top up admin XLM from ${kp.publicKey().slice(0, 6)}`, o)));
+  }
+  await Promise.all(sends);
+  log(`Admin topped up to about ${have / 10_000_000n} XLM from other test accounts (${sends.length} payments).`);
 }
 
 async function main(): Promise<void> {
@@ -101,8 +132,9 @@ async function main(): Promise<void> {
   record("upload pool_pawl wasm", upPawl.outcome);
   record("upload pawl_probe wasm", upProbe.outcome);
 
-  // 3. Deploy the lying coin, then both pools (LIAR is coin_a, XLM is coin_b).
+  // 3. Deploy the lying coin, then the pools (LIAR is coin_a, XLM is coin_b).
   const xlmId = await ensureNativeAssetContract(admin);
+  await ensureAdminXlm(accounts, xlmId);
   log("Deploying liar_token ...");
   const liar = await deployContract(admin, upLiar.wasmHash, [
     addr(admin.publicKey()),

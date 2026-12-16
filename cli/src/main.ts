@@ -64,6 +64,9 @@ function defaultProbe(): string | undefined {
   return d.contracts?.probe?.id;
 }
 
+/** The network ran the call and it failed (as opposed to a network or RPC fault). */
+class SimulationFailed extends Error {}
+
 async function simulate(
   server: rpc.Server,
   source: string,
@@ -77,7 +80,7 @@ async function simulate(
     .setTimeout(60)
     .build();
   const sim = await server.simulateTransaction(tx);
-  if (rpc.Api.isSimulationError(sim)) throw new Error(sim.error.split("\n")[0]);
+  if (rpc.Api.isSimulationError(sim)) throw new SimulationFailed(sim.error.split("\n")[0]);
   return sim as rpc.Api.SimulateTransactionSuccessResponse;
 }
 
@@ -162,7 +165,9 @@ async function check(a: Args, say: (s: string) => void): Promise<{ input: CheckI
   for (const h of gHolders.slice(0, 10)) {
     try {
       const b = BigInt(scValToNative((await simulate(server, h, a.coin, "balance", [addr(h)])).result!.retval) as bigint);
-      if (b > holderBalance) {
+      // A holder named with --holder is used even with a zero balance: the
+      // negative probe needs no balance.
+      if (b > holderBalance || (a.holder && !holder)) {
         holder = h;
         holderBalance = b;
       }
@@ -212,7 +217,23 @@ async function check(a: Args, say: (s: string) => void): Promise<{ input: CheckI
     }
   }
   if (amounts.length === 0) errors.push("holder balance is zero");
-  return { input: { kind: "custom", probes, errors }, decimals, symbol };
+
+  // 4. Negative probe: an honest coin must refuse a transfer of -1 smallest
+  // unit. A coin that reports success is the 6 Dec bug type.
+  let negative: { amount: bigint; outcome: "refused" | "accepted" } | undefined;
+  try {
+    await simulate(server, holder, probe, "measure", [
+      addr(a.coin),
+      addr(holder),
+      addr(Keypair.random().publicKey()),
+      nativeToScVal(-1n, { type: "i128" }),
+    ]);
+    negative = { amount: -1n, outcome: "accepted" };
+  } catch (e) {
+    negative = e instanceof SimulationFailed ? { amount: -1n, outcome: "refused" } : undefined;
+    if (!negative) errors.push(`negative probe: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  return { input: { kind: "custom", probes, errors, negative }, decimals, symbol };
 }
 
 const fmtUnits = (decimals: number, symbol: string) => (n: bigint): string => {
@@ -239,9 +260,15 @@ async function main(): Promise<void> {
   }
   const fmt = fmtUnits(result.decimals, result.symbol);
   if (result.input.kind === "custom") {
+    const neg = result.input.negative;
     for (const p of result.input.probes) {
       say(
         `  probe: claimed ${fmt(p.claimed)}, sender down ${fmt(p.fromDelta)}, receiver up ${fmt(p.toDelta)}, event ${p.eventAmount === undefined ? "none" : fmt(p.eventAmount)}`,
+      );
+    }
+    if (neg) {
+      say(
+        `  probe: claimed ${fmt(neg.amount)}, ${neg.outcome === "refused" ? "the coin refused it (correct)" : "the coin reported success"}`,
       );
     }
   }

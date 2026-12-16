@@ -48,3 +48,14 @@ test("a measured mismatch wins over an error", () => {
 test("disclaimer text is fixed", () => {
   assert.equal(DISCLAIMER, "A coin can behave on a probe and still lie later. This is a screen, not proof.");
 });
+
+test("a coin that accepts a negative transfer is SUSPECT, one that refuses it can PASS", () => {
+  const ok = { claimed: 10n, fromDelta: 10n, toDelta: 10n, eventAmount: 10n };
+  const accepted = decide({ kind: "custom", probes: [ok], errors: [], negative: { amount: -1n, outcome: "accepted" } });
+  assert.equal(accepted.verdict, "SUSPECT");
+  assert.equal(accepted.reason, "mismatch on 1 of 2 probes");
+  assert.match(accepted.mismatches[0]!, /negative amount must be refused/);
+  const refused = decide({ kind: "custom", probes: [ok], errors: [], negative: { amount: -1n, outcome: "refused" } });
+  assert.equal(refused.verdict, "PASS");
+  assert.equal(refused.reason, "matched on all 2 probes");
+});

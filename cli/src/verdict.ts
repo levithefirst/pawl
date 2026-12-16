@@ -19,7 +19,17 @@ export interface ProbeResult {
 export type CheckInput =
   | { kind: "stellar-asset" }
   | { kind: "unreachable"; reason: string }
-  | { kind: "custom"; probes: ProbeResult[]; errors: string[] };
+  | {
+      kind: "custom";
+      probes: ProbeResult[];
+      errors: string[];
+      /**
+       * Result of asking the coin to transfer a negative amount (the 6 Dec
+       * bug type). "refused": the call failed, as it must. "accepted": the
+       * coin reported success. Undefined: not probed.
+       */
+      negative?: { amount: bigint; outcome: "refused" | "accepted" };
+    };
 
 export interface CheckOutcome {
   verdict: Verdict;
@@ -50,11 +60,17 @@ export function decide(input: CheckInput, fmt: (n: bigint) => string = String): 
   }
   if (input.kind === "unreachable") return make("UNKNOWN", input.reason);
   const mismatches = input.probes.flatMap((p) => probeMismatches(p, fmt));
+  if (input.negative?.outcome === "accepted") {
+    mismatches.push(`accepted a transfer of ${fmt(input.negative.amount)} and reported success (a negative amount must be refused)`);
+  }
   // Any measured lie is reported, even if other probes could not run.
   if (mismatches.length > 0) {
-    return make("SUSPECT", `mismatch on ${input.probes.filter((p) => probeMismatches(p).length).length} of ${input.probes.length} probes`, mismatches);
+    const bad = input.probes.filter((p) => probeMismatches(p).length).length + (input.negative?.outcome === "accepted" ? 1 : 0);
+    const total = input.probes.length + (input.negative ? 1 : 0);
+    return make("SUSPECT", `mismatch on ${bad} of ${total} probes`, mismatches);
   }
   if (input.errors.length > 0) return make("UNKNOWN", `could not probe: ${input.errors.join("; ")}`);
   if (input.probes.length === 0) return make("UNKNOWN", "no probe could be run");
-  return make("PASS", `matched on all ${input.probes.length} probes`);
+  const total = input.probes.length + (input.negative ? 1 : 0);
+  return make("PASS", `matched on all ${total} probes`);
 }

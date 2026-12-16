@@ -12,6 +12,6 @@
     "noEmit": true,
     "types": []
   },
-  "include": ["src/**/*.ts", "vite.config.ts"],
+  "include": ["src/**/*.ts", "vite.config.ts", "site.config.ts"],
   "exclude": ["src/**/*.test.ts"]
 }

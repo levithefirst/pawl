@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- "none" in the static build. The local demo server serves this page with "live", and only then does the page ask /api/state. -->
+    <meta name="pawl-server" content="none" />
     <title>Pawl: a trading pool that cancels the trade when a coin lies</title>
     <meta name="description" content="A Stellar testnet demo: the same lying coin attack hits an ordinary pool and a Pawl pool. The ordinary pool is drained, the Pawl pool refuses." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -155,7 +157,7 @@
         <section class="block prose" aria-labelledby="s8">
           <h2 class="title" id="s8">Use Pawl in your pool</h2>
           <p>Add the <code>pawl_guard</code> crate, replace the lines that move coins in your swap with the five above, and map the guard's error codes into your pool's errors. Price from what arrived, never from the claim.</p>
-          <p>The guide lists every error code and what it means, the optional receiver check and its measured cost, and how to run <code>pawl-check</code> before you list a token: <a href="https://github.com/levithefirst/pawl/blob/main/docs/INTEGRATE.md">docs/INTEGRATE.md</a>.</p>
+          <p>The guide lists every error code and what it means, the optional receiver check and its measured cost, and how to run <code>pawl-check</code> before you list a token: <a data-repo href="https://github.com/levithefirst/pawl/blob/main/docs/INTEGRATE.md">docs/INTEGRATE.md</a>.</p>
         </section>
 
         <section class="block prose" aria-labelledby="s9">
@@ -177,7 +179,7 @@
               <tbody></tbody>
             </table>
           </div>
-          <p class="prose">Run it yourself on testnet: <code>npm ci && npm run setup && npm run replay</code>, then <code>npm run replay -- --verify</code>. Code: <a href="https://github.com/levithefirst/pawl">github.com/levithefirst/pawl</a>.</p>
+          <p class="prose">Run it yourself on testnet: <code>npm ci && npm run setup && npm run replay</code>, then <code>npm run replay -- --verify</code>. Code: <a data-repo href="https://github.com/levithefirst/pawl">github.com/levithefirst/pawl</a>.</p>
           <p class="caption" id="contracts"></p>
         </section>
       </main>

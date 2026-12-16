@@ -334,18 +334,22 @@ let playStart = 0;
  */
 async function detectMode(): Promise<void> {
   let notReady: string | undefined;
-  try {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 1500);
-    const res = await fetch("/api/state", { cache: "no-store", signal: ctrl.signal });
-    clearTimeout(t);
-    if (res.ok && (res.headers.get("content-type") ?? "").includes("application/json")) {
-      const s = (await res.json()) as { mode?: string; ready?: boolean; reason?: string };
-      if (s.mode === "live" && s.ready !== false) current.mode = "live";
-      else if (s.mode === "live") notReady = s.reason ?? "the server is not ready";
+  // A static host has no server behind the page: do not ask it (no 404).
+  const hasServer = document.querySelector<HTMLMetaElement>('meta[name="pawl-server"]')?.content === "live";
+  if (hasServer) {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 1500);
+      const res = await fetch("/api/state", { cache: "no-store", signal: ctrl.signal });
+      clearTimeout(t);
+      if (res.ok && (res.headers.get("content-type") ?? "").includes("application/json")) {
+        const s = (await res.json()) as { mode?: string; ready?: boolean; reason?: string };
+        if (s.mode === "live" && s.ready !== false) current.mode = "live";
+        else if (s.mode === "live") notReady = s.reason ?? "the server is not ready";
+      }
+    } catch {
+      // no server: recorded mode
     }
-  } catch {
-    // no server: recorded mode
   }
   $("pill").textContent = current.mode === "live" ? "Free live demo. No wallet. No login." : "Recorded testnet run. No wallet. No login.";
   $("mode-note").textContent =
@@ -353,7 +357,7 @@ async function detectMode(): Promise<void> {
       ? `Live on Stellar testnet. Each press sends ${recorded.attacks.length} real transactions from throwaway test accounts.`
       : notReady
         ? `A live server is running but cannot send transactions: ${notReady} Pressing the button plays the recorded run instead.`
-        : `Recorded testnet run from ${runLabel(recorded)}. Pressing the button plays it back. Run npm run demo for live.`;
+        : `Recorded testnet run from ${runLabel(recorded)}. Pressing the button plays it back.`;
   const btn = $("run") as HTMLButtonElement;
   btn.disabled = false;
   btn.dataset.mode = current.mode;

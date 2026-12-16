@@ -10,6 +10,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Browser, type Page } from "playwright";
+import { REPO_PUBLIC, rewriteRepoLinks } from "../site.config.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DIST = path.join(ROOT, "web", "dist");
@@ -52,8 +53,15 @@ async function open(width: number, height: number, scheme: "light" | "dark" = "l
   return ctx.newPage();
 }
 
+/** Serve the page the way the local demo server does: marked live, so it asks /api/state. */
+async function asLiveServer(page: Page): Promise<void> {
+  const html = fs.readFileSync(path.join(DIST, "index.html"), "utf8").replace('content="none"', 'content="live"');
+  await page.route(base, (route) => route.fulfill({ status: 200, contentType: "text/html", body: html }));
+}
+
 test("Run stays disabled until mode detection finishes, then the page says live only in live mode", async () => {
   const page = await open(390, 844);
+  await asLiveServer(page);
   // A slow live server: /api/state answers after 800 ms.
   await page.route("**/api/state", async (route) => {
     await new Promise((r) => setTimeout(r, 800));
@@ -71,18 +79,58 @@ test("Run stays disabled until mode detection finishes, then the page says live 
   await page.context().close();
 });
 
-test("with no server the page is labelled recorded and never says live", async () => {
+test("static build with no server: recorded, no /api calls, no console errors, no npm run demo note", async () => {
   const page = await open(390, 844);
-  await page.goto(base, { waitUntil: "domcontentloaded" });
+  const api: string[] = [];
+  const failed: string[] = [];
+  const errors: string[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname.startsWith("/api/")) api.push(r.url());
+  });
+  page.on("response", (r) => {
+    if (r.status() >= 400) failed.push(`${r.status()} ${r.url()}`);
+  });
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto(base, { waitUntil: "networkidle" });
   await page.waitForFunction(() => !(document.getElementById("run") as HTMLButtonElement).disabled, null, { timeout: 5000 });
   assert.equal(await page.textContent("#pill"), "Recorded testnet run. No wallet. No login.");
-  const top = (await page.textContent(".hero")) ?? "";
-  assert.doesNotMatch(top, /\blive on\b/i);
+  const note = (await page.textContent("#mode-note")) ?? "";
+  assert.match(note, /^Recorded testnet run from /);
+  assert.doesNotMatch(note, /npm run demo/);
+  assert.doesNotMatch((await page.textContent(".hero")) ?? "", /\blive on\b/i);
+  await page.click("#run");
+  await page.waitForFunction(() => /Played back in/.test(document.getElementById("run-status")?.textContent ?? ""), null, { timeout: 10000 });
+  assert.deepEqual(api, [], "no /api requests");
+  assert.deepEqual(failed, [], "no failed requests");
+  assert.deepEqual(errors, [], "no console errors");
   await page.context().close();
+});
+
+test("while REPO_PUBLIC is false the built page has no GitHub links, and the switch turns them back on", async () => {
+  const html = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
+  assert.equal(REPO_PUBLIC, false);
+  assert.doesNotMatch(html, /href="https:\/\/github\.com/);
+  assert.match(html, /<span class="repo-path">docs\/INTEGRATE\.md<\/span> \(in the repository, which is private for now\)/);
+  const src = fs.readFileSync(path.join(ROOT, "web", "index.html"), "utf8");
+  const on = rewriteRepoLinks(src, true);
+  assert.match(on, /<a href="https:\/\/github\.com\/levithefirst\/pawl\/blob\/main\/docs\/INTEGRATE\.md">docs\/INTEGRATE\.md<\/a>/);
+  assert.doesNotMatch(on, /data-repo/);
+});
+
+test("the built page works from any folder: every asset path is relative", async () => {
+  const html = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
+  const refs = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1]!);
+  const local = refs.filter((r) => !/^(https?:|#|mailto:)/.test(r));
+  assert.ok(local.length > 0);
+  for (const r of local) assert.match(r, /^\.\//, `relative path: ${r}`);
 });
 
 test("a live server that is not ready says why and offers the recorded run", async () => {
   const page = await open(390, 844);
+  await asLiveServer(page);
   await page.route("**/api/state", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ mode: "live", ready: false, reason: "keys do not match." }) }),
   );

@@ -143,5 +143,7 @@ test("HEAD / answers 200 with no body", async () => {
 test("GET / serves the page", async () => {
   const r = await fetch(`${BASE}/`);
   assert.equal(r.status, 200);
-  assert.match(await r.text(), /Run the Dec 6 attack/);
+  const html = await r.text();
+  assert.match(html, /Run the Dec 6 attack/);
+  assert.match(html, /<meta name="pawl-server" content="live" \/>/, "marked live so the page asks /api/state");
 });

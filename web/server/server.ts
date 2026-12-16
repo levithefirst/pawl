@@ -182,11 +182,23 @@ async function handleVerify(req: http.IncomingMessage, res: http.ServerResponse)
   res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(lines));
 }
 
+/** The page, marked as served by this live server so it asks /api/state. */
+function pageHtml(): Buffer {
+  const html = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
+  return Buffer.from(html.replace('<meta name="pawl-server" content="none" />', '<meta name="pawl-server" content="live" />'));
+}
+
 function serveStatic(url: string, res: http.ServerResponse, headOnly = false): void {
   const rel = decodeURIComponent(url.split("?")[0] ?? "/");
   const file = path.normalize(path.join(DIST, rel === "/" ? "index.html" : rel));
   if (!file.startsWith(DIST) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
     res.writeHead(404, { "content-type": "text/plain" }).end("Not found");
+    return;
+  }
+  if (file === path.join(DIST, "index.html")) {
+    const body = pageHtml();
+    res.writeHead(200, { "content-type": MIME[".html"], "content-length": body.length, "cache-control": "no-store" });
+    res.end(headOnly ? undefined : body);
     return;
   }
   res.writeHead(200, {

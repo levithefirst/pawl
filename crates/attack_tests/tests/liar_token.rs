@@ -67,6 +67,23 @@ fn full_liar_reports_a_balance_that_never_arrived() {
 }
 
 #[test]
+fn clear_phantom_removes_the_full_liar_inflation() {
+    let w = World::new();
+    let from = w.attacker(Mode::FullLiar, AMT);
+    let to = Address::generate(&w.env);
+    w.liar.mint(&to, &(5 * ONE));
+    w.liar.transfer(&from, &to, &AMT);
+    assert_eq!(w.liar.balance(&to), 5 * ONE + AMT);
+    w.liar.clear_phantom(&to);
+    assert_eq!(
+        w.liar.balance(&to),
+        5 * ONE,
+        "balance() reports the real holdings again"
+    );
+    assert_eq!(w.liar.real_balance(&to), 5 * ONE);
+}
+
+#[test]
 fn mode_is_per_sender_with_a_default() {
     let w = World::new();
     let a = w.attacker(Mode::PhantomTransfer, 0);

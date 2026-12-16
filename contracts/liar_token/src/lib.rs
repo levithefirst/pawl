@@ -404,6 +404,14 @@ impl LiarToken {
     pub fn real_balance(env: Env, id: Address) -> i128 {
         real_balance(&env, &id)
     }
+
+    /// Admin only, demo helper: remove the FullLiar inflation recorded for
+    /// `id`, so `balance(id)` reports its real holdings again. The demo resets
+    /// the pool that the known limit run fooled with this before re-seeding it.
+    pub fn clear_phantom(env: Env, id: Address) {
+        admin(&env).require_auth();
+        env.storage().persistent().remove(&DataKey::Phantom(id));
+    }
 }
 
 #[contractimpl(contracttrait)]

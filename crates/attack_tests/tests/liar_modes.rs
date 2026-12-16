@@ -121,6 +121,28 @@ fn full_liar_fools_balance_check() {
     assert_eq!(after.real_liar, before.real_liar, "nothing really arrived");
 }
 
+/// The demo's reset after the known limit run: the fooled pool's reported
+/// LIAR includes 100 that never arrived, so `reseed` (which hands back what
+/// `balance()` reports) fails until the admin clears that inflation.
+#[test]
+fn after_a_full_liar_swap_the_pool_resets_only_once_the_phantom_is_cleared() {
+    let w = World::new();
+    let (res, _, _) = attack(&w, &w.pawl, Mode::FullLiar);
+    assert!(res.is_ok());
+    assert!(
+        w.pawl.try_reseed(&SEED, &SEED).is_err(),
+        "reseed cannot hand back LIAR that never arrived"
+    );
+    w.liar.clear_phantom(&w.pawl.address);
+    w.pawl.reseed(&SEED, &SEED);
+    let s = w.snapshot(&w.pawl);
+    assert_eq!(
+        (s.reserve_liar, s.real_liar, s.reported_liar),
+        (SEED, SEED, SEED)
+    );
+    assert_eq!(s.real_xlm, SEED);
+}
+
 #[test]
 fn full_liar_also_drains_plain_pool() {
     let w = World::new();

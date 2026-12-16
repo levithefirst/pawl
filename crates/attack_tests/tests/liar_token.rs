@@ -15,12 +15,25 @@ fn send(w: &World, mode: Mode) -> (i128, i128, i128) {
     let from = w.attacker(mode, AMT);
     let to = Address::generate(&w.env);
     w.liar.transfer(&from, &to, &AMT);
-    let event = liar_token::Transfer { from: from.clone(), to: to.clone(), amount: AMT };
+    let event = liar_token::Transfer {
+        from: from.clone(),
+        to: to.clone(),
+        amount: AMT,
+    };
     assert!(
-        w.env.events().all().filter_by_contract(&w.liar.address).events().contains(&event.to_xdr(&w.env, &w.liar.address)),
+        w.env
+            .events()
+            .all()
+            .filter_by_contract(&w.liar.address)
+            .events()
+            .contains(&event.to_xdr(&w.env, &w.liar.address)),
         "the event claims the full amount"
     );
-    (w.liar.real_balance(&to), w.liar.balance(&to), AMT - w.liar.real_balance(&from))
+    (
+        w.liar.real_balance(&to),
+        w.liar.balance(&to),
+        AMT - w.liar.real_balance(&from),
+    )
 }
 
 #[test]
@@ -37,7 +50,10 @@ fn short_moves_one_stroop() {
 }
 #[test]
 fn skim_moves_ninety_percent() {
-    assert_eq!(send(&World::new(), Mode::SkimTransfer), (AMT * 9 / 10, AMT * 9 / 10, AMT * 9 / 10));
+    assert_eq!(
+        send(&World::new(), Mode::SkimTransfer),
+        (AMT * 9 / 10, AMT * 9 / 10, AMT * 9 / 10)
+    );
 }
 #[test]
 fn misdirected_sends_to_the_sink() {
@@ -81,7 +97,10 @@ fn allowance_is_spent_by_transfer_from() {
     w.liar.approve(&owner, &spender, &AMT, &until);
     w.liar.transfer_from(&spender, &owner, &to, &(AMT / 4));
     assert_eq!(w.liar.allowance(&owner, &spender), AMT * 3 / 4);
-    assert!(w.liar.try_transfer_from(&spender, &owner, &to, &AMT).is_err());
+    assert!(w
+        .liar
+        .try_transfer_from(&spender, &owner, &to, &AMT)
+        .is_err());
     assert_eq!(w.liar.real_balance(&to), AMT / 4);
 }
 
@@ -89,5 +108,8 @@ fn allowance_is_spent_by_transfer_from() {
 fn metadata() {
     let w = World::new();
     assert_eq!(w.liar.decimals(), 7);
-    assert_eq!(w.liar.symbol(), soroban_sdk::String::from_str(&w.env, "LIAR"));
+    assert_eq!(
+        w.liar.symbol(),
+        soroban_sdk::String::from_str(&w.env, "LIAR")
+    );
 }

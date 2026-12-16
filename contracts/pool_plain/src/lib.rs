@@ -36,19 +36,23 @@ impl PoolPlain {
         min_out: i128,
     ) -> Result<i128, PoolError> {
         user.require_auth();
-        pool_core::check_amount(amount_in)?;
         let cfg = pool_core::config(&env)?;
         let side = pool_core::side(&env, &cfg, &coin_in)?;
         let me = env.current_contract_address();
 
-        // VULNERABLE: ask the coin to move `amount_in`, then trust that it did.
+        // VULNERABLE (replica of the bug type, not any real pool's code):
+        // 1. no check that `amount_in` is above 0 before calling transfer, so
+        //    a coin that treats a negative transfer as a no-op reports success;
+        // 2. the price comes from the size of the claim (a sign slip), so a
+        //    claim of -100 is paid like a deposit of 100;
+        // 3. it trusts that the coin moved what it claimed.
         token::Client::new(&env, &coin_in).transfer(&user, &me, &amount_in);
-        let amount_out = pool_core::quote(&side, amount_in, cfg.fee_bps, min_out)?;
+        let claimed =
+            i128::try_from(amount_in.unsigned_abs()).map_err(|_| PoolError::MathOverflow)?;
+        let amount_out = pool_core::quote(&side, claimed, cfg.fee_bps, min_out)?;
         token::Client::new(&env, &side.coin_out).transfer(&me, &user, &amount_out);
 
-        pool_core::commit(
-            &env, &user, &coin_in, &side, amount_in, amount_in, amount_out,
-        )?;
+        pool_core::commit(&env, &user, &coin_in, &side, amount_in, claimed, amount_out)?;
         Ok(amount_out)
     }
 

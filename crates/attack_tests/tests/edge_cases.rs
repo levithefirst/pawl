@@ -33,17 +33,29 @@ fn zero_amount_is_refused_by_both() {
     let w = World::new();
     let u = w.honest_user();
     let (p, g) = both(&w, |pool| swap(pool, &u, &w.liar.address, 0, 0));
+    // The plain pool has no amount check before transfer; its pricing step refuses 0.
     assert_eq!(p, Err(PoolError::InvalidAmount));
-    assert_eq!(g, Err(PoolError::InvalidAmount));
+    // The Pawl pool is refused by the guard itself, before the coin is called.
+    assert_eq!(g, Err(PoolError::NonPositiveAmount));
 }
 
 #[test]
-fn negative_amount_is_refused_by_both() {
+fn negative_amount_with_an_honest_coin_is_refused_by_both() {
     let w = World::new();
     let u = w.honest_user();
-    let (p, g) = both(&w, |pool| swap(pool, &u, &w.liar.address, -5 * ONE, 0));
-    assert_eq!(p, Err(PoolError::InvalidAmount));
-    assert_eq!(g, Err(PoolError::InvalidAmount));
+    let before = (w.snapshot(&w.plain), w.snapshot(&w.pawl));
+    // The plain pool calls transfer(-5): an honest coin rejects it, so the
+    // whole call fails inside the coin.
+    assert!(w
+        .plain
+        .try_swap(&u, &w.liar.address, &(-5 * ONE), &0)
+        .is_err());
+    // The Pawl guard refuses before the coin is called.
+    assert_eq!(
+        swap(&w.pawl, &u, &w.liar.address, -5 * ONE, 0),
+        Err(PoolError::NonPositiveAmount)
+    );
+    assert_eq!(before, (w.snapshot(&w.plain), w.snapshot(&w.pawl)));
 }
 
 #[test]

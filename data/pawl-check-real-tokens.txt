@@ -1,0 +1,32 @@
+# pawl-check on third party Stellar testnet tokens, 2026-12-16T17:42Z
+
+=== CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA
+pawl-check on Stellar testnet: CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA
+Kind:   Stellar Asset Contract
+Verdict: PASS (Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.)
+A coin can behave on a probe and still lie later. This is a screen, not proof.
+exit 0
+=== CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ
+pawl-check on Stellar testnet: CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ
+Kind:   Stellar Asset Contract
+Verdict: PASS (Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.)
+A coin can behave on a probe and still lie later. This is a screen, not proof.
+exit 0
+=== CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC
+pawl-check on Stellar testnet: CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC
+Kind:   Stellar Asset Contract
+Verdict: PASS (Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.)
+A coin can behave on a probe and still lie later. This is a screen, not proof.
+exit 0
+=== CAT5LVARRSDJGFHYA6NKZ4JLXTBJTVRZQRCOEK72ENW6COGPZJFJUZMQ
+pawl-check on Stellar testnet: CAT5LVARRSDJGFHYA6NKZ4JLXTBJTVRZQRCOEK72ENW6COGPZJFJUZMQ
+Kind:   custom WASM contract
+Verdict: UNKNOWN (found no funded account holding this coin; pass --holder <G address>)
+A coin can behave on a probe and still lie later. This is a screen, not proof.
+exit 3
+=== CCN65IVRTYROTAJLNLWS2KPZTKH3MUZGPNLGZRCOHKAAZAW6OXXTOYDF
+pawl-check on Stellar testnet: CCN65IVRTYROTAJLNLWS2KPZTKH3MUZGPNLGZRCOHKAAZAW6OXXTOYDF
+Kind:   custom WASM contract
+Verdict: UNKNOWN (found no funded account holding this coin; pass --holder <G address>)
+A coin can behave on a probe and still lie later. This is a screen, not proof.
+exit 3

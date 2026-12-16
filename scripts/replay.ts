@@ -3,7 +3,7 @@
  * npm run replay -- --verify re-check every recorded hash against the chain
  */
 import fs from "node:fs";
-import { EXPLORER_CONTRACT, RESULTS_FILE } from "./lib/config.ts";
+import { EXPLORER_CONTRACT, RESULTS_FILE, VERIFY_FILE } from "./lib/config.ts";
 import { NeedsReset, runReplay, type AttackResult, type ReplayResults } from "./lib/replay-core.ts";
 import { resetPools } from "./lib/pools.ts";
 import { loadDeployments } from "./lib/deployments.ts";
@@ -78,6 +78,15 @@ async function verify(): Promise<void> {
   }
   const bad = lines.filter((l) => !l.ok).length;
   console.log(`\n${lines.length - bad} of ${lines.length} transactions match the file.`);
+  fs.writeFileSync(
+    VERIFY_FILE,
+    JSON.stringify(
+      { resultsRunAt: file.runAt, verifiedAt: new Date().toISOString(), rpcUrl: file.rpcUrl, matched: lines.length - bad, total: lines.length, lines },
+      null,
+      2,
+    ) + "\n",
+  );
+  console.log("Wrote data/replay-verify.json.");
   if (bad > 0) process.exit(1);
 }
 

@@ -1,0 +1,165 @@
+{
+  "resultsRunAt": "2026-12-16T15:52:01.061Z",
+  "verifiedAt": "2026-12-16T15:52:16.711Z",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "matched": 12,
+  "total": 12,
+  "lines": [
+    {
+      "n": 1,
+      "pool": "plain",
+      "hash": "8c197adfbc44d42fe380aa68c5dc060146ff17041d4107373556ab0ff8cc73e9",
+      "ok": true,
+      "checked": [
+        "status",
+        "ledger",
+        "payout",
+        "reserve before and after",
+        "LIAR received"
+      ],
+      "problems": []
+    },
+    {
+      "n": 2,
+      "pool": "plain",
+      "hash": "983efbb5027898f52f251e67d7fd8a97f27458067d9d4bb6e6674cd514980b06",
+      "ok": true,
+      "checked": [
+        "status",
+        "ledger",
+        "payout",
+        "reserve before and after",
+        "LIAR received"
+      ],
+      "problems": []
+    },
+    {
+      "n": 3,
+      "pool": "plain",
+      "hash": "dd975bac470c50548061f68712ac696f8f2bda345bf9f0436b69d9344b1353f3",
+      "ok": true,
+      "checked": [
+        "status",
+        "ledger",
+        "payout",
+        "reserve before and after",
+        "LIAR received"
+      ],
+      "problems": []
+    },
+    {
+      "n": 4,
+      "pool": "plain",
+      "hash": "0751143cee8e53878343db95cb6cd946b4e3af8038c30c3ff56c3f556f4581ca",
+      "ok": true,
+      "checked": [
+        "status",
+        "ledger",
+        "payout",
+        "reserve before and after",
+        "LIAR received"
+      ],
+      "problems": []
+    },
+    {
+      "n": 5,
+      "pool": "plain",
+      "hash": "3db892316ac83effd2074d4eebc26fa3e1060b3db78e04ced137da4a9a8b5951",
+      "ok": true,
+      "checked": [
+        "status",
+        "ledger",
+        "payout",
+        "reserve before and after",
+        "LIAR received"
+      ],
+      "problems": []
+    },
+    {
+      "n": 6,
+      "pool": "plain",
+      "hash": "4cec8e8b5d39e77c5faf8c17df7c0396582eb2d373dcc6b446b906c2fe04c3ed",
+      "ok": true,
+      "checked": [
+        "status",
+        "ledger",
+        "payout",
+        "reserve before and after",
+        "LIAR received"
+      ],
+      "problems": []
+    },
+    {
+      "n": 1,
+      "pool": "pawl",
+      "hash": "15bda5a528cb65b344e6301a41f955eaaaee907fec7780a25276377684397792",
+      "ok": true,
+      "checked": [
+        "status",
+        "ledger",
+        "contract error code"
+      ],
+      "problems": []
+    },
+    {
+      "n": 2,
+      "pool": "pawl",
+      "hash": "1f70ebfc56bf17d061a8736e5a0e10645850e6d514568cb647a1077f02fee817",
+      "ok": true,
+      "checked": [
+        "status",
+        "ledger",
+        "contract error code"
+      ],
+      "problems": []
+    },
+    {
+      "n": 3,
+      "pool": "pawl",
+      "hash": "2b93f81161c8fced030e6662b247c2eb3683c676312a812d6af4597ce3954387",
+      "ok": true,
+      "checked": [
+        "status",
+        "ledger",
+        "contract error code"
+      ],
+      "problems": []
+    },
+    {
+      "n": 4,
+      "pool": "pawl",
+      "hash": "6163644cda088f2f34d299afeedb10f235bc311fe925ffc52c3936226167a6a3",
+      "ok": true,
+      "checked": [
+        "status",
+        "ledger",
+        "contract error code"
+      ],
+      "problems": []
+    },
+    {
+      "n": 5,
+      "pool": "pawl",
+      "hash": "29f62107c7935d2f59bed8c3a11d1255a88fa82e7d2490664b57d67ea08bf2a9",
+      "ok": true,
+      "checked": [
+        "status",
+        "ledger",
+        "contract error code"
+      ],
+      "problems": []
+    },
+    {
+      "n": 6,
+      "pool": "pawl",
+      "hash": "9e471971ab76ad3da246a500c1d57f1963fd0a2d0da27a2354ded4817a31b137",
+      "ok": true,
+      "checked": [
+        "status",
+        "ledger",
+        "contract error code"
+      ],
+      "problems": []
+    }
+  ]
+}

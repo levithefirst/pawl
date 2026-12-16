@@ -6,7 +6,7 @@
 import { scValToNative } from "@stellar/stellar-sdk";
 import { HORIZON_URL } from "./config.ts";
 import { contractErrorFromFailed, server } from "./chain.ts";
-import { poolReservesFromMeta } from "./meta.ts";
+import { poolReservesFromMeta, tokenBalanceDeltaFromMeta } from "./meta.ts";
 import type { AttackResult, ReplayResults } from "./replay-core.ts";
 
 export interface VerifyLine {
@@ -57,6 +57,11 @@ async function verifyOne(r: AttackResult, file: ReplayResults): Promise<VerifyLi
       if (m.before.b.toString() !== r.reserveXlmBefore || m.after.b.toString() !== r.reserveXlmAfter) {
         problems.push(`reserves: chain ${m.before.b} to ${m.after.b}, file ${r.reserveXlmBefore} to ${r.reserveXlmAfter}`);
       }
+    }
+    if (r.liarReceived !== undefined) {
+      const got = tokenBalanceDeltaFromMeta(res.resultMetaXdr, file.contracts.liar.id, poolId);
+      checked.push("LIAR received");
+      if (got.toString() !== r.liarReceived) problems.push(`LIAR received: chain ${got}, file ${r.liarReceived}`);
     }
   }
   return { n: r.n, pool: r.pool, hash: r.hash, ok: problems.length === 0, checked, problems };

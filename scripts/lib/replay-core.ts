@@ -17,7 +17,7 @@ import { ATTACKS, type Attack } from "./plan.ts";
 import { addr, i128 } from "./scval.ts";
 import { planDoomedSwap, submitDoomed, type DoomedPlan } from "./doomed.ts";
 import { atSeed, readPool, type PoolState } from "./pools.ts";
-import { poolReservesFromMeta } from "./meta.ts";
+import { poolReservesFromMeta, tokenBalanceDeltaFromMeta } from "./meta.ts";
 import { ERROR_NAMES, percentLost, proofLine, tallyPawl } from "./summary.ts";
 
 export interface AttackResult {
@@ -36,6 +36,8 @@ export interface AttackResult {
   errorName?: string;
   /** XLM paid to the attacker, in stroops. */
   payout?: string;
+  /** LIAR that really reached the pool, from the tx's ledger changes (plain pool rows only). */
+  liarReceived?: string;
   /** Booked XLM reserve of this pool just before and after this transaction, in stroops. */
   reserveXlmBefore: string;
   reserveXlmAfter: string;
@@ -118,12 +120,20 @@ function base(a: Attack, pool: PoolKind, kp: Keypair, o: TxOutcome) {
   };
 }
 
-/** Reads the booked reserves this transaction changed, from its own ledger meta. */
-async function reservesOf(hash: string, poolId: string): Promise<{ before: bigint; after: bigint } | undefined> {
+/**
+ * Reads, from this transaction's own ledger changes, the pool's booked XLM
+ * reserve before and after, and how much LIAR really reached the pool.
+ */
+async function effectsOf(
+  hash: string,
+  poolId: string,
+  liarId: string,
+): Promise<{ before: bigint; after: bigint; liarReceived: bigint } | undefined> {
   const res = await server.getTransaction(hash);
   if (res.status !== "SUCCESS") return undefined;
   const r = poolReservesFromMeta(res.resultMetaXdr, poolId);
-  return r ? { before: r.before.b, after: r.after.b } : undefined;
+  if (!r) return undefined;
+  return { before: r.before.b, after: r.after.b, liarReceived: tokenBalanceDeltaFromMeta(res.resultMetaXdr, liarId, poolId) };
 }
 
 export async function runReplay(
@@ -200,10 +210,11 @@ export async function runReplay(
           }
           throw e;
         }
-        const r = await reservesOf(o.hash, d.contracts.plain.id);
+        const r = await effectsOf(o.hash, d.contracts.plain.id, d.contracts.liar.id);
         const row: AttackResult = {
           ...base(atk, "plain", kp, o),
           ...(o.status === "SUCCESS" && typeof o.returnValue === "bigint" ? { payout: o.returnValue.toString() } : {}),
+          ...(r ? { liarReceived: r.liarReceived.toString() } : {}),
           reserveXlmBefore: r ? r.before.toString() : "unknown",
           reserveXlmAfter: r ? r.after.toString() : "unknown",
           reserveSource: "tx-meta",

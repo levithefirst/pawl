@@ -35,6 +35,10 @@ pub enum PoolError {
     PayoutMismatch = 101,
     /// Guard: a balance difference did not fit in `i128`.
     GuardMathOverflow = 102,
+    /// Guard: the claim or the payout was 0 or less.
+    NonPositiveAmount = 103,
+    /// Guard: the receiver did not get exactly the payout.
+    ReceiverMismatch = 104,
 }
 
 impl From<PawlError> for PoolError {
@@ -43,6 +47,8 @@ impl From<PawlError> for PoolError {
             PawlError::BalanceMismatch => PoolError::BalanceMismatch,
             PawlError::PayoutMismatch => PoolError::PayoutMismatch,
             PawlError::GuardMathOverflow => PoolError::GuardMathOverflow,
+            PawlError::NonPositiveAmount => PoolError::NonPositiveAmount,
+            PawlError::ReceiverMismatch => PoolError::ReceiverMismatch,
         }
     }
 }
@@ -81,7 +87,7 @@ pub struct Side {
 
 /// Emitted on every completed swap. `amount_in_claimed` is what the caller
 /// said it sent; `amount_in_credited` is what the pool booked into reserves.
-/// In the plain pool they are always equal (it trusts the claim).
+/// In the plain pool they are the size of the claim (it trusts the claim).
 #[contractevent]
 pub struct Swap {
     #[topic]

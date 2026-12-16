@@ -247,8 +247,8 @@ function showProof(r: ReplayResults, source: "live" | "recorded"): void {
   const when = source === "recorded" && verified ? new Date(verifyFile.verifiedAt) : undefined;
   $("proof-intro").innerHTML =
     source === "live"
-      ? `These are the 12 transactions from the live run you just watched. <button class="btn-plain" id="verify-live" type="button">Re-check them on chain</button>`
-      : `These are the 12 transactions from the recorded run. ${
+      ? `These are the ${r.attacks.length} transactions from the live run you just watched. <button class="btn-plain" id="verify-live" type="button">Re-check them on chain</button>`
+      : `These are the ${r.attacks.length} transactions from the recorded run. ${
           when
             ? `Each one was re-checked against the Stellar testnet RPC by <code>npm run replay -- --verify</code> on ${when.toUTCString().replace(" GMT", " UTC")}.`
             : "They have not been re-checked since this run."
@@ -294,7 +294,7 @@ async function detectMode(): Promise<void> {
   }
   $("mode-note").textContent =
     current.mode === "live"
-      ? "Live on Stellar testnet. Each press sends 12 real transactions from throwaway test accounts."
+      ? `Live on Stellar testnet. Each press sends ${recorded.attacks.length} real transactions from throwaway test accounts.`
       : `Recorded run from ${runLabel(recorded)}. Run npm run demo for live.`;
 }
 
@@ -421,7 +421,7 @@ function renderStatic(): void {
   $("steps").innerHTML = [
     [ICONS.count, "Count the pot before.", "The pool reads its own balance of the incoming token."],
     [ICONS.coin, "Take the token.", "It asks the token to move the amount the trader claims."],
-    [ICONS.cancel, "Count again. Cancel if it does not add up.", "If less arrived than claimed, the whole trade is cancelled, error #100."],
+    [ICONS.cancel, "Count again. Cancel if it does not add up.", "If less arrived than claimed, the whole trade is cancelled, error #100. A claim of 0 or less is cancelled before the coin is even asked, error #103."],
   ]
     .map(([icon, title, text]) => `<li>${icon}<span><b>${title}</b>${text}</span></li>`)
     .join("");
@@ -448,6 +448,8 @@ function renderStatic(): void {
 
 setupTheme();
 renderStatic();
+$("tx-count-link").textContent = `See the ${recorded.attacks.length} transaction links`;
+$("tx-count-judge").textContent = String(recorded.attacks.length);
 panels.plain.reset(BigInt(recorded.pools.plain.before.realXlm));
 panels.pawl.reset(BigInt(recorded.pools.pawl.before.realXlm));
 showProof(recorded, "recorded");

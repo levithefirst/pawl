@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pawl: a trading pool that cancels the trade when a coin lies</title>
+    <meta name="description" content="A Stellar testnet demo: the same lying coin attack hits an ordinary pool and a Pawl pool. The ordinary pool is drained, the Pawl pool refuses." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/ibm-plex-mono-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // Apply a saved theme before first paint. With no saved choice the system setting wins.
+      try {
+        var t = localStorage.getItem("pawl-theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <span class="pill">Free live demo. No wallet. No login.</span>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch theme"></button>
+      </header>
+
+      <main>
+        <section class="hero" aria-labelledby="h1">
+          <h1 id="h1">This trading pool cancels the trade when a coin lies about what it sent.</h1>
+          <p class="sub">On 6 Dec 2026 a Stellar pool lost $119,600 to exactly that. Press the button and watch the same attack hit two pools.</p>
+          <div class="actions">
+            <button class="btn-attack" id="run" type="button">Run the Dec 6 attack</button>
+            <a href="#proof">See the 12 transaction links</a>
+          </div>
+          <p class="mode-note" id="mode-note">Loading.</p>
+          <p class="run-status" id="run-status" role="status" aria-live="polite"></p>
+          <div class="run-error" id="run-error" role="alert" hidden>
+            <span id="run-error-text"></span>
+            <button class="btn-plain" id="retry" type="button">Retry</button>
+          </div>
+        </section>
+
+        <section class="pools" aria-label="The two pools">
+          <article class="pool" id="pool-plain" data-state="waiting" aria-labelledby="plain-name">
+            <h2 class="pool-name" id="plain-name">Ordinary pool</h2>
+            <p class="pool-kind">No balance check. It trusts what the coin says it sent.</p>
+            <div class="reserve">
+              <span class="label">Reserve</span>
+              <span class="num" id="plain-num">1,000.0000000</span><span class="unit">XLM</span>
+            </div>
+            <div class="bar" aria-hidden="true"><div class="fill" id="plain-fill"></div></div>
+            <p class="status" id="plain-status"></p>
+            <ol class="log" id="plain-log" aria-label="Ordinary pool attempts"></ol>
+          </article>
+
+          <article class="pool" id="pool-pawl" data-state="waiting" aria-labelledby="pawl-name">
+            <h2 class="pool-name" id="pawl-name">Pawl pool</h2>
+            <p class="pool-kind">Counts its own coins before and after every deposit.</p>
+            <div class="reserve">
+              <span class="label">Reserve</span>
+              <span class="num" id="pawl-num">1,000.0000000</span><span class="unit">XLM</span>
+            </div>
+            <div class="bar" aria-hidden="true"><div class="fill" id="pawl-fill"></div></div>
+            <p class="status" id="pawl-status"></p>
+            <ol class="log" id="pawl-log" aria-label="Pawl pool attempts"></ol>
+          </article>
+        </section>
+
+        <section class="proof-strip" aria-label="Proof line">
+          <p class="mono" id="proof-line"></p>
+          <p class="caption" id="proof-source"></p>
+        </section>
+
+        <section class="block prose" aria-labelledby="s1">
+          <h2 class="title" id="s1">What happened on 6 Dec</h2>
+          <ol class="timeline">
+            <li><time>12:42 UTC</time><span>The first pool was drained. Six pools were drained by 12:47 UTC.</span></li>
+            <li><time>13:00 UTC</time><span>The alert went out.</span></li>
+            <li><time>13:22 UTC</time><span>The pools were paused, 40 minutes after the first drain. About $119.6K was gone.</span></li>
+          </ol>
+          <p class="caption">The pools paid out for deposits that never arrived. The attack did not create any tokens.</p>
+        </section>
+
+        <section class="block" aria-labelledby="s2">
+          <h2 class="title" id="s2">What Pawl does</h2>
+          <ul class="who prose">
+            <li><b>If you put money in a pool:</b> a lying token cannot take it out. The trade is cancelled before anything leaves.</li>
+            <li><b>If you run a pool:</b> it is five lines in your swap, and nobody has to watch an alert at 12:42.</li>
+            <li><b>If you are judging:</b> twelve real testnet transactions below, and one command to make your own.</li>
+          </ul>
+          <ol class="steps" id="steps"></ol>
+          <p class="caption prose">Stellar undoes every change in a failed transaction, so a cancelled trade moves nothing. There is nothing to pause.</p>
+        </section>
+
+        <section class="block" aria-labelledby="s3">
+          <div class="code-head">
+            <h2 class="title" id="s3" style="margin:0">Add it to your pool in 5 lines</h2>
+            <button class="btn-plain" id="copy" type="button">Copy</button>
+          </div>
+          <pre class="code" id="snippet"></pre>
+          <p class="caption prose">Cut at build time from <code>contracts/pool_pawl/src/lib.rs</code>, the pool the demo runs. The guard is the <code>pawl_guard</code> crate. A test fails if this copy and the compiled code drift apart.</p>
+        </section>
+
+        <section class="block" aria-labelledby="s4">
+          <h2 class="title" id="s4">Check a token before you list it</h2>
+          <p class="prose">I built <code>pawl-check</code> for the team that lists a token. It simulates one small transfer and compares what the token says with what the balances show. Nothing is signed or sent.</p>
+          <pre class="code">npx pawl-check &lt;token contract id&gt;</pre>
+          <p class="caption">Real output for the PhantomTransfer test token on testnet:</p>
+          <pre class="code" id="checker-sample"></pre>
+          <div class="table-scroll" style="margin-top:14px">
+            <table class="data" id="checker-table">
+              <thead><tr><th>Test token</th><th>Verdict</th><th>Exit code</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="block" aria-labelledby="s5">
+          <div class="limits prose">
+            <h2 class="title" id="s5"><span data-icon="warn"></span>What I do not claim</h2>
+            <ul>
+              <li>A token that also lies about its own balance can fool the check. The test <code>full_liar_fools_balance_check</code> proves it: the Pawl pool pays real XLM to such a token.</li>
+              <li><code>pawl-check</code> marked my FullLiar test token SUSPECT only because it does not fake the sender's balance as well. It passed the attack token LIAR, because the account it probed with was set to behave. A token can behave on a probe and lie later.</li>
+              <li>The tokens and pools here are replicas of a bug type on Stellar testnet. They are not the real contracts from 6 Dec.</li>
+              <li>The ordinary pool ends at 0.0000001 XLM, not 0. A constant product pool never pays out its last unit, so I print 99.9999999%, not 100%.</li>
+              <li>Simplified: one admin account provides all the liquidity, and there are no LP shares.</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="block" id="proof" aria-labelledby="s6">
+          <h2 class="title" id="s6">Proof</h2>
+          <p class="prose" id="proof-intro"></p>
+          <div class="table-scroll">
+            <table class="data" id="proof-table">
+              <thead><tr><th>#</th><th>Attack</th><th>Pool</th><th>Result</th><th>Transaction</th><th>Re-checked</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="prose">Run it yourself on testnet: <code>npm ci && npm run setup && npm run replay</code>, then <code>npm run replay -- --verify</code>. Code: <a href="https://github.com/levithefirst/pawl">github.com/levithefirst/pawl</a>.</p>
+          <p class="caption" id="contracts"></p>
+        </section>
+      </main>
+
+      <footer>
+        Stellar testnet only. No real money is involved. Fonts: IBM Plex Sans and IBM Plex Mono (SIL Open Font License 1.1), served from this site.
+      </footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

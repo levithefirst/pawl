@@ -35,9 +35,10 @@ test("tallyPawl counts only guard refusals as refused", () => {
 });
 
 test("proofLine matches the agreed wording", () => {
+  // Made-up inputs, only to pin the wording. The real line comes from data/replay-results.json.
   assert.equal(
-    proofLine(6, "99.9999999", { attempts: 6, refused: 6, drained: 0 }),
-    "6 drain attempts replayed on testnet: the unguarded pool lost 99.9999999% of its test reserves, the guarded pool refused 6 of 6, 0 drained.",
+    proofLine(3, "12.5", { attempts: 3, refused: 3, drained: 0 }),
+    "3 drain attempts replayed on testnet: the unguarded pool lost 12.5% of its test reserves, the guarded pool refused 3 of 3, 0 drained.",
   );
 });
 

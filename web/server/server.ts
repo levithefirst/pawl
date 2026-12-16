@@ -76,7 +76,7 @@ function keys(): Accounts {
 let resetting: Promise<void> | undefined;
 
 function log(s: string): void {
-  console.log(`[${new Date().toISOString().slice(11, 19)}] ${s}`);
+  console.log(`[${new Date().toISOString().slice(11, 19)} UTC] ${s}`);
 }
 
 function startReset(reason: string): void {

@@ -75,6 +75,34 @@ Note it will also refuse a coin that pays the receiver correctly but takes a
 fee from somewhere else, and any coin that sends the receiver more than the
 payout. If you list such coins on purpose, use `checked_transfer_out`.
 
+### A coin that lies in `balance()` on the payout side
+
+The receiver check reads the receiver's balance with the outgoing coin's own
+`balance()`. If that coin lies in `balance()` in step with its `transfer()`,
+it fools the receiver check exactly as a FullLiar incoming coin fools
+`measured_transfer_in`. No check that asks the coin can catch a coin that lies
+about every number it reports.
+
+### Paying a trader contract that forwards the payout
+
+The receiver check compares the receiver's balance right before and right after
+the coin's `transfer` call, nothing later. Tested in
+`crates/attack_tests/tests/receiver_forwarding.rs`:
+
+| Case | Result |
+|---|---|
+| A trader contract calls `swap`, then forwards the payout to another address in the same call | Works. The forward runs after the guard's second read |
+| The coin itself moves the payout on from the receiver during `transfer` (an auto forward setting) | Refused with 104 `ReceiverMismatch`. The whole swap rolls back |
+| The coin calls the trader back during `transfer` so it can forward at once | Fails with `Error(Context, InvalidAction)`, Soroban's "Contract re-entry is not allowed": the trader is still on the call stack. The swap rolls back |
+
+In every case nothing is lost: either the swap completes in full or no balance
+changes. If you see 104 from a receiver that forwards:
+
+- Forward after `swap` returns, not during the coin's `transfer`.
+- Or, if the outgoing coin forwards on arrival by design and you list it on
+  purpose, pay out with `checked_transfer_out`, which checks only the pool's
+  own balance.
+
 ## 5. Run pawl-check before you list a coin
 
 ```sh
@@ -93,5 +121,8 @@ pool either way.
 ## What the guard cannot catch
 
 A coin whose `balance()` lies in step with its `transfer()` passes the check
-(test: `full_liar_fools_balance_check`). The guard also does nothing about pool
+(test: `full_liar_fools_balance_check`), on the incoming side and, for the
+receiver check, on the payout side. The replay shows it on testnet: transaction
+500dff673d9360171a9fb831e6e0a882a449729b8448a9ca6da5a3b8bd885eaa, where a copy
+of the Pawl pool paid 90.6610893 XLM for 100 LIAR that never arrived. The guard also does nothing about pool
 math bugs, bad prices, or a compromised admin key.

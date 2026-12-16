@@ -272,7 +272,27 @@ The receiver check alone adds 103,245 CPU instructions and 19,033 bytes, so
   deposit of 100 LIAR, `balance()` reports the 100 as arrived, no LIAR really
   arrives, and real XLM leaves the pool, exactly as in the ordinary pool.
   pawl-check did flag that coin SUSPECT, from the sender's side: the receiver's
-  balance rose but the sender's did not fall.
+  balance rose but the sender's did not fall. The replay runs it on testnet too,
+  separate from the 7 attacks and not counted in the Proof Line: a second copy
+  of the Pawl pool paid 90.6610893 XLM for 100 LIAR that never arrived,
+  transaction
+  [500dff67...5eaa](https://stellar.expert/explorer/testnet/tx/500dff673d9360171a9fb831e6e0a882a449729b8448a9ca6da5a3b8bd885eaa).
+- **The same holds on the payout side.** The receiver check reads the
+  receiver's balance with the outgoing coin's own `balance()`, so an outgoing
+  coin that lies in `balance()` fools it too.
+- **The receiver check refuses a coin that moves the payout on during its own
+  `transfer`** (error 104, the whole swap rolls back, nothing is lost). A trader
+  contract that forwards the payout after `swap` returns is fine. See
+  [docs/INTEGRATE.md](docs/INTEGRATE.md) and
+  `crates/attack_tests/tests/receiver_forwarding.rs`.
+- **The ordinary pool accepts negative claims because I built it that way.** It
+  sends no zero or sign check before the transfer and prices from the size of
+  the claim (`amount_in.unsigned_abs()` in `contracts/pool_plain/src/lib.rs`).
+  That is my choice for the replica, not code from any real pool. On testnet it
+  paid 75.5698002 XLM for a claim of -100 LIAR, transaction
+  [00710a2c...502c](https://stellar.expert/explorer/testnet/tx/00710a2c9173ecdb0bfca81055cbddd7abcd8b51cfd1a07a6e346b4773e6502c);
+  the Pawl pool refused the same claim with #103,
+  [082cbd3a...4837](https://stellar.expert/explorer/testnet/tx/082cbd3a7606e3e8ef5a03dc5035c78afb62f3041fe2f81e303194113fe64837).
 - No protection against bugs in the pool's own math, bad or manipulated prices,
   or a compromised admin key.
 - It protects one swap at a time. It does not watch the network or send alerts.

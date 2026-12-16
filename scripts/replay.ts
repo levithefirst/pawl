@@ -1,10 +1,12 @@
 /**
  * npm run replay            run the seven attacks against both pools on testnet
  * npm run replay -- --verify re-check every recorded hash against the chain
+ *                               (add --save to update data/replay-verify.json)
  */
 import fs from "node:fs";
+import path from "node:path";
 import { ATTACKS } from "./lib/plan.ts";
-import { EXPLORER_CONTRACT, RESULTS_FILE, VERIFY_FILE } from "./lib/config.ts";
+import { EXPLORER_CONTRACT, RESULTS_FILE, ROOT, VERIFY_FILE, VERIFY_SCRATCH_FILE } from "./lib/config.ts";
 import { NeedsReset, runReplay, type AttackResult, type ReplayResults } from "./lib/replay-core.ts";
 import { resetPools } from "./lib/pools.ts";
 import { loadDeployments } from "./lib/deployments.ts";
@@ -94,8 +96,11 @@ async function verify(): Promise<void> {
     console.log(`  ${limitLine.ok ? "OK  " : "FAIL"} limit FullLiar  ${limitLine.hash}  checked: ${limitLine.checked.join(", ")}`);
     for (const p of limitLine.problems) console.log(`         ${p}`);
   }
+  // The committed record changes only with --save; otherwise write to out/ (gitignored).
+  const target = process.argv.includes("--save") ? VERIFY_FILE : VERIFY_SCRATCH_FILE;
+  fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(
-    VERIFY_FILE,
+    target,
     JSON.stringify(
       {
         resultsRunAt: file.runAt,
@@ -110,7 +115,7 @@ async function verify(): Promise<void> {
       2,
     ) + "\n",
   );
-  console.log("Wrote data/replay-verify.json.");
+  console.log(`Wrote ${path.relative(ROOT, target)}.${target === VERIFY_FILE ? "" : " (Add --save to update the committed data/replay-verify.json.)"}`);
   if (bad > 0 || (limitLine && !limitLine.ok)) process.exit(1);
 }
 

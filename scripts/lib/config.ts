@@ -19,6 +19,8 @@ export const DATA_DIR = path.join(ROOT, "data");
 export const DEPLOYMENTS_FILE = path.join(DATA_DIR, "deployments.json");
 export const RESULTS_FILE = path.join(DATA_DIR, "replay-results.json");
 export const VERIFY_FILE = path.join(DATA_DIR, "replay-verify.json");
+/** Where a plain `--verify` writes its result (gitignored), so verifying leaves the tree clean. */
+export const VERIFY_SCRATCH_FILE = path.join(ROOT, "out", "replay-verify.json");
 export const WASM_DIR = path.join(ROOT, "target", "wasm32v1-none", "release");
 
 /** 7 decimals, like XLM. */

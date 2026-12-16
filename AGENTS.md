@@ -54,7 +54,7 @@ for your platform.
 | `npm run typecheck` | `tsc` for scripts, CLI and page |
 | `npm run setup` | Fund keys with friendbot, deploy all contracts, seed the three pools (ordinary, Pawl, Pawl copy for the known limit). Writes `data/deployments.json`. Took 30 s to 62 s in my 8 runs (judges measured 27 s to 82 s); fresh keys and the first build on a fresh clone are the slow end |
 | `npm run replay` | Send the 7 attacks at both pools (14 transactions), print hashes and the Proof Line, plus one separate FullLiar transaction against the Pawl copy (the known limit, not in the Proof Line). Writes `data/replay-results.json`. A ledger closes about every 5 s, so a run takes 13 s to 18 s |
-| `npm run replay -- --verify` | Re-read the 14 transactions and the known limit transaction from the chain and check them. Writes `data/replay-verify.json` |
+| `npm run replay -- --verify` | Re-read the 14 transactions and the known limit transaction from the chain and check them. Writes `out/replay-verify.json` (gitignored), so the tree stays clean; add `--save` to update the committed `data/replay-verify.json` |
 | `npm run extend` | Extend every contract instance, WASM and LIAR storage entry to the network's maximum TTL, print the new expiry |
 | `npm run reset` | Re-seed all three pools to 1,000 LIAR and 1,000 XLM (clears the FullLiar phantom balance first) |
 | `npm run pawl-check -- <contract id>` | Probe a token. Exit 0 PASS, 2 SUSPECT, 3 UNKNOWN |

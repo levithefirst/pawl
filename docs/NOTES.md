@@ -266,3 +266,29 @@ host refuses to call a contract that is already on the call stack.
 
 So `pool_pawl` takes no lock. If a later protocol lets contracts opt in to
 re-entry, this needs a second look.
+
+### Keeping contracts alive (M2)
+
+Pools and LIAR already extended their instance TTL to 30 days on every swap
+and transfer (`pool_core::config` and `liar_token::bump_instance`). The probe
+now does too, but `pawl-check` only simulates it, and a simulated extension
+is not saved, so the probe relies on `npm run extend`.
+
+`npm run extend` (one ExtendFootprintTTL transaction, read only footprint of
+every entry that exists), run 16 Dec 2026 after the attack 7 redeploy:
+
+```
+Network max entry TTL: 3110400 ledgers. Extending 42 entries by up to 3110399 ledgers (latest ledger 6283713).
+ExtendFootprintTTL SUCCESS in ledger 6283714: https://stellar.expert/explorer/testnet/tx/fe418bec56a7e589f5a6e29dfc26bd8ed13d4405698a359de63e65085ad16974
+
+New expiry (estimated at 5 s per ledger from ledger 6283714):
+  instance liar_token, pool_plain, pool_pawl, pawl_probe, XLM asset contract,
+  the 4 checker fixtures, the 4 WASM code entries, and 29 LIAR storage
+  entries (balances and lie modes): all ledger 9394113, about 2027-06-14
+```
+
+(The full per entry list printed 42 lines, all with ledger 9394113.) 13
+storage keys did not exist (for example lie modes of accounts that never had
+one set) and were skipped. Testnet itself is reset by SDF from time to time;
+after a reset, or if anything expires, `npm run setup` deploys fresh
+replicas.

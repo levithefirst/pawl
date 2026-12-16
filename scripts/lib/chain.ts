@@ -89,7 +89,7 @@ export async function accountExists(publicKey: string): Promise<boolean> {
 }
 
 /** Build a one operation transaction from `source`. */
-async function buildTx(source: Keypair, op: xdr.Operation, fee = BASE_FEE): Promise<Transaction> {
+async function buildTx(source: Keypair, op: xdr.Operation, fee = INCLUSION_FEE): Promise<Transaction> {
   const account = await server.getAccount(source.publicKey());
   return new TransactionBuilder(account, { fee, networkPassphrase: NETWORK_PASSPHRASE })
     .addOperation(op)
@@ -137,6 +137,8 @@ function addressOfCredentials(c: xdr.SorobanCredentials): xdr.ScAddress | undefi
 export interface SubmitOptions {
   /** Extra keypairs that must authorize the call (other than the source). */
   signers?: Keypair[];
+  /** Called with the hash as soon as the transaction is sent. */
+  onSent?: (hash: string) => void;
 }
 
 /**
@@ -163,7 +165,7 @@ export async function submitOp(source: Keypair, op: xdr.Operation, opts: SubmitO
   }
   const prepared = rpc.assembleTransaction(tx, sim).build();
   prepared.sign(source);
-  return sendAndPoll(prepared);
+  return sendAndPoll(prepared, opts.onSent);
 }
 
 export async function invoke(
@@ -191,42 +193,83 @@ export async function read(contractId: string, method: string, args: xdr.ScVal[]
   return retval ? scValToNative(retval) : undefined;
 }
 
-/** Sends a signed transaction and polls until it is in a ledger. */
-export async function sendAndPoll(tx: Transaction): Promise<TxOutcome> {
-  const sent = await server.sendTransaction(tx);
-  if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") {
-    const detail = sent.errorResult ? sent.errorResult.result.type : sent.status;
-    throw new Error(`sendTransaction rejected ${sent.hash}: ${detail}`);
+/** Inclusion fee bid per transaction, in stroops (0.0001 XLM). Testnet only. */
+export const INCLUSION_FEE = "1000";
+
+/**
+ * Sends a signed transaction and polls until it is in a ledger. If the
+ * network drops it (still NOT_FOUND after a few ledgers), the SAME signed
+ * envelope is sent again: same hash, so it can never apply twice.
+ */
+export async function sendAndPoll(tx: Transaction, onSent?: (hash: string) => void): Promise<TxOutcome> {
+  const envelopeXdr = tx.toXDR();
+  const txHash = Buffer.from(tx.hash()).toString("hex");
+  const deadline = Date.now() + 110_000;
+  let notified = false;
+  let attempt = 0;
+  while (Date.now() < deadline) {
+    attempt++;
+    const sent = await server.sendTransaction(tx);
+    // PENDING and DUPLICATE (an earlier send of this envelope is queued) both
+    // mean "keep polling". TRY_AGAIN_LATER means the queue is full: retry.
+    if (sent.status === "ERROR" && attempt > 1) {
+      // A re-send can be rejected because the first send landed meanwhile.
+      const late = await pollFor(txHash, envelopeXdr, 15_000);
+      if (late) return late;
+    }
+    if (sent.status === "ERROR") {
+      const detail = sent.errorResult ? sent.errorResult.result.type : sent.status;
+      throw new Error(`sendTransaction rejected ${txHash}: ${detail}`);
+    }
+    if (sent.status === "TRY_AGAIN_LATER") {
+      await sleep(2000);
+      continue;
+    }
+    if (!notified && onSent) {
+      onSent(txHash);
+      notified = true;
+    }
+    const outcome = await pollFor(txHash, envelopeXdr, 12_000);
+    if (outcome) return outcome;
   }
-  return pollOutcome(sent.hash, tx.toXDR());
+  throw new Error(`Transaction ${txHash} was not included before its time bound`);
 }
 
-export async function pollOutcome(txHash: string, envelopeXdr: string): Promise<TxOutcome> {
-  const res = await server.pollTransaction(txHash, {
-    attempts: 60,
-    sleepStrategy: () => 1000,
-  });
-  if (res.status === rpc.Api.GetTransactionStatus.SUCCESS) {
-    return {
-      hash: txHash,
-      status: "SUCCESS",
-      ledger: res.ledger,
-      returnValue: res.returnValue ? scValToNative(res.returnValue) : undefined,
-      feeCharged: res.resultXdr.feeCharged.toString(),
-      envelopeXdr,
-    };
+/** Polls once a second for up to `ms`. Returns undefined if still not found. */
+async function pollFor(txHash: string, envelopeXdr: string, ms: number): Promise<TxOutcome | undefined> {
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    const res = await server.getTransaction(txHash);
+    if (res.status === rpc.Api.GetTransactionStatus.SUCCESS) {
+      return {
+        hash: txHash,
+        status: "SUCCESS",
+        ledger: res.ledger,
+        returnValue: res.returnValue ? scValToNative(res.returnValue) : undefined,
+        feeCharged: res.resultXdr.feeCharged.toString(),
+        envelopeXdr,
+      };
+    }
+    if (res.status === rpc.Api.GetTransactionStatus.FAILED) {
+      return {
+        hash: txHash,
+        status: "FAILED",
+        ledger: res.ledger,
+        contractErrorCode: contractErrorFromFailed(res),
+        feeCharged: res.resultXdr.feeCharged.toString(),
+        envelopeXdr,
+      };
+    }
+    await sleep(1000);
   }
-  if (res.status === rpc.Api.GetTransactionStatus.FAILED) {
-    return {
-      hash: txHash,
-      status: "FAILED",
-      ledger: res.ledger,
-      contractErrorCode: contractErrorFromFailed(res),
-      feeCharged: res.resultXdr.feeCharged.toString(),
-      envelopeXdr,
-    };
-  }
-  throw new Error(`Transaction ${txHash} not found after polling (status ${res.status})`);
+  return undefined;
+}
+
+/** Looks up a transaction that is already on chain. */
+export async function pollOutcome(txHash: string): Promise<TxOutcome> {
+  const o = await pollFor(txHash, "", 15_000);
+  if (!o) throw new Error(`Transaction ${txHash} not found`);
+  return o;
 }
 
 /**

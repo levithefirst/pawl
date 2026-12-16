@@ -79,7 +79,7 @@ async function main(): Promise<void> {
 
   const wasm = ensureWasm();
   const { admin, honest, sink } = accounts;
-  const [p1, p2, p3] = accounts.attackers.plain as [Keypair, Keypair, Keypair];
+  const [p1, p2] = accounts.attackers.plain as [Keypair, Keypair];
 
   // 2. Upload the three WASMs in parallel from different source accounts.
   log("Uploading WASM ...");
@@ -119,6 +119,7 @@ async function main(): Promise<void> {
 
   // 4. Seed both pools and give each attacker its mode, in parallel. Admin
   //    authorizes calls sent from other accounts by signing auth entries.
+  //    Each source account is used at most once per parallel round.
   log("Seeding pools and setting attacker modes ...");
   const modeCalls = (["plain", "pawl"] as PoolKind[]).flatMap((pool) =>
     ATTACKS.map((a, i) => {
@@ -130,7 +131,7 @@ async function main(): Promise<void> {
   );
   await Promise.all([
     invoke(admin, plain.contractId, "reseed", [i128(SEED), i128(SEED)]).then((o) => record("seed pool_plain", o)),
-    invoke(p3, pawl.contractId, "reseed", [i128(SEED), i128(SEED)], { signers: [admin] }).then((o) =>
+    invoke(honest, pawl.contractId, "reseed", [i128(SEED), i128(SEED)], { signers: [admin] }).then((o) =>
       record("seed pool_pawl", o),
     ),
     ...modeCalls,

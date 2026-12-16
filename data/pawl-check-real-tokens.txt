@@ -30,3 +30,55 @@ Kind:   custom WASM contract
 Verdict: UNKNOWN (found no funded account holding this coin; pass --holder <G address>)
 A coin can behave on a probe and still lie later. This is a screen, not proof.
 exit 3
+
+# Custom WASM tokens with --holder, 2026-12-16T19:27Z
+# Holders found from testnet transfer and mint events the RPC still had (ledgers 6175100 to 6285100), each with a balance above 0 at probe time.
+
+=== CDPA6UK4WBQREP3JQIPZPNTG7W7M7ICX3B3JMMUKSVSUAQJ3EZ6IWWHA --holder GDPXV5G6AVDLCJ72AXQWOX56EPCY7XNEU64UM72N22PIR66TYOVIIDZE
+pawl-check on Stellar testnet: CDPA6UK4WBQREP3JQIPZPNTG7W7M7ICX3B3JMMUKSVSUAQJ3EZ6IWWHA
+Kind:   custom WASM contract
+Holder: GDPXV5G6AVDLCJ72AXQWOX56EPCY7XNEU64UM72N22PIR66TYOVIIDZE (used only in simulation, nothing is signed)
+Probe:  CA2ANWZNK5YA6QRVBZCFUN24TUK7FDSD6TXT5U62OPEWCZS2OBYDVREC
+  probe: claimed 1 kvUSDC, sender down 1 kvUSDC, receiver up 1 kvUSDC, event 1 kvUSDC
+  probe: claimed 0.0000001 kvUSDC, sender down 0.0000001 kvUSDC, receiver up 0.0000001 kvUSDC, event 0.0000001 kvUSDC
+  probe: claimed 100 kvUSDC, sender down 100 kvUSDC, receiver up 100 kvUSDC, event 100 kvUSDC
+  probe: claimed -0.0000001 kvUSDC, the coin refused it (correct)
+Verdict: PASS (matched on all 4 probes)
+A coin can behave on a probe and still lie later. This is a screen, not proof.
+exit 0
+=== CDDD5WEJY43NC6VOTTM23QRLHIB5O3CRNFHXA6ALTYM6V7ENKPYIE3EW --holder GBEL32SQBCLL5HFILS5MVXQUILVBEJRVFH5E2WNJZYHHKBWEGOIXGAS7
+pawl-check on Stellar testnet: CDDD5WEJY43NC6VOTTM23QRLHIB5O3CRNFHXA6ALTYM6V7ENKPYIE3EW
+Kind:   custom WASM contract
+Holder: GBEL32SQBCLL5HFILS5MVXQUILVBEJRVFH5E2WNJZYHHKBWEGOIXGAS7 (used only in simulation, nothing is signed)
+Probe:  CA2ANWZNK5YA6QRVBZCFUN24TUK7FDSD6TXT5U62OPEWCZS2OBYDVREC
+  probe: claimed 1 EURAUdev, sender down 1 EURAUdev, receiver up 1 EURAUdev, event 1 EURAUdev
+  probe: claimed 0.000001 EURAUdev, sender down 0.000001 EURAUdev, receiver up 0.000001 EURAUdev, event 0.000001 EURAUdev
+  probe: claimed 100 EURAUdev, sender down 100 EURAUdev, receiver up 100 EURAUdev, event 100 EURAUdev
+  probe: claimed -0.000001 EURAUdev, the coin refused it (correct)
+Verdict: PASS (matched on all 4 probes)
+A coin can behave on a probe and still lie later. This is a screen, not proof.
+exit 0
+=== CB3TLW74NBIOT3BUWOZ3TUM6RFDF6A4GVIRUQRQZABG5KPOUL4JJOV2F --holder GAY2UVW3IZZ2H53ENP5XMTHBYXF4IHXTLBWI4OSERK3UK7X66DKSN7GT
+pawl-check on Stellar testnet: CB3TLW74NBIOT3BUWOZ3TUM6RFDF6A4GVIRUQRQZABG5KPOUL4JJOV2F
+Kind:   custom WASM contract
+Holder: GAY2UVW3IZZ2H53ENP5XMTHBYXF4IHXTLBWI4OSERK3UK7X66DKSN7GT (used only in simulation, nothing is signed)
+Probe:  CA2ANWZNK5YA6QRVBZCFUN24TUK7FDSD6TXT5U62OPEWCZS2OBYDVREC
+  probe: claimed 1 USDC, sender down 1 USDC, receiver up 1 USDC, event 1 USDC
+  probe: claimed 0.0000001 USDC, sender down 0.0000001 USDC, receiver up 0.0000001 USDC, event 0.0000001 USDC
+  probe: claimed 100 USDC, sender down 100 USDC, receiver up 100 USDC, event 100 USDC
+  probe: claimed -0.0000001 USDC, the coin refused it (correct)
+Verdict: PASS (matched on all 4 probes)
+A coin can behave on a probe and still lie later. This is a screen, not proof.
+exit 0
+=== CDYGJNT4QVRACCSYHVYPSPXE4UWGJM455WGAFXIJRBPI5IFB2TAAZSTG --holder GBPAHWVECC6ULUBJEPBZ5E2XF7ZLLCU4EGR62NZBHM2XJ4V45XLWAF4H
+pawl-check on Stellar testnet: CDYGJNT4QVRACCSYHVYPSPXE4UWGJM455WGAFXIJRBPI5IFB2TAAZSTG
+Kind:   custom WASM contract
+Holder: GBPAHWVECC6ULUBJEPBZ5E2XF7ZLLCU4EGR62NZBHM2XJ4V45XLWAF4H (used only in simulation, nothing is signed)
+Probe:  CA2ANWZNK5YA6QRVBZCFUN24TUK7FDSD6TXT5U62OPEWCZS2OBYDVREC
+  probe: claimed 1 agUSD, sender down 1 agUSD, receiver up 1 agUSD, event 1 agUSD
+  probe: claimed 0.0000001 agUSD, sender down 0.0000001 agUSD, receiver up 0.0000001 agUSD, event 0.0000001 agUSD
+  probe: claimed 100 agUSD, sender down 100 agUSD, receiver up 100 agUSD, event 100 agUSD
+  probe: claimed -0.0000001 agUSD, the coin refused it (correct)
+Verdict: PASS (matched on all 4 probes)
+A coin can behave on a probe and still lie later. This is a screen, not proof.
+exit 0

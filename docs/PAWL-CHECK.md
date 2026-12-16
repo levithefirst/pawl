@@ -57,9 +57,22 @@ Full output: `data/pawl-check-real-tokens.txt`.
 | XLM | CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC | PASS (Stellar Asset Contract) | 0 |
 | ULKW, a Soroswap testnet custom token | CAT5LVARRSDJGFHYA6NKZ4JLXTBJTVRZQRCOEK72ENW6COGPZJFJUZMQ | UNKNOWN: found no funded account holding this coin | 3 |
 | VOLV, a Soroswap testnet custom token | CCN65IVRTYROTAJLNLWS2KPZTKH3MUZGPNLGZRCOHKAAZAW6OXXTOYDF | UNKNOWN: found no funded account holding this coin | 3 |
+| Custom WASM token with symbol kvUSDC | CDPA6UK4WBQREP3JQIPZPNTG7W7M7ICX3B3JMMUKSVSUAQJ3EZ6IWWHA | PASS: matched on all 4 probes, holder GDPXV5G6AVDLCJ72AXQWOX56EPCY7XNEU64UM72N22PIR66TYOVIIDZE | 0 |
+| Custom WASM token with symbol EURAUdev | CDDD5WEJY43NC6VOTTM23QRLHIB5O3CRNFHXA6ALTYM6V7ENKPYIE3EW | PASS: matched on all 4 probes, holder GBEL32SQBCLL5HFILS5MVXQUILVBEJRVFH5E2WNJZYHHKBWEGOIXGAS7 | 0 |
+| Custom WASM token with symbol USDC (a different contract from the USDC Stellar Asset Contract above) | CB3TLW74NBIOT3BUWOZ3TUM6RFDF6A4GVIRUQRQZABG5KPOUL4JJOV2F | PASS: matched on all 4 probes, holder GAY2UVW3IZZ2H53ENP5XMTHBYXF4IHXTLBWI4OSERK3UK7X66DKSN7GT | 0 |
+| Custom WASM token with symbol agUSD | CDYGJNT4QVRACCSYHVYPSPXE4UWGJM455WGAFXIJRBPI5IFB2TAAZSTG | PASS: matched on all 4 probes, holder GBPAHWVECC6ULUBJEPBZ5E2XF7ZLLCU4EGR62NZBHM2XJ4V45XLWAF4H | 0 |
 
 The two custom tokens come from `public/random_tokens.json` in Soroswap core at
 commit 2adfed2e30cdc37a9d783509be3f89c84b7a1186. Both are live WASM contracts,
 but pawl-check looks for holders among recent transfer recipients the RPC still
 has, and found none. With `--holder <G address of a holder>` it would probe them.
 UNKNOWN means "not checked", not "bad".
+
+The four custom WASM tokens with `--holder` were found by reading every
+`transfer` and `mint` event the testnet RPC still had (ledgers 6175100 to
+6285100), keeping contracts whose executable is WASM and that this repo did not
+deploy, and taking a G address recipient whose `balance()` was above 0. Their
+symbols are what each contract's `symbol()` returned; I do not know who deployed
+them, and a symbol says nothing about the issuer. Each was probed from one holder
+only, so a coin that lies for some senders only would not show here. PASS on a
+probe is a screen, not proof.

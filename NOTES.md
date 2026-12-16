@@ -137,7 +137,7 @@ Printed Proof Line:
 Note: the Gate 1 contracts and hashes above are from the first deployment.
 They were replaced in Gate 2 (see below) after `pool_pawl` changed.
 
-## Gate 2 (tests, checker, demo, CI): PASSED, 16 Dec 2026 about 5:30 PM WAT
+## Gate 2 (tests, checker, demo, CI): PASSED, 16 Dec 2026 about 5:10 PM WAT
 
 ### Redeploy
 

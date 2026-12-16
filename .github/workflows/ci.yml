@@ -1,0 +1,56 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dash check (no em or en dashes)
+        run: ./scripts/check-dashes.sh
+
+      - name: Rust 1.97.0 with the wasm32v1-none target
+        run: |
+          rustup toolchain install 1.97.0 --profile minimal --target wasm32v1-none
+          rustup default 1.97.0
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+
+      - name: Stellar CLI 30.0.1 (pinned by sha256)
+        run: |
+          curl -sSfL -o stellar.tgz https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz
+          echo "48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f  stellar.tgz" | sha256sum -c -
+          tar xzf stellar.tgz stellar
+          sudo install stellar /usr/local/bin/stellar
+          stellar --version
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.12"
+          cache: npm
+
+      - run: npm ci
+      - name: Build contracts
+        run: npm run build:contracts
+      - name: Rust tests
+        run: npm run test:rust
+      - name: Typecheck
+        run: npm run typecheck
+      - name: JS tests
+        run: npm run test:js
+      - name: Build the demo page
+        run: npm run build:web

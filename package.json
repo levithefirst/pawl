@@ -20,7 +20,8 @@
     "pawl-check": "pawl-check",
     "build:web": "vite build web",
     "demo": "npm run build:web && tsx web/server/server.ts",
-    "demo:recorded": "npm run build:web && vite preview web --port 4173 --strictPort"
+    "demo:recorded": "npm run build:web && vite preview web --port 4173 --strictPort",
+    "check:dashes": "./scripts/check-dashes.sh"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.4.0"

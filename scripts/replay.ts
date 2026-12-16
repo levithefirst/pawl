@@ -24,7 +24,7 @@ function line(r: AttackResult): string {
       ? `XLM reserve ${formatCoins(BigInt(r.reserveXlmBefore))} to ${formatCoins(BigInt(r.reserveXlmAfter))}`
       : `XLM reserve ${r.reserveXlmBefore} to ${r.reserveXlmAfter}`;
   return [
-    `  ${r.n}. ${r.name.padEnd(16)} ${POOL_LABEL[r.pool]}  ${result}`,
+    `  ${r.n}. ${r.name.padEnd(Math.max(...ATTACKS.map((a) => a.name.length)))} ${POOL_LABEL[r.pool]}  ${result}`,
     `     ${reserve}`,
     `     ${r.link}`,
   ].join("\n");

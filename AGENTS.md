@@ -60,7 +60,7 @@ The live demo needs `npm run setup` to have been run once (it reads `.env.testne
 - `contracts/pawl_probe`: measures a transfer for `pawl-check`.
 - `crates/attack_tests`: Rust tests for attacks, edge cases and the README snippet.
 - `scripts/`: setup, replay, reset, verify. `cli/`: `pawl-check`. `web/`: the demo page and its local server.
-- `data/`: real outputs from testnet runs. `docs/THEME.md`: the page design spec. `NOTES.md`: log of decisions and gate outputs.
+- `data/`: real outputs from testnet runs. `docs/THEME.md`: the page design spec. `docs/NOTES.md`: log of decisions and gate outputs.
 
 ## Known limit
 

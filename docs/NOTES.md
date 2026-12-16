@@ -245,3 +245,24 @@ typecheck, JS tests, page build. All steps also run locally and pass.
 - README.md (held back on request).
 - A contrast re-check of the final colours with a tool (THEME.md tokens are
   used as given).
+
+## Round 1 fixes (Gate 3), 16 Dec 2026 from 6:22 PM WAT
+
+### Why the pool needs no re-entrancy lock
+
+A lying coin's `transfer` runs inside the pool's `swap`. On Ethereum it could
+call back into the pool before `swap` finishes. On Soroban it cannot: the
+host refuses to call a contract that is already on the call stack.
+
+- Verified source, Stellar: "What's a surefire way to prevent re-entrancy
+  attacks? Don't allow contract re-entry, which is what Soroban does!"
+  https://stellar.org/blog/developers/sorobans-technical-design-decisions-learnings-from-ethereum
+  (read on 16 Dec 2026).
+- Verified in code: `soroban-env-host` 30.0.1, `src/host.rs`, both `call` and
+  `try_call` pass `CallParams::default_external_call()`, which sets
+  `ContractReentryMode::Prohibited` (`src/host/frame.rs`). The only other
+  mode in use is `SelfAllowed`, for the built in account contract's
+  `__check_auth`. Contract code has no way to turn re-entry on.
+
+So `pool_pawl` takes no lock. If a later protocol lets contracts opt in to
+re-entry, this needs a second look.

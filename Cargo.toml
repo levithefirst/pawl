@@ -1,0 +1,27 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/pawl_guard",
+  "crates/pool_math",
+  "contracts/liar_token",
+  "contracts/pool_plain",
+  "contracts/pool_pawl",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+soroban-sdk = "=30.0.0"
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true

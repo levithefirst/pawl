@@ -1,0 +1,8 @@
+target/
+node_modules/
+.env.testnet
+.env
+*.log
+web/dist/
+.stellar/
+test_snapshots/

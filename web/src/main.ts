@@ -174,6 +174,44 @@ const hashLink = (h: string): string =>
 const panels: Record<Pool, Panel> = { plain: new Panel("plain"), pawl: new Panel("pawl") };
 const ATTACK_NAMES = recorded.attacks.filter((a) => a.pool === "plain").map((a) => ({ n: a.n, name: a.name }));
 
+/* ---------- verdict cards (right under the button) ---------- */
+
+type CardState = "waiting" | "running" | "drained" | "refused";
+
+function setCard(pool: Pool, state: CardState, word: string, left: string): void {
+  const card = $(`vcard-${pool}`);
+  card.dataset.state = state;
+  const icon = state === "drained" ? ICONS.x : state === "refused" ? ICONS.shield : state === "running" ? '<span class="spin" aria-hidden="true"></span>' : "";
+  $(`vcard-${pool}-word`).innerHTML = `${icon}<span>${word}</span>`;
+  $(`vcard-${pool}-left`).textContent = left;
+}
+
+/** Both verdicts and the Proof Line of a finished run. */
+function showVerdicts(r: ReplayResults, label: string): void {
+  const plainEnd = BigInt(r.pools.plain.after.realXlm);
+  const pawlEnd = BigInt(r.pools.pawl.after.realXlm);
+  const plainRows = r.attacks.filter((a) => a.pool === "plain");
+  const drained = plainRows.length > 0 && plainRows.every((a) => a.status === "SUCCEEDED");
+  setCard("plain", drained ? "drained" : "waiting", drained ? "Drained" : "Finished", `${coins(plainEnd)} XLM left`);
+  const s = r.summary;
+  const ok = s.pawlDrained === 0 && s.pawlRefused === s.pawlAttempts;
+  setCard(
+    "pawl",
+    ok ? "refused" : "drained",
+    ok ? `Refused ${s.pawlRefused} of ${s.pawlAttempts}` : `Refused ${s.pawlRefused} of ${s.pawlAttempts}, ${s.pawlDrained} drained`,
+    `${coins(pawlEnd)} XLM left`,
+  );
+  $("verdict-label").textContent = label;
+  $("proof-line").textContent = s.proofLine;
+}
+
+/** True when data/replay-verify.json re-checked exactly this run and every line matched. */
+const recordedVerified = (): boolean =>
+  verifyFile.resultsRunAt === recorded.runAt && verifyFile.lines.length === recorded.attacks.length && verifyFile.lines.every((l) => l.ok);
+
+const lastRunLabel = (): string =>
+  recordedVerified() ? `Last verified run: ${runLabel(recorded)}.` : `Last recorded run (not re-checked): ${runLabel(recorded)}.`;
+
 /* ---------- applying a run (live or recorded) ---------- */
 
 function startRun(startPlain: bigint, startPawl: bigint): void {
@@ -184,6 +222,11 @@ function startRun(startPlain: bigint, startPawl: bigint): void {
     panels[p].status("running", "Under attack", "");
   }
   $("pool-plain").dataset.state = "running-plain";
+  setCard("plain", "running", "Under attack", "");
+  setCard("pawl", "running", "Under attack", "");
+  $("verdict-label").textContent = current.mode === "live" ? "This live run, as each transaction confirms:" : "Playing back the recorded run, faster than it happened:";
+  $("proof-line").textContent = "The Proof Line appears when the run is done.";
+  $("proof-source").textContent = "";
 }
 
 function apply(ev: Ev): void {
@@ -218,8 +261,12 @@ function finish(r: ReplayResults): void {
     ok ? `Refused ${s.pawlRefused} of ${s.pawlAttempts}.` : `Refused ${s.pawlRefused} of ${s.pawlAttempts}, ${s.pawlDrained} drained.`,
     `${coins(pawlEnd)} XLM left`,
   );
-  showProof(r, current.mode === "live" && r !== recorded ? "live" : "recorded");
-  $("run-status").textContent = `Finished in ${(r.durationMs / 1000).toFixed(1)} s. Every row links to its transaction.`;
+  const live = current.mode === "live" && r !== recorded;
+  showProof(r, live ? "live" : "recorded");
+  showVerdicts(r, live ? `This live run: ${runLabel(r)}.` : lastRunLabel());
+  $("run-status").textContent = live
+    ? `Finished in ${(r.durationMs / 1000).toFixed(1)} s. Every row links to its transaction.`
+    : `Played back in ${((performance.now() - playStart) / 1000).toFixed(1)} s. The real run took ${(r.durationMs / 1000).toFixed(1)} s. Every row links to its transaction.`;
 }
 
 /* ---------- proof line and proof table ---------- */
@@ -235,7 +282,6 @@ function runLabel(r: ReplayResults): string {
 let liveVerified: Map<string, boolean> | undefined;
 
 function showProof(r: ReplayResults, source: "live" | "recorded"): void {
-  $("proof-line").textContent = r.summary.proofLine;
   $("proof-source").textContent =
     source === "live" ? `From this live run: ${runLabel(r)}.` : `From the recorded run: ${runLabel(r)}. Printed by npm run replay.`;
   const verified =
@@ -279,28 +325,55 @@ function showProof(r: ReplayResults, source: "live" | "recorded"): void {
 
 const current: { mode: "live" | "recorded"; running: boolean; lastLive?: ReplayResults } = { mode: "recorded", running: false };
 
+let playStart = 0;
+
+/**
+ * Asks the local server whether live mode is available. The Run button stays
+ * disabled until this has finished, so a click can never play one mode while
+ * the page says the other.
+ */
 async function detectMode(): Promise<void> {
+  let notReady: string | undefined;
   try {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 1500);
     const res = await fetch("/api/state", { cache: "no-store", signal: ctrl.signal });
     clearTimeout(t);
-    if (res.ok) {
-      const s = (await res.json()) as { mode: string };
-      if (s.mode === "live") current.mode = "live";
+    if (res.ok && (res.headers.get("content-type") ?? "").includes("application/json")) {
+      const s = (await res.json()) as { mode?: string; ready?: boolean; reason?: string };
+      if (s.mode === "live" && s.ready !== false) current.mode = "live";
+      else if (s.mode === "live") notReady = s.reason ?? "the server is not ready";
     }
   } catch {
     // no server: recorded mode
   }
+  $("pill").textContent = current.mode === "live" ? "Free live demo. No wallet. No login." : "Recorded testnet run. No wallet. No login.";
   $("mode-note").textContent =
     current.mode === "live"
       ? `Live on Stellar testnet. Each press sends ${recorded.attacks.length} real transactions from throwaway test accounts.`
-      : `Recorded run from ${runLabel(recorded)}. Run npm run demo for live.`;
+      : notReady
+        ? `A live server is running but cannot send transactions: ${notReady} Pressing the button plays the recorded run instead.`
+        : `Recorded testnet run from ${runLabel(recorded)}. Pressing the button plays it back. Run npm run demo for live.`;
+  const btn = $("run") as HTMLButtonElement;
+  btn.disabled = false;
+  btn.dataset.mode = current.mode;
+}
+
+/** The server's error message, from a JSON {error} body or plain text. */
+async function errorText(res: Response): Promise<string> {
+  const text = await res.text();
+  try {
+    const j = JSON.parse(text) as { error?: unknown };
+    if (typeof j.error === "string") return j.error;
+  } catch {
+    // plain text
+  }
+  return text || `Server answered ${res.status}`;
 }
 
 async function* liveEvents(): AsyncGenerator<Ev> {
   const res = await fetch("/api/run", { method: "POST" });
-  if (!res.ok || !res.body) throw new Error((await res.text()) || `Server answered ${res.status}`);
+  if (!res.ok || !res.body) throw new Error(await errorText(res));
   const reader = res.body.getReader();
   const dec = new TextDecoder();
   let buf = "";
@@ -328,7 +401,7 @@ async function verifyLive(r: ReplayResults): Promise<void> {
   }
   try {
     const res = await fetch("/api/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(r) });
-    if (!res.ok) throw new Error(await res.text());
+    if (!res.ok) throw new Error(await errorText(res));
     const lines = (await res.json()) as { hash: string; ok: boolean }[];
     liveVerified = new Map(lines.map((l) => [l.hash, l.ok]));
     showProof(r, "live");
@@ -351,23 +424,25 @@ async function* recordedEvents(r: ReplayResults): AsyncGenerator<Ev> {
     [...rows].sort((a, b) => a.ledger - b.ledger || Number(BigInt(b.reserveXlmBefore) - BigInt(a.reserveXlmBefore)));
   const waves = [...new Set(byLedgerOrder(plain).map((a) => a.ledger))];
 
-  yield { type: "stage", message: "Playing back the recorded run: sending attacks" };
-  await wait(500);
+  // Faster than the real run (one ledger closes about every 5 s): the first
+  // refusal shows at about 2.5 s and the whole playback ends under 8 s.
+  yield { type: "stage", message: "Playing back the recorded run (faster than real time): sending attacks" };
+  await wait(400);
   for (const a of pawl) yield { type: "sent", pool: "pawl", n: a.n, hash: a.hash };
   for (const [wi, ledger] of waves.entries()) {
     const wave = byLedgerOrder(plain.filter((a) => a.ledger === ledger));
     for (const a of wave) yield { type: "sent", pool: "plain", n: a.n, hash: a.hash };
-    await wait(4600);
+    await wait(wi === 0 ? 2000 : 900);
     yield { type: "stage", message: `Ledger ${ledger} closed` };
     if (wi === 0) {
       for (const a of pawl) {
         yield { type: "result", result: a };
-        await wait(120);
+        await wait(90);
       }
     }
     for (const a of wave) {
       yield { type: "result", result: a };
-      await wait(350);
+      await wait(220);
     }
   }
   yield { type: "done", results: r };
@@ -389,6 +464,7 @@ async function run(): Promise<void> {
   $("run-error").hidden = true;
   liveVerified = undefined;
   const start = BigInt(recorded.pools.plain.before.realXlm);
+  playStart = performance.now();
   startRun(start, BigInt(recorded.pools.pawl.before.realXlm));
   try {
     const events = current.mode === "live" ? liveEvents() : recordedEvents(recorded);
@@ -403,7 +479,12 @@ async function run(): Promise<void> {
     if (!finished) throw new Error("The run stopped before it finished. Nothing is shown as a success.");
   } catch (e) {
     $("run-status").textContent = "";
-    for (const p of ["plain", "pawl"] as const) panels[p].status("waiting", "Stopped", "");
+    for (const p of ["plain", "pawl"] as const) {
+      panels[p].status("waiting", "Stopped", "");
+      setCard(p, "waiting", "Stopped", "");
+    }
+    $("verdict-label").textContent = "The run stopped. Nothing here is shown as a result.";
+    $("proof-line").textContent = `${lastRunLabel()} ${recorded.summary.proofLine}`;
     showError(`The run failed: ${e instanceof Error ? e.message : String(e)}`);
   } finally {
     current.running = false;
@@ -453,6 +534,7 @@ $("tx-count-judge").textContent = String(recorded.attacks.length);
 panels.plain.reset(BigInt(recorded.pools.plain.before.realXlm));
 panels.pawl.reset(BigInt(recorded.pools.pawl.before.realXlm));
 showProof(recorded, "recorded");
+showVerdicts(recorded, lastRunLabel());
 const runBtn = $("run");
 runBtn.addEventListener("click", () => void run());
 $("retry").addEventListener("click", () => void run());

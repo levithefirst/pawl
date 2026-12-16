@@ -1,0 +1,165 @@
+/**
+ * Browser tests for the demo page, against the static build in web/dist
+ * (run `npm run build:web` first; `npm run test:e2e` does). /api/state is
+ * answered by Playwright, so no live server or keys are needed.
+ */
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium, type Browser, type Page } from "playwright";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+const DIST = path.join(ROOT, "web", "dist");
+const AXE = fs.readFileSync(path.join(ROOT, "node_modules", "axe-core", "axe.min.js"), "utf8");
+const recorded = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "replay-results.json"), "utf8")) as {
+  summary: { proofLine: string; pawlAttempts: number };
+};
+const MIME: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+
+let server: http.Server;
+let base = "";
+let browser: Browser;
+
+before(async () => {
+  if (!fs.existsSync(path.join(DIST, "index.html"))) throw new Error("web/dist missing: run npm run build:web");
+  server = http.createServer((req, res) => {
+    const rel = (req.url ?? "/").split("?")[0]!;
+    const file = path.join(DIST, rel === "/" ? "index.html" : rel);
+    if (!file.startsWith(DIST) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+      res.writeHead(404).end("Not found");
+      return;
+    }
+    res.writeHead(200, { "content-type": MIME[path.extname(file)] ?? "application/octet-stream" });
+    fs.createReadStream(file).pipe(res);
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  const addr = server.address();
+  base = `http://127.0.0.1:${typeof addr === "object" && addr ? addr.port : 0}/`;
+  browser = await chromium.launch();
+});
+
+after(async () => {
+  await browser?.close();
+  server?.close();
+});
+
+async function open(width: number, height: number, scheme: "light" | "dark" = "light"): Promise<Page> {
+  const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: scheme });
+  return ctx.newPage();
+}
+
+test("Run stays disabled until mode detection finishes, then the page says live only in live mode", async () => {
+  const page = await open(390, 844);
+  // A slow live server: /api/state answers after 800 ms.
+  await page.route("**/api/state", async (route) => {
+    await new Promise((r) => setTimeout(r, 800));
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ mode: "live", ready: true }) });
+  });
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(100);
+  assert.equal(await page.isDisabled("#run"), true, "disabled at 100 ms");
+  assert.match((await page.textContent("#pill")) ?? "", /^Recorded testnet run/);
+  await page.click("#run", { force: true, timeout: 1000 }).catch(() => undefined);
+  assert.equal((await page.textContent("#run-status"))?.trim(), "", "a click while disabled starts nothing");
+  await page.waitForFunction(() => !(document.getElementById("run") as HTMLButtonElement).disabled, null, { timeout: 5000 });
+  assert.equal(await page.textContent("#pill"), "Free live demo. No wallet. No login.");
+  assert.match((await page.textContent("#mode-note")) ?? "", /^Live on Stellar testnet/);
+  await page.context().close();
+});
+
+test("with no server the page is labelled recorded and never says live", async () => {
+  const page = await open(390, 844);
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => !(document.getElementById("run") as HTMLButtonElement).disabled, null, { timeout: 5000 });
+  assert.equal(await page.textContent("#pill"), "Recorded testnet run. No wallet. No login.");
+  const top = (await page.textContent(".hero")) ?? "";
+  assert.doesNotMatch(top, /\blive on\b/i);
+  await page.context().close();
+});
+
+test("a live server that is not ready says why and offers the recorded run", async () => {
+  const page = await open(390, 844);
+  await page.route("**/api/state", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ mode: "live", ready: false, reason: "keys do not match." }) }),
+  );
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => !(document.getElementById("run") as HTMLButtonElement).disabled);
+  assert.match((await page.textContent("#mode-note")) ?? "", /cannot send transactions: keys do not match\./);
+  assert.equal(await page.textContent("#pill"), "Recorded testnet run. No wallet. No login.");
+  await page.context().close();
+});
+
+test("on load both verdicts and the Proof Line show at once, labelled, and fit a 390x844 screen", async () => {
+  const page = await open(390, 844);
+  const t0 = Date.now();
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => /Refused/.test(document.getElementById("vcard-pawl-word")?.textContent ?? ""));
+  const ms = Date.now() - t0;
+  assert.ok(ms < 3000, `summary shown after ${ms} ms`);
+  assert.match((await page.textContent("#verdict-label")) ?? "", /^Last verified run: .*ledgers \d+ to \d+\.$/);
+  assert.equal(await page.textContent("#proof-line"), recorded.summary.proofLine);
+  assert.match((await page.textContent("#vcard-plain-word")) ?? "", /Drained/);
+  assert.equal(await page.textContent("#vcard-pawl-word"), `Refused ${recorded.summary.pawlAttempts} of ${recorded.summary.pawlAttempts}`);
+  for (const id of ["#vcard-plain", "#vcard-pawl"]) {
+    const box = await page.locator(id).boundingBox();
+    assert.ok(box && box.y + box.height <= 844, `${id} visible without scrolling (bottom ${box ? box.y + box.height : "none"})`);
+  }
+  await page.context().close();
+});
+
+test("the ordinary pool bar is not green before the run", async () => {
+  for (const scheme of ["light", "dark"] as const) {
+    const page = await open(390, 844, scheme);
+    await page.goto(base, { waitUntil: "domcontentloaded" });
+    const [fill, green] = await page.evaluate(() => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--verified)";
+      document.body.appendChild(probe);
+      return [getComputedStyle(document.getElementById("plain-fill")!).backgroundColor, getComputedStyle(probe).color];
+    });
+    assert.notEqual(fill, green, `${scheme}: bar is ${fill}`);
+    await page.context().close();
+  }
+});
+
+test("recorded playback: first refusal in about 3 s, done in under 8 s", async () => {
+  const page = await open(390, 844);
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => !(document.getElementById("run") as HTMLButtonElement).disabled);
+  const t0 = Date.now();
+  await page.click("#run");
+  await page.waitForSelector("#pawl-log li.ok-refused", { timeout: 8000 });
+  const first = (Date.now() - t0) / 1000;
+  await page.waitForFunction(() => /Played back in/.test(document.getElementById("run-status")?.textContent ?? ""), null, { timeout: 10000 });
+  const done = (Date.now() - t0) / 1000;
+  console.log(`  recorded playback at 390px: first refusal ${first.toFixed(2)} s, done ${done.toFixed(2)} s`);
+  assert.ok(first <= 3.5, `first refusal at ${first} s`);
+  assert.ok(done < 8, `done at ${done} s`);
+  assert.equal(await page.textContent("#proof-line"), recorded.summary.proofLine);
+  await page.context().close();
+});
+
+for (const [w, h] of [
+  [390, 844],
+  [1280, 900],
+] as const) {
+  for (const scheme of ["light", "dark"] as const) {
+    test(`axe at ${w}px ${scheme}: no serious or critical violations`, async () => {
+      const page = await open(w, h, scheme);
+      await page.goto(base, { waitUntil: "domcontentloaded" });
+      await page.waitForFunction(() => !(document.getElementById("run") as HTMLButtonElement).disabled);
+      await page.addScriptTag({ content: AXE });
+      const res = (await page.evaluate(async () => {
+        const r = await (window as unknown as { axe: { run: () => Promise<{ violations: { id: string; impact: string; nodes: unknown[] }[] }> } }).axe.run();
+        return r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length }));
+      })) as { id: string; impact: string; nodes: number }[];
+      console.log(`  axe ${w}px ${scheme}: ${res.length === 0 ? "0 violations" : JSON.stringify(res)}`);
+      const serious = res.filter((v) => v.impact === "serious" || v.impact === "critical");
+      assert.deepEqual(serious, []);
+      await page.context().close();
+    });
+  }
+}

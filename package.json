@@ -23,13 +23,16 @@
     "demo:recorded": "npm run build:web && vite preview web --port 4173 --strictPort",
     "check:dashes": "./scripts/check-dashes.sh",
     "extend": "tsx scripts/extend.ts",
-    "check:fixtures": "tsx scripts/check-fixtures.ts"
+    "check:fixtures": "tsx scripts/check-fixtures.ts",
+    "test:e2e": "npm run build:web && tsx --test web/e2e/*.e2e.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.4.0"
   },
   "devDependencies": {
     "@types/node": "22.19.1",
+    "axe-core": "4.14.1",
+    "playwright": "1.63.0",
     "tsx": "4.23.16",
     "typescript": "7.0.2",
     "vite": "8.4.4"

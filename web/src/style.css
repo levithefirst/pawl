@@ -102,7 +102,9 @@ h1 { font-size:32px; line-height:1.15; font-weight:600; letter-spacing:-0.01em; 
 .reserve .num { font-family:var(--font-mono); font-variant-numeric:tabular-nums; font-size:28px; font-weight:600; line-height:1.2; }
 .reserve .unit { font-family:var(--font-mono); font-size:16px; color:var(--muted); }
 .bar { height:12px; border-radius:999px; background:var(--surface-2); border:1px solid var(--edge); margin:10px 0 12px; overflow:hidden; }
-.bar .fill { height:100%; width:100%; background:var(--verified); transform-origin:left center; transition:transform .6s ease; }
+/* Neutral until a result is in: green only for a refusal that happened, red only for a drain. */
+.bar .fill { height:100%; width:100%; background:var(--edge); transform-origin:left center; transition:transform .6s ease; }
+.pool[data-state="refused"] .bar .fill { background:var(--verified); }
 .pool[data-state="drained"] .bar .fill, .pool[data-state="running-plain"] .bar .fill { background:var(--refuse); }
 .status { display:flex; align-items:center; gap:8px; font-weight:600; margin:0; min-height:1.6em; flex-wrap:wrap; }
 .status.is-drained { color:var(--refuse); }
@@ -121,11 +123,24 @@ h1 { font-size:32px; line-height:1.15; font-weight:600; letter-spacing:-0.01em; 
 .spin { width:1em; height:1em; border:2px solid var(--edge); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; display:inline-block; }
 @keyframes spin { to { transform:rotate(360deg); } }
 
-/* Proof Line strip */
-.proof-strip {
-  margin:18px 0 0; padding:14px 16px; background:var(--surface); border:1px solid var(--edge); border-radius:var(--radius);
+/* Verdict cards and Proof Line, right under the button */
+.verdicts { margin:10px 0 0; }
+.verdict-label { font-size:14px; color:var(--muted); margin:0 0 8px; min-height:1.45em; line-height:1.45; }
+.vcards { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.vcard {
+  display:grid; gap:2px; padding:10px 12px; border:1px solid var(--edge); border-radius:var(--radius-sm);
+  background:var(--surface); min-height:5.2em; align-content:start;
 }
-.proof-strip p.mono { margin:0; font-size:15px; line-height:1.5; }
+.vcard .vname { font-size:13px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; }
+.vcard .vword { font-weight:600; display:flex; align-items:center; gap:6px; }
+.vcard .vword svg { width:1.1em; height:1.1em; flex:none; }
+.vcard .vleft { font-size:14px; }
+.vcard[data-state="drained"] { background:var(--refuse-bg); }
+.vcard[data-state="drained"] .vword, .vcard[data-state="drained"] .vleft { color:var(--refuse); }
+.vcard[data-state="refused"] { background:var(--verified-bg); }
+.vcard[data-state="refused"] .vword, .vcard[data-state="refused"] .vleft { color:var(--verified); }
+.proof-line { margin:10px 0 0; padding:10px 12px; font-size:14px; line-height:1.5; background:var(--surface); border:1px solid var(--edge); border-radius:var(--radius-sm); }
+.verdicts .caption { margin-top:4px; }
 
 /* Sections below the fold */
 section.block { padding:44px 0 0; }
@@ -166,6 +181,7 @@ footer { padding:48px 0 40px; font-size:14px; color:var(--muted); }
   .actions { flex-direction:row; align-items:center; gap:20px; }
   .actions a { text-align:left; }
   .pools { grid-template-columns:1fr 1fr; gap:18px; }
+  .proof-line { font-size:15px; }
   .reserve .num { font-size:40px; }
   .who { grid-template-columns:repeat(3, 1fr); }
   .steps { grid-template-columns:repeat(3, 1fr); }

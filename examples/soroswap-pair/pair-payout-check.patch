@@ -1,0 +1,64 @@
+diff --git a/contracts/pair/src/error.rs b/contracts/pair/src/error.rs
+index 717ce4a..9bacfe6 100644
+--- a/contracts/pair/src/error.rs
++++ b/contracts/pair/src/error.rs
+@@ -45,6 +45,11 @@ pub enum SoroswapPairError {
+ 
+     /// SoroswapPair: OVERFLOW while updating
+     UpdateOverflow = 118,
++
++    /// Pawl payout check: the pair's balance did not fall by exactly the amount sent
++    SwapPayoutMismatch = 119,
++    /// Pawl payout check: the receiver's balance did not rise by exactly the amount sent
++    SwapReceiverMismatch = 120,
+ }
+ 
+ 
+diff --git a/contracts/pair/src/lib.rs b/contracts/pair/src/lib.rs
+index 944ad65..3efb052 100644
+--- a/contracts/pair/src/lib.rs
++++ b/contracts/pair/src/lib.rs
+@@ -258,11 +258,13 @@ impl SoroswapPairTrait for SoroswapPair {
+             return Err(SoroswapPairError::SwapInvalidTo);
+         }
+ 
++        // Pawl payout check: the pair's balance must fall, and `to`'s balance
++        // must rise, by exactly the amount sent.
+         if amount_0_out > 0 {
+-            transfer_token_0_from_pair(&e, &to, amount_0_out);
++            checked_transfer_out(&e, get_token_0(&e), &to, amount_0_out)?;
+         }
+         if amount_1_out > 0 {
+-            transfer_token_1_from_pair(&e, &to, amount_1_out);
++            checked_transfer_out(&e, get_token_1(&e), &to, amount_1_out)?;
+         }
+ 
+         let (balance_0, balance_1) = (get_balance_0(&e), get_balance_1(&e));
+@@ -423,6 +425,27 @@ fn transfer(e: &Env, contract_id: Address, to: &Address, amount: i128) {
+     any_token::TokenClient::new(e, &contract_id).transfer(&e.current_contract_address(), &to, &amount);
+ }
+ 
++/// Pawl payout check (pattern from pawl_guard::checked_transfer_out_received).
++/// Sends `amount` of `contract_id` to `to`, then requires that the pair's own
++/// balance fell by exactly `amount` and that `to`'s balance rose by exactly
++/// `amount`.
++fn checked_transfer_out(e: &Env, contract_id: Address, to: &Address, amount: i128) -> Result<(), SoroswapPairError> {
++    let client = any_token::TokenClient::new(e, &contract_id);
++    let me = e.current_contract_address();
++    let me_before = client.balance(&me);
++    let to_before = client.balance(to);
++    transfer(e, contract_id, to, amount);
++    let sent = me_before.checked_sub(client.balance(&me)).ok_or(SoroswapPairError::SwapPayoutMismatch)?;
++    let received = client.balance(to).checked_sub(to_before).ok_or(SoroswapPairError::SwapReceiverMismatch)?;
++    if sent != amount {
++        return Err(SoroswapPairError::SwapPayoutMismatch);
++    }
++    if received != amount {
++        return Err(SoroswapPairError::SwapReceiverMismatch);
++    }
++    Ok(())
++}
++
+ fn transfer_token_0_from_pair(e: &Env, to: &Address, amount: i128) {
+     // Execute the transfer function in TOKEN_A to send "amount" of tokens from this Pair contract to "to"
+     transfer(e, get_token_0(e), &to, amount);

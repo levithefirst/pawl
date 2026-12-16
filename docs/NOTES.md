@@ -292,3 +292,50 @@ storage keys did not exist (for example lie modes of accounts that never had
 one set) and were skipped. Testnet itself is reset by SDF from time to time;
 after a reset, or if anything expires, `npm run setup` deploys fresh
 replicas.
+
+### Attack 7, the negative transfer (M1)
+
+The plain pool replica prices from the size of the claim
+(`amount_in.unsigned_abs()`). That sign slip is my choice for the replica of
+the bug type; it is not quoted from any real pool's code. The LIAR coin in
+`NegativeTransfer` mode treats a negative transfer as nothing to do and reports
+success. `pool_pawl` refuses the claim in the guard before the coin is called
+(`NonPositiveAmount`, code 103).
+
+Replay of 16 Dec 2026 17:28:03 UTC, ledgers 6283685 to 6283689, 17.7 s:
+attack 7 drained 639584368 stroops from the plain pool
+(949919efbc5c1a3ddfd4db301bbb787ecc1ed1498a0c999c5ce0e379ec468182) and was
+refused by the Pawl pool with error #103
+(e90d2030b99c2498fd3e12bafde99be6fed3a56a6a185bdcc269240d900b77e5).
+`npm run replay -- --verify`: 14 of 14 transactions match the file.
+
+### Receiver side check (M1.5)
+
+`checked_transfer_out_received` adds +103,245 CPU instructions and +19,033
+memory bytes over `checked_transfer_out` on the host cost model (test
+`receiver_check_cost`). That is under a tenth of the guard's whole cost, so
+`pool_pawl` uses it. The testnet cost in `docs/COST.md` includes it.
+
+### Guard cost (M5.1)
+
+`npm run cost` (testnet simulation, ledger 6283799): +1,113,532 CPU
+instructions (+68.7%), +579 stroops minimum resource fee (+3.1%), one more
+ledger entry read, the same bytes read and written. The RPC reports no memory,
+so the Rust test `guard_cost_on_an_honest_swap` measures it on the host model
+with the real WASM builds: +229,061 bytes (+9.3%), and +1,093,438 CPU, within
+2% of testnet. Table in `docs/COST.md`.
+
+### examples/ patch on Soroswap core (M5.3)
+
+Soroswap core is Apache 2.0, so a patch is allowed. Pinned at
+2adfed2e30cdc37a9d783509be3f89c84b7a1186. Its pair already derives the input
+amount from its own balances and refuses negative amounts, so the patch only
+adds the payout and receiver check on the outgoing transfer. No vulnerability
+claim is made.
+
+Blocker (15 minute rule): the patch is not compiled. Soroswap's token contract,
+which the pair imports as WASM, fails to build on Rust 1.97.0 in its locked
+`ethnum 1.5.0` (`error[E0512]: cannot transmute between types of different
+sizes`). `cargo update -p ethnum` found no newer compatible version. Building
+it would need the older toolchain Soroswap used. The patch applies cleanly
+(`git apply --check`).

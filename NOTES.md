@@ -134,12 +134,114 @@ Printed Proof Line:
 
 `npm run replay -- --verify`: `12 of 12 transactions match the file.`
 
-## Not done yet (as of Gate 1)
+Note: the Gate 1 contracts and hashes above are from the first deployment.
+They were replaced in Gate 2 (see below) after `pool_pawl` changed.
 
-- Edge case tests (amount 0, negative, above reserve, rounding, same coin,
-  slippage), PayoutMismatch test, liar token unit tests, README snippet test.
-- `pawl-check` CLI, demo server and page, recorded mode, CI workflow,
-  AGENTS.md, README.
-- Fresh clone run (`npm ci && npm run setup && npm run replay`) not yet
-  repeated from a clean directory.
-- THEME.md is referenced by the brief but is not in the repository.
+## Gate 2 (tests, checker, demo, CI): PASSED, 16 Dec 2026 about 5:30 PM WAT
+
+### Redeploy
+
+`pool_pawl` changed (the guard snippet is now exactly 5 lines, with the
+commit call inside the markers), so `npm run setup` redeployed everything
+(37.8 s, 39 transactions). Current contracts (`data/deployments.json`):
+
+- liar_token `CCRDNYWYFFGYJNAOYRVZQH7LNNNGRFQ7HSSDCP4XST3KX6F7ISFVDCCR`
+- pool_plain `CBYMYZDKV62CYCXSLIJMOLITYCDRXP5CKAAJXDGKUJYWNBMT76LNFIAV`
+- pool_pawl `CCLC36H3ZMNSBF5K3LJBG2BAX3N2GNF2F6NAKM2BCLK77YS5KETD6CH4`
+- pawl_probe `CAPYAPWZRDBDIRE4TFS2DUS43RG5X7URFLJ7GQCBANJEIHZAI7IO6IQQ`
+- checker fixtures: Honest `CCU2APH6Q4QEVXTHISBBHVBFBRN6KCEWFKZKTYVRLQJXXJUZ4VLZG23Q`,
+  PhantomTransfer `CAVSLOUN7SDF4OFIW2YDXVV7N6SGIYFM5737WXV44LST4K6VD7H76FI5`,
+  ShortTransfer `CBCWGFCJPK5BQVR65E7MKUEL6GWQDXT5DHDQIH27KPV3T4VCFBBYTU3E`,
+  FullLiar `CC3W2ZADFUPHWOOYJTQ2VC7NHRLWVIO4FTAZJEBEKDUSOCUUGKYIXUQX`
+
+### Recorded run (`data/replay-results.json`)
+
+Run at 2026-12-16T15:52:01Z, ledgers 6282533 to 6282536, 14.6 s. Verified
+by `npm run replay -- --verify` at 15:52:16Z: `12 of 12 transactions match
+the file.` (`data/replay-verify.json`).
+
+| Pool | # | Result | Payout (stroops) | Ledger | Hash |
+|---|---|---|---|---|---|
+| plain | 1 | SUCCEEDED | 906610893 | 6282534 | 8c197adfbc44d42fe380aa68c5dc060146ff17041d4107373556ab0ff8cc73e9 |
+| plain | 2 | SUCCEEDED | 755698002 | 6282534 | 983efbb5027898f52f251e67d7fd8a97f27458067d9d4bb6e6674cd514980b06 |
+| plain | 3 | SUCCEEDED | 548332672 | 6282534 | dd975bac470c50548061f68712ac696f8f2bda345bf9f0436b69d9344b1353f3 |
+| plain | 4 | SUCCEEDED | 639584368 | 6282534 | 0751143cee8e53878343db95cb6cd946b4e3af8038c30c3ff56c3f556f4581ca |
+| plain | 5 | SUCCEEDED | 4200544927 | 6282535 | 3db892316ac83effd2074d4eebc26fa3e1060b3db78e04ced137da4a9a8b5951 |
+| plain | 6 | SUCCEEDED | 2949229137 | 6282536 | 4cec8e8b5d39e77c5faf8c17df7c0396582eb2d373dcc6b446b906c2fe04c3ed |
+| pawl | 1 | FAILED #100 | | 6282534 | 15bda5a528cb65b344e6301a41f955eaaaee907fec7780a25276377684397792 |
+| pawl | 2 | FAILED #100 | | 6282534 | 1f70ebfc56bf17d061a8736e5a0e10645850e6d514568cb647a1077f02fee817 |
+| pawl | 3 | FAILED #100 | | 6282534 | 2b93f81161c8fced030e6662b247c2eb3683c676312a812d6af4597ce3954387 |
+| pawl | 4 | FAILED #100 | | 6282534 | 6163644cda088f2f34d299afeedb10f235bc311fe925ffc52c3936226167a6a3 |
+| pawl | 5 | FAILED #100 | | 6282534 | 29f62107c7935d2f59bed8c3a11d1255a88fa82e7d2490664b57d67ea08bf2a9 |
+| pawl | 6 | FAILED #100 | | 6282534 | 9e471971ab76ad3da246a500c1d57f1963fd0a2d0da27a2354ded4817a31b137 |
+
+Plain pool XLM 10000000000 to 1 stroops. Pawl pool 10000000000 to
+10000000000. Proof Line as printed:
+
+```
+6 drain attempts replayed on testnet: the unguarded pool lost 99.9999999% of its test reserves, the guarded pool refused 6 of 6, 0 drained.
+```
+
+### Tests
+
+`npm run test:rust`: pool_math 7, liar_modes 12, edge_cases 13,
+liar_token 10, probe 4, readme_snippet 2 (48 passed, 0 failed).
+The README snippet test skips its README half until README.md exists.
+`npm run test:js`: 15 passed, 0 failed. `npm run typecheck`: clean.
+
+### pawl-check verdicts (real output in `data/pawl-check-results.txt`)
+
+| Coin | Verdict | Exit | Detail |
+|---|---|---|---|
+| Honest fixture | PASS | 0 | matched on all 3 probes |
+| PhantomTransfer fixture | SUSPECT | 2 | mismatch on 3 of 3 probes |
+| ShortTransfer fixture | SUSPECT | 2 | mismatch on 2 of 3 (the 1 stroop probe matched, as designed) |
+| FullLiar fixture | SUSPECT | 2 | sender side only: sender down 0, receiver up the full amount |
+| LIAR (attack coin) | PASS | 0 | probe holder was the admin, whose mode is Honest: a probe cannot see a per holder lie |
+| XLM SAC | PASS | 0 | built into the protocol |
+
+The FullLiar row shows the checker catches FullLiar through the sender's
+balance, but the Pawl pool's guard does not (the pool only measures its own
+side). The LIAR row shows why the checker is a screen, not proof.
+
+### Demo page
+
+Live (`npm run demo`, 127.0.0.1:8787) and recorded (`npm run demo:recorded`,
+static, port 4173). Playwright pressed the run button with Enter at 390x844
+and 1280x900, light and dark. Final screenshots (after the layout shift fix)
+in `docs/screenshots/`:
+
+| Run | Mode | Seconds | CLS | Overflow | Console errors |
+|---|---|---|---|---|---|
+| 390 light | live | 15.6 | 0.0005 | no | 0 |
+| 390 dark | live | 14.4 | 0.0005 | no | 0 |
+| 1280 light | live | 13.5 | 0.0084 | no | 0 |
+| 1280 dark | live | 14.4 | 0.0037 | no | 0 |
+| 390 light | recorded | 17.2 | 0.0005 | no | 0 |
+| 390 dark | recorded | 17.2 | 0.0005 | no | 0 |
+| 1280 light | recorded | 17.2 | 0.0074 | no | 0 |
+| 1280 dark | recorded | 17.2 | 0.0039 | no | 0 |
+
+Eight live runs in a row across the two screenshot passes, each auto reset
+by the server. Every live run printed the same Proof Line. The remaining
+CLS comes from the attack log rows appearing during a run. Build size:
+index.html 8.96 kB, CSS 8.95 kB, JS 32.56 kB (fonts excluded).
+
+### Fresh clone
+
+`git clone` into an empty directory, then `npm ci && npm run setup && npm
+run replay` (1 min 35 s in total, including the contract build): new keys,
+new contracts, 6 of 6 refused, the same Proof Line. `npm run replay --
+--verify` there: `12 of 12 transactions match the file.`
+
+### CI
+
+`.github/workflows/ci.yml`: dash check, Rust 1.97.0 with wasm32v1-none,
+Stellar CLI 30.0.1 (sha256 pinned), `npm ci`, contract build, Rust tests,
+typecheck, JS tests, page build. All steps also run locally and pass.
+
+## Not done yet (as of Gate 2)
+
+- README.md (held back on request).
+- A contrast re-check of the final colours with a tool (THEME.md tokens are
+  used as given).

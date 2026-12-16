@@ -19,7 +19,7 @@ jobs:
 
       - name: Rust 1.97.0 with the wasm32v1-none target
         run: |
-          rustup toolchain install 1.97.0 --profile minimal --target wasm32v1-none
+          rustup toolchain install 1.97.0 --profile minimal --target wasm32v1-none --component clippy
           rustup default 1.97.0
 
       - uses: actions/cache@v4
@@ -48,6 +48,8 @@ jobs:
         run: npm run build:contracts
       - name: Rust tests
         run: npm run test:rust
+      - name: Clippy (warnings are errors)
+        run: npm run lint:rust
       - name: Typecheck
         run: npm run typecheck
       - name: JS tests

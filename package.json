@@ -25,7 +25,8 @@
     "extend": "tsx scripts/extend.ts",
     "check:fixtures": "tsx scripts/check-fixtures.ts",
     "test:e2e": "npm run build:web && tsx --test web/e2e/*.e2e.ts",
-    "cost": "tsx scripts/cost.ts"
+    "cost": "tsx scripts/cost.ts",
+    "lint:rust": "cargo clippy --workspace --all-targets -- -D warnings"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.4.0"

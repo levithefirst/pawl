@@ -150,8 +150,8 @@ impl Rng {
             0,
             1,
             -1,
-            100_0000000,
-            -100_0000000,
+            100 * UNIT,
+            -100 * UNIT,
             i128::MIN,
             i128::MAX,
             i128::MAX - 1,
@@ -174,7 +174,9 @@ impl Rng {
     }
 }
 
-const POOL_OUT_FUNDS: i128 = 1_000_000_0000000; // 1,000,000 units of the outgoing coin
+/// One unit of a coin with 7 decimals, in its smallest unit.
+const UNIT: i128 = 10_000_000;
+const POOL_OUT_FUNDS: i128 = 1_000_000 * UNIT; // 1,000,000 units of the outgoing coin
 
 struct Case {
     claimed: i128,
@@ -288,12 +290,12 @@ fn guard_never_pays_out_more_than_really_arrived() {
         let user_funds = match rng.below(3) {
             0 => claimed.max(0),
             1 => rng.amount().max(0),
-            _ => 1_000_000_0000000,
+            _ => 1_000_000 * UNIT,
         };
         let c = Case {
             claimed,
             user_funds,
-            pool_in_funds: rng.amount().max(0) % 1_000_000_0000000,
+            pool_in_funds: rng.amount().max(0) % (1_000_000 * UNIT),
             b_in: rng.behaviour(),
             b_out: if rng.below(2) == 0 {
                 Behaviour::Honest

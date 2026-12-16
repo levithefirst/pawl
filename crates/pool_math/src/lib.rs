@@ -30,7 +30,7 @@ pub fn amount_out(
         return None;
     }
     let fee = i128::from(fee_bps);
-    if fee < 0 || fee >= BPS_DENOMINATOR {
+    if !(0..BPS_DENOMINATOR).contains(&fee) {
         return None;
     }
     let in_after_fee = amount_in

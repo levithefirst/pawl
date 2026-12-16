@@ -177,9 +177,11 @@ struct World {
     dest: Address,
 }
 
-const POOL_OUT: i128 = 1_000_0000000;
-const TRADER_IN: i128 = 100_0000000;
-const AMOUNT: i128 = 10_0000000;
+/// One unit of a coin with 7 decimals, in its smallest unit.
+const UNIT: i128 = 10_000_000;
+const POOL_OUT: i128 = 1_000 * UNIT;
+const TRADER_IN: i128 = 100 * UNIT;
+const AMOUNT: i128 = 10 * UNIT;
 
 fn world() -> World {
     let env = Env::new_with_config(EnvTestConfig {

@@ -6,19 +6,19 @@ reserves of 1,000 LIAR and 1,000 XLM. Nothing was sent: the swap was simulated.
 
 ## On testnet (`npm run cost`)
 
-Simulated on Stellar testnet at ledger 6283799, 16 Dec 2026, after `npm run reset`.
+Simulated on Stellar testnet at ledger 6286508, 16 Dec 2026, after `npm run reset`.
 These are the numbers the network reports for the transaction.
 
 | Resource | pool_plain | pool_pawl | Difference |
 |---|---|---|---|
-| CPU instructions | 1,619,876 | 2,733,408 | +1,113,532 (+68.7%) |
+| CPU instructions | 1,623,457 | 2,761,254 | +1,137,797 (+70.1%) |
 | Disk read bytes | 144 | 144 | +0 |
 | Write bytes | 1,108 | 1,108 | +0 |
 | Ledger entries read | 10 | 11 | +1 |
 | Ledger entries written | 5 | 5 | +0 |
-| Minimum resource fee (stroops) | 18,458 | 19,037 | +579 (+3.1%) |
+| Minimum resource fee (stroops) | 18,460 | 19,045 | +585 (+3.2%) |
 
-579 stroops is 0.0000579 XLM per swap. The extra entry read is most likely the
+585 stroops is 0.0000585 XLM per swap. The extra entry read is most likely the
 LIAR coin's own per-sender mode key, which its `balance()` reads when the guard
 asks for the pool's balance; I did not confirm which key it is.
 
@@ -34,10 +34,10 @@ difference, not the absolute numbers.
 
 | Resource | pool_plain | pool_pawl | Difference |
 |---|---|---|---|
-| CPU instructions | 1,305,830 | 2,399,268 | +1,093,438 |
-| Memory bytes | 2,467,918 | 2,696,979 | +229,061 (+9.3%) |
+| CPU instructions | 1,314,581 | 2,425,953 | +1,111,372 |
+| Memory bytes | 2,469,166 | 2,700,723 | +231,557 (+9.4%) |
 
-The CPU difference agrees with testnet to within 2%.
+The CPU difference agrees with testnet to within 3% (2.3%).
 
 ## The receiver check alone
 

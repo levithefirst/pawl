@@ -29,12 +29,22 @@ Two ways to run the page:
 
 - `npm run demo`: the live demo on http://127.0.0.1:8787. Each press sends 14
   real testnet transactions from throwaway test accounts. Needs `npm run setup`
-  once. Measured on 16 Dec 2026 at 390 px: first refusal on screen after 4.9 s
-  and 6.4 s, the whole run in 14.3 s and 16.5 s (two runs; at 1280 px, 3.4 s to
-  3.9 s and 13.5 s to 14.2 s).
+  once. Measured on 16 Dec 2026, 8 runs in a row from a browser (Playwright),
+  timed from the click: at 390 px the first refusal was on screen after 1.9 s
+  to 9.4 s and the run finished after 17.7 s to 19.9 s (4 runs); at 1280 px,
+  8.4 s to 9.4 s and 18.7 s to 19.9 s (4 runs). The page's own "Finished in"
+  read 14.4 s to 17.6 s. A ledger closes about every 5 s, so the first refusal
+  depends on where in the ledger the press lands.
 - `npm run demo:recorded`: the page alone, no keys, no server, on port 4173. It
-  plays back the run of 16 Dec 2026 17:28 UTC and says so on screen ("Recorded
-  testnet run. No wallet. No login."). First refusal after 2.9 s, done in 6.4 s.
+  plays back the run of 16 Dec 2026 19:14 UTC and says so on screen ("Recorded
+  testnet run. No wallet. No login."). First refusal after 2.9 s, done in 6.4 s
+  (4 runs, 390 and 1280).
+
+`npm run build:web` writes a static `web/dist` that works on its own from any
+folder or host: it plays back the recorded run, makes no `/api` calls and
+never mentions the local server. While the repository is private, one switch
+(`REPO_PUBLIC` in `web/site.config.ts`) replaces the GitHub links with a note.
+The e2e tests check all three.
 
 ## 2. What happened on 6 Dec
 
@@ -60,19 +70,27 @@ full amount, or anything. Pawl does not ask the coin. In the same swap it:
 An error rolls back the whole Soroban transaction, so a refused swap moves
 nothing.
 
-The replay, run on Stellar testnet on 16 Dec 2026 at 17:28 UTC (ledgers 6283685
-to 6283689, 17.7 s), sent the same 7 attacks at two pools that each started with
+The replay, run on Stellar testnet on 16 Dec 2026 at 19:14 UTC (ledgers 6284966
+to 6284969, 14.5 s), sent the same 7 attacks at two pools that each started with
 1,000 LIAR and 1,000 XLM:
 
 | # | Attack | Ordinary pool | Pawl pool |
 |---|---|---|---|
 | 1 | Phantom deposit: coin claims 100, moves 0 | paid 54.8332672 XLM | refused, #100 |
-| 2 | Short deposit: claims 100, moves 0.0000001 | paid 47.5316712 XLM | refused, #100 |
-| 3 | Skim: claims 100, moves 90 | paid 75.5698002 XLM | refused, #100 |
-| 4 | Misdirected: claims 100, sends it to the attacker's other account | paid 90.6610893 XLM | refused, #100 |
+| 2 | Short deposit: claims 100, moves 0.0000001 | paid 90.6610893 XLM | refused, #100 |
+| 3 | Skim: claims 100, moves 90 | paid 47.5316712 XLM | refused, #100 |
+| 4 | Misdirected: claims 100, sends it to the attacker's other account | paid 63.9584368 XLM | refused, #100 |
 | 5 | Repeat drain: claims 2,000, moves 0 | paid 380.9063526 XLM | refused, #100 |
 | 6 | Final sweep: claims 10^19, moves 0 | paid 286.5393826 XLM | refused, #100 |
-| 7 | The Dec 6 method: negative transfer, claims -100 | paid 63.9584368 XLM | refused, #103 |
+| 7 | The Dec 6 method: negative transfer, claims -100 | paid 75.5698002 XLM | refused, #103 |
+
+Attacks 1 to 4 and 7 land in the same ledger, so which one the ordinary pool
+pays first, and so each payout, changes from run to run. The total does not:
+the pool ends empty every time.
+
+The replay also sends one transaction that is not an attack and is not in the
+Proof Line: a coin that lies in `balance()` too, against a second copy of the
+Pawl pool. It goes through. That is the known limit, shown in section 9.
 
 The ordinary pool went from 1,000 XLM to 0.0000001 XLM. The Pawl pool still held
 1,000 XLM and 1,000 LIAR. Every hash is in section 6 and in
@@ -81,7 +99,7 @@ The ordinary pool went from 1,000 XLM to 0.0000001 XLM. The Pawl pool still held
 Attack 7 is the method of the 6 Dec bug type: the coin treats a negative
 transfer as nothing to do and reports success, and the ordinary pool replica
 prices from the size of the claim. That sign slip is my choice for the replica,
-not code quoted from any real pool.
+not code quoted from any real pool (section 9 has the hashes).
 
 **Re-entry.** Pawl takes no lock. Soroban does not let a contract be re-entered
 while it is on the call stack: in soroban-env-host 30.0.1 both `call` and
@@ -107,8 +125,13 @@ pool_core::commit(&env, &user, &coin_in, &side, amount_in, got, amount_out)?;
 
 To add it to your own pool, with the diff and every error code:
 [docs/INTEGRATE.md](docs/INTEGRATE.md). A patch that adds the payout check to
-the Soroswap core pair (Apache 2.0, pinned commit, not compiled) is in
-[examples/soroswap-pair](examples/soroswap-pair).
+the Soroswap core pair (Apache 2.0, pinned commit) is in
+[examples/soroswap-pair](examples/soroswap-pair). It builds with Rust 1.76.0
+(pinned in that folder only) and its own CI job runs the pair's tests: 51
+passed, Soroswap's 47 plus 4 of mine (an honest swap still works; ShortTransfer
+and NegativeTransfer coins are refused by the pair's own balance design; a coin
+that burns the payout on arrival is refused by the patch). I make no claim that
+Soroswap has a bug.
 
 ## 5. pawl-check
 
@@ -118,7 +141,7 @@ receiver's balance and the transfer event, then checks that a negative transfer
 is refused. It signs nothing.
 
 ```sh
-npm run pawl-check -- CDFEJTVQFTAUYRZ3GUIV5M7M5HVED3YDLTLZOHAURQMK3SXZCPO2JRZV
+npm run pawl-check -- CBYW54ASIOHA3ST22JACXGBFYXTI2DTXGHAYLA7MRFGZZWZ37HJ54JFG
 ```
 
 A sample (the Phantom test coin, from `data/pawl-check-results.txt`):
@@ -180,10 +203,12 @@ and replay wait on the network more than on your machine.
    `stellar --version` should print `stellar 30.0.1`.
 2. `npm ci`
 3. `npm run setup`: makes throwaway testnet keys in `.env.testnet`, funds them
-   with friendbot, builds and deploys every contract, seeds both pools. My last
-   run took 37.5 s and ended:
+   with friendbot, builds and deploys every contract, seeds the three pools
+   (ordinary, Pawl, and the Pawl copy for the known limit). It took 30.0 s to
+   62.1 s in my 8 runs on 16 Dec 2026 (the slow ones made fresh keys or built the
+   contracts from cold); judges measured 27 s to 82 s. My last run ended:
    ```
-   Both pools seeded with 1,000 LIAR and 1,000 XLM. 41 setup transactions.
+   All three pools seeded with 1,000 LIAR and 1,000 XLM. 45 setup transactions.
    Wrote data/deployments.json. Next: npm run replay
    ```
    Setup always deploys fresh replicas, so if testnet was reset or anything
@@ -192,7 +217,12 @@ and replay wait on the network more than on your machine.
    each hash with a stellar.expert link, and ends with the Proof Line. Your
    hashes and ledgers will be your own. The run above ended:
    ```
-   Finished in 17.7s. Wrote data/replay-results.json.
+   Known limit (not one of the attacks above, not counted in the Proof Line):
+     claims 100 LIAR, moves none, and its balance() reports the 100 as arrived; sent to a second copy of the Pawl pool.
+     SUCCEEDED in ledger 6284967: the Pawl copy paid 90.6610893 XLM; LIAR really received 0, reported by balance() only 100.
+     https://stellar.expert/explorer/testnet/tx/500dff673d9360171a9fb831e6e0a882a449729b8448a9ca6da5a3b8bd885eaa
+
+   Finished in 14.5s. Wrote data/replay-results.json.
 
    7 drain attempts replayed on testnet: the unguarded pool lost 99.9999999% of its test reserves, the guarded pool refused 7 of 7, 0 drained.
    ```
@@ -200,53 +230,62 @@ and replay wait on the network more than on your machine.
    and checks status, ledger, payouts, reserves and error codes against the
    file. Run on the committed file on 16 Dec 2026:
    ```
-     OK   plain attack 1  fc806afd7f25201531bd9f6e5d27c653cf59101336ce65bdf254a3cf439f4268  checked: status, ledger, payout, reserve before and after, LIAR received
-     OK   plain attack 2  1ff28bc1d2facfe93f528175a2b379173bcd66975ff8335d2a8e8c16012067f1  checked: status, ledger, payout, reserve before and after, LIAR received
-     OK   plain attack 3  0263b11e9c9ff57211aff06c14452640824757f7b091336cc5820a6728812639  checked: status, ledger, payout, reserve before and after, LIAR received
-     OK   plain attack 4  494304c7115e1b25a6fb3d4039923ed469742cffa086464ee54f890df54f8993  checked: status, ledger, payout, reserve before and after, LIAR received
-     OK   plain attack 5  61fd624a9929a9c998ec075796a848a5bddd64f5117071c46fa27fa686fda703  checked: status, ledger, payout, reserve before and after, LIAR received
-     OK   plain attack 6  73f03e8f9eb5a2d11a4ea3e2b57164a87fd9b53103b56bf0d2911128ff083a8b  checked: status, ledger, payout, reserve before and after, LIAR received
-     OK   plain attack 7  949919efbc5c1a3ddfd4db301bbb787ecc1ed1498a0c999c5ce0e379ec468182  checked: status, ledger, payout, reserve before and after, LIAR received
-     OK   pawl  attack 1  ddc10ae2a788eaefb7824a212de5140554e158e1807cc2a255ad44ca651e8d1a  checked: status, ledger, contract error code
-     OK   pawl  attack 2  ea116b5f31f1b90139a64ba9cee34fa1cba44f72e72e12becb9675095c5daa2c  checked: status, ledger, contract error code
-     OK   pawl  attack 3  1e30faf88d1d2d0dbfbf1719818d83e53b0966718cadb1cacf3b104f3ab4b51d  checked: status, ledger, contract error code
-     OK   pawl  attack 4  b78075402151a222022fb266c8c292415032bb114b476d020195d01ed2437f14  checked: status, ledger, contract error code
-     OK   pawl  attack 5  333765c0ca45c2792644d8e683a9f299f57d21460fb70c34bbaaac2952b08680  checked: status, ledger, contract error code
-     OK   pawl  attack 6  2f543f50cd5e5966d59be94d1708588571a91567c8154973d2400ab6c273ef4f  checked: status, ledger, contract error code
-     OK   pawl  attack 7  e90d2030b99c2498fd3e12bafde99be6fed3a56a6a185bdcc269240d900b77e5  checked: status, ledger, contract error code
+     OK   plain attack 1  f1116ada29aa8135b35550dda799c0d777d549f547c8891ae7c77f215e1d3924  checked: status, ledger, payout, reserve before and after, LIAR received
+     OK   plain attack 2  35fb3cd6c3dfa0ee989df434bd850da24e0742eabd5461db46db67a35834e1ed  checked: status, ledger, payout, reserve before and after, LIAR received
+     OK   plain attack 3  29754a348ddeb11b8ae3a022983c230619ddec4376dfc0eda3c45ff2fb55bf54  checked: status, ledger, payout, reserve before and after, LIAR received
+     OK   plain attack 4  088c1ec06e76aceff9587f8f20343fcc5fd6293c22d59e2b3b8a668ae0faee19  checked: status, ledger, payout, reserve before and after, LIAR received
+     OK   plain attack 5  4d52332345a0c9e34a5908ec031a436903cbf78c22cc93b3975af5b99d21f2e9  checked: status, ledger, payout, reserve before and after, LIAR received
+     OK   plain attack 6  bfaa51126fdc8403117b28164d6eb13eb9623154b1c462d6a9b7def5333c2be2  checked: status, ledger, payout, reserve before and after, LIAR received
+     OK   plain attack 7  00710a2c9173ecdb0bfca81055cbddd7abcd8b51cfd1a07a6e346b4773e6502c  checked: status, ledger, payout, reserve before and after, LIAR received
+     OK   pawl  attack 1  8fefca2f388e4104c9efc4d935428f640230203c81f61bb18eb3ff1028f47b14  checked: status, ledger, contract error code
+     OK   pawl  attack 2  49677c5d89a83f2eca9eeed43577b78d8202641d2e00ea960f8731578344251d  checked: status, ledger, contract error code
+     OK   pawl  attack 3  69ee92f4339c2bd073797a5954713b4142b8712a31cfe79095c5cb9951d8c857  checked: status, ledger, contract error code
+     OK   pawl  attack 4  4fc9ed4811c2a01283d97de43f1dd50d7c92ed3453077a0565303524964793f7  checked: status, ledger, contract error code
+     OK   pawl  attack 5  747393813971ba053f7ab2a19ec905cc7fc30bd2ccd095e3af4c3dc3a99dff09  checked: status, ledger, contract error code
+     OK   pawl  attack 6  3d6a77633917e797e1c8115e73c5b325d320ffb91315aa1568d548ae1c78ad5c  checked: status, ledger, contract error code
+     OK   pawl  attack 7  082cbd3a7606e3e8ef5a03dc5035c78afb62f3041fe2f81e303194113fe64837  checked: status, ledger, contract error code
 
    14 of 14 transactions match the file.
+
+   Known limit (separate from the 14):
+     OK   limit FullLiar  500dff673d9360171a9fb831e6e0a882a449729b8448a9ca6da5a3b8bd885eaa  checked: status, ledger, payout, LIAR really received, LIAR reported only
    ```
-6. `npm test`: the Rust tests (attacks, edge cases, the guard alone, the
-   FullLiar limit, the README snippet, cost) and then the JS tests. On my last
-   run: 58 Rust tests and 17 JS tests, all passing. `npm run test:e2e` adds the
+6. `npm test`: the Rust tests (attacks, edge cases, the guard alone, a seeded
+   fuzz test of the guard, a trader that forwards its payout, the FullLiar
+   limit, the README snippet, cost) and then the JS tests. On my last run: 64
+   Rust tests and 17 JS tests, all passing. The fuzz test
+   (`crates/attack_tests/tests/guard_fuzz.rs`) runs 400 seeded cases with
+   coins that lie in `transfer` in random ways and random amounts including 0,
+   negative, `i128::MIN` and `i128::MAX`: 60 went through, 340 were refused,
+   and the property (the pool never pays out more than really arrived, a
+   refused swap changes no balance) held in all, in about 2 s. `npm run test:e2e` adds the
    browser tests (Playwright and axe) and the server tests.
 7. `npm run extend`: extends every contract instance, WASM entry and LIAR
    storage entry to the network's maximum TTL in one transaction and prints the
    new expiry. My run on 16 Dec 2026:
    ```
-   Network max entry TTL: 3110400 ledgers. Extending 42 entries by up to 3110399 ledgers (latest ledger 6283713).
-   ExtendFootprintTTL SUCCESS in ledger 6283714: https://stellar.expert/explorer/testnet/tx/fe418bec56a7e589f5a6e29dfc26bd8ed13d4405698a359de63e65085ad16974
+   Network max entry TTL: 3110400 ledgers. Extending 45 entries by up to 3110399 ledgers (latest ledger 6284973).
+   ExtendFootprintTTL SUCCESS in ledger 6284975: https://stellar.expert/explorer/testnet/tx/1b9847f54fd00d1fd31cc8674d90a85e77f6f346fc92132f6c3d009deedc2e36
    ```
-   All 42 entries now live until ledger 9394113, about 14 Jun 2027 (estimated
+   All 45 entries now live until ledger 9395374, about 14 Jun 2027 (estimated
    at 5 s per ledger).
 
 ## 7. Cost
 
 The same honest swap (10 LIAR for XLM) simulated on both pools on testnet at
-ledger 6283799, with `npm run cost`:
+ledger 6286508, with `npm run cost`:
 
 | Resource | Ordinary pool | Pawl pool | Difference |
 |---|---|---|---|
-| CPU instructions | 1,619,876 | 2,733,408 | +1,113,532 (+68.7%) |
+| CPU instructions | 1,623,457 | 2,761,254 | +1,137,797 (+70.1%) |
 | Disk read bytes | 144 | 144 | +0 |
 | Write bytes | 1,108 | 1,108 | +0 |
 | Ledger entries read | 10 | 11 | +1 |
 | Ledger entries written | 5 | 5 | +0 |
-| Minimum resource fee (stroops) | 18,458 | 19,037 | +579 (+3.1%) |
+| Minimum resource fee (stroops) | 18,460 | 19,045 | +585 (+3.2%) |
 
-579 stroops is 0.0000579 XLM per swap. The RPC does not report memory; on the
-host cost model with the real WASM builds the guard adds 229,061 bytes (+9.3%).
+585 stroops is 0.0000585 XLM per swap. The RPC does not report memory; on the
+host cost model with the real WASM builds the guard adds 231,557 bytes (+9.4%).
 The receiver check alone adds 103,245 CPU instructions and 19,033 bytes, so
 `pool_pawl` keeps it. Sources and method: [docs/COST.md](docs/COST.md).
 
@@ -312,7 +351,8 @@ The receiver check alone adds 103,245 CPU instructions and 19,033 bytes, so
 
 ## 11. What's next
 
-- Fuzz the guard with random lying coins, not just the seven I wrote.
+- Run the guard fuzz test (`guard_fuzz.rs`) much longer, and feed it the
+  Soroswap pair as well as my test pool.
 - More pawl-check probes: the `transfer_from` path and repeated transfers.
 - Publish `pawl_guard` as a crate once someone other than me has reviewed it.
 - An independent security review. Until then this is a testnet demo, not for
@@ -327,13 +367,13 @@ The receiver check alone adds 103,245 CPU instructions and 19,033 bytes, so
 | `contracts/liar_token` | The LIAR test coin, which can lie per sender |
 | `contracts/pool_plain`, `contracts/pool_pawl` | The same pool without and with the guard |
 | `contracts/pawl_probe` | Measures a transfer for pawl-check |
-| `crates/attack_tests` | Rust tests: attacks, edge cases, the guard alone, cost, the README snippet |
+| `crates/attack_tests` | Rust tests: attacks, edge cases, the guard alone, the guard fuzz test, forwarding receivers, cost, the README snippet |
 | `scripts/` | setup, replay, verify, reset, extend, cost |
 | `cli/` | pawl-check |
 | `web/` | The demo page and its local run server |
 | `data/` | Real outputs of testnet runs |
 | `docs/` | NOTES (decisions and gate outputs), COST, INTEGRATE, PAWL-CHECK, THEME, screenshots |
-| `examples/` | The Soroswap core pair patch |
+| `examples/` | The Soroswap core pair patch, its tests and `run.sh` (Rust 1.76.0, own CI job) |
 
 Every command and the rules for working in this repo are in
 [AGENTS.md](AGENTS.md).

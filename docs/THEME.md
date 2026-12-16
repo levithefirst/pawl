@@ -75,13 +75,13 @@ A visitor must be able to say "it is a trading pool that cancels the trade when 
 - Headline (H1): "This trading pool cancels the trade when a coin lies about what it sent."
 - Subline: "On 6 Dec 2026 a Stellar pool lost $119,600 to exactly that. Press the button and watch the same attack hit two pools."
 - One primary button (red fill, full width on phone): "Run the Dec 6 attack"
-- Secondary text link under it (accent): "See the 12 transaction links"
+- Secondary text link under it (accent): "See the 14 transaction links"
 
 Layout, top to bottom: pill and sun/moon toggle; H1 (2 lines desktop, 4 lines phone); subline; button and link; two panels side by side, "ORDINARY POOL" and "PAWL POOL", each with Reserve (real starting number), a bar, and status "waiting" (phone: panels stack, Ordinary first, both visible without scrolling far past the button); then the Proof Line strip in mono, one sentence, exactly as replay prints it.
 
 Panel states after the button:
 - Ordinary pool: bar drains, number counts down in mono, panel tint --refuse-bg, status "Drained" with the real amount left and an X icon.
-- Pawl pool: bar does not move, panel tint --verified-bg, status "Refused 6 of 6." with the real amount left and a shield-check icon, plus a log line per attempt like "Swap refused: coin claimed 100, pool received 0" in mono, using real numbers.
+- Pawl pool: bar does not move, panel tint --verified-bg, status "Refused 7 of 7." with the real amount left and a shield-check icon, plus a log line per attempt like "Swap refused: coin claimed 100, pool received 0" in mono, using real numbers.
 - Each attempt row ends with a short hash link (accent) that opens the transaction on stellar.expert testnet.
 - Show each attempt optimistically (spinner then result); whole run under 20 seconds.
 
@@ -91,7 +91,7 @@ Below the fold, in this order, one idea per section with a plain title:
 3. Add it to your pool in 5 lines (the snippet, copy button).
 4. Check a coin before you list it (the checker command and a real sample output).
 5. What I do not claim (amber panel: a coin that also lies about its own balance can fool the check, as full_liar_fools_balance_check proves; the replicas are not the real contracts).
-6. Proof (all 12 hashes in a mono table with Verified badges, repo link, npm run replay).
+6. Proof (all 14 hashes in a mono table with Verified badges, repo link, npm run replay).
 
 Copy rules: first person ("I built"), what the LP, the pool team and the judge get comes first, short sentences, no AI-sounding filler, no "leverage", "robust", "seamless", "next-gen". Use "coin" at the top of the page and "token" only below the fold. No em or en dashes.
 Accessibility: every status has text, icon and color; visible focus ring; run triggers with Enter and Space; prefers-reduced-motion turns the drain into an instant state change.

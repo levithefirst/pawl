@@ -1,0 +1,201 @@
+/**
+ * npm run setup
+ *
+ * Creates (or reuses) throwaway TESTNET accounts, funds them with Friendbot,
+ * uploads and deploys the three contracts, seeds both pools with the same
+ * reserves, gives each attacker account its lie mode, and writes
+ * data/deployments.json. Friendbot is only ever called here, never in the
+ * replay path.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import type { Keypair } from "@stellar/stellar-sdk";
+import {
+  NETWORK_PASSPHRASE,
+  RPC_URL,
+  SEED,
+  FEE_BPS,
+  WASM_DIR,
+  ROOT,
+  EXPLORER_CONTRACT,
+} from "./lib/config.ts";
+import { loadOrCreateAccounts, fundedAccounts, type PoolKind } from "./lib/keys.ts";
+import {
+  accountExists,
+  assertTestnet,
+  deployContract,
+  ensureNativeAssetContract,
+  friendbot,
+  invoke,
+  server,
+  uploadWasm,
+  type TxOutcome,
+} from "./lib/chain.ts";
+import { ATTACKS, Mode } from "./lib/plan.ts";
+import { addr, i128, str, u32 } from "./lib/scval.ts";
+import { saveDeployments, type Deployments } from "./lib/deployments.ts";
+
+const log = (s: string): void => console.log(s);
+const setupTxs: { label: string; hash: string }[] = [];
+const record = (label: string, o: TxOutcome): TxOutcome => {
+  setupTxs.push({ label, hash: o.hash });
+  return o;
+};
+
+function ensureWasm(): Record<"liar_token" | "pool_plain" | "pool_pawl", Buffer> {
+  const names = ["liar_token", "pool_plain", "pool_pawl"] as const;
+  const missing = names.some((n) => !fs.existsSync(path.join(WASM_DIR, `${n}.wasm`)));
+  if (missing) {
+    log("Building contracts with `stellar contract build` ...");
+    execFileSync("stellar", ["contract", "build"], { cwd: ROOT, stdio: "inherit" });
+  }
+  return Object.fromEntries(names.map((n) => [n, fs.readFileSync(path.join(WASM_DIR, `${n}.wasm`))])) as Record<
+    (typeof names)[number],
+    Buffer
+  >;
+}
+
+async function main(): Promise<void> {
+  await assertTestnet();
+  log(`Network: Stellar TESTNET (${NETWORK_PASSPHRASE}) via ${RPC_URL}`);
+
+  const { accounts, created } = loadOrCreateAccounts();
+  log("TESTNET ONLY: throwaway, worthless keys are stored in .env.testnet (gitignored).");
+  if (created.length) log(`Created ${created.length} new keypairs.`);
+
+  // 1. Fund every account that does not exist yet (Friendbot, setup only).
+  const toFund: Keypair[] = [];
+  for (const kp of fundedAccounts(accounts)) {
+    if (!(await accountExists(kp.publicKey()))) toFund.push(kp);
+  }
+  if (toFund.length) {
+    log(`Funding ${toFund.length} accounts with Friendbot ...`);
+    for (let i = 0; i < toFund.length; i += 5) {
+      await Promise.all(toFund.slice(i, i + 5).map((kp) => friendbot(kp.publicKey())));
+    }
+  }
+  log(`Accounts ready: ${fundedAccounts(accounts).length} funded + 1 unfunded sink.`);
+
+  const wasm = ensureWasm();
+  const { admin, honest, sink } = accounts;
+  const [p1, p2, p3] = accounts.attackers.plain as [Keypair, Keypair, Keypair];
+
+  // 2. Upload the three WASMs in parallel from different source accounts.
+  log("Uploading WASM ...");
+  const [upLiar, upPlain, upPawl] = await Promise.all([
+    uploadWasm(admin, wasm.liar_token),
+    uploadWasm(honest, wasm.pool_plain),
+    uploadWasm(p1, wasm.pool_pawl),
+  ]);
+  record("upload liar_token wasm", upLiar.outcome);
+  record("upload pool_plain wasm", upPlain.outcome);
+  record("upload pool_pawl wasm", upPawl.outcome);
+
+  // 3. Deploy the lying coin, then both pools (LIAR is coin_a, XLM is coin_b).
+  const xlmId = await ensureNativeAssetContract(admin);
+  log("Deploying liar_token ...");
+  const liar = await deployContract(admin, upLiar.wasmHash, [
+    addr(admin.publicKey()),
+    str("Liar Test Coin"),
+    str("LIAR"),
+    u32(7),
+    u32(Mode.Honest),
+  ]);
+  record("deploy liar_token", liar.outcome);
+
+  log("Deploying both pools and minting LIAR for the admin ...");
+  const poolArgs = [addr(admin.publicKey()), addr(liar.contractId), addr(xlmId), u32(FEE_BPS)];
+  const [plain, pawl, mintAdmin, setSink] = await Promise.all([
+    deployContract(honest, upPlain.wasmHash, poolArgs),
+    deployContract(p1, upPawl.wasmHash, poolArgs),
+    invoke(admin, liar.contractId, "mint", [addr(admin.publicKey()), i128(100n * SEED)]),
+    invoke(p2, liar.contractId, "set_sink", [addr(sink.publicKey())], { signers: [admin] }),
+  ]);
+  record("deploy pool_plain", plain.outcome);
+  record("deploy pool_pawl", pawl.outcome);
+  record("mint LIAR to admin", mintAdmin);
+  record("set Misdirected sink", setSink);
+
+  // 4. Seed both pools and give each attacker its mode, in parallel. Admin
+  //    authorizes calls sent from other accounts by signing auth entries.
+  log("Seeding pools and setting attacker modes ...");
+  const modeCalls = (["plain", "pawl"] as PoolKind[]).flatMap((pool) =>
+    ATTACKS.map((a, i) => {
+      const kp = accounts.attackers[pool][i] as Keypair;
+      return invoke(kp, liar.contractId, "set_mode_for", [addr(kp.publicKey()), u32(Mode[a.mode])], {
+        signers: [admin],
+      }).then((o) => record(`set mode ${a.mode} for ${pool} attacker ${a.n}`, o));
+    }),
+  );
+  await Promise.all([
+    invoke(admin, plain.contractId, "reseed", [i128(SEED), i128(SEED)]).then((o) => record("seed pool_plain", o)),
+    invoke(p3, pawl.contractId, "reseed", [i128(SEED), i128(SEED)], { signers: [admin] }).then((o) =>
+      record("seed pool_pawl", o),
+    ),
+    ...modeCalls,
+  ]);
+
+  // 5. Give real LIAR to attackers whose mode moves some, and to the honest user.
+  log("Minting LIAR to attackers that need a real balance ...");
+  const mints = (["plain", "pawl"] as PoolKind[]).flatMap((pool) =>
+    ATTACKS.filter((a) => a.fundLiar > 0n).map((a) => {
+      const kp = accounts.attackers[pool][a.n - 1] as Keypair;
+      return invoke(kp, liar.contractId, "mint", [addr(kp.publicKey()), i128(a.fundLiar)], { signers: [admin] }).then(
+        (o) => record(`mint ${a.fundLiar} LIAR stroops to ${pool} attacker ${a.n}`, o),
+      );
+    }),
+  );
+  await Promise.all([
+    ...mints,
+    invoke(honest, liar.contractId, "mint", [addr(honest.publicKey()), i128(1_000n * 10_000_000n)], {
+      signers: [admin],
+    }).then((o) => record("mint LIAR to honest user", o)),
+  ]);
+
+  const { sequence } = await server.getLatestLedger();
+  const d: Deployments = {
+    network: "testnet",
+    networkPassphrase: NETWORK_PASSPHRASE,
+    rpcUrl: RPC_URL,
+    createdAt: new Date().toISOString(),
+    ledger: sequence,
+    wasm: {
+      liar_token: { hash: upLiar.wasmHash, uploadTx: upLiar.outcome.hash },
+      pool_plain: { hash: upPlain.wasmHash, uploadTx: upPlain.outcome.hash },
+      pool_pawl: { hash: upPawl.wasmHash, uploadTx: upPawl.outcome.hash },
+    },
+    contracts: {
+      liar: { id: liar.contractId, deployTx: liar.outcome.hash },
+      xlm: { id: xlmId, note: "native XLM Stellar Asset Contract (built in, not deployed by us)" },
+      plain: { id: plain.contractId, deployTx: plain.outcome.hash },
+      pawl: { id: pawl.contractId, deployTx: pawl.outcome.hash },
+    },
+    accounts: {
+      admin: admin.publicKey(),
+      honest: honest.publicKey(),
+      sink: sink.publicKey(),
+      attackers: {
+        plain: accounts.attackers.plain.map((k) => k.publicKey()),
+        pawl: accounts.attackers.pawl.map((k) => k.publicKey()),
+      },
+    },
+    seed: { liar: SEED.toString(), xlm: SEED.toString(), feeBps: FEE_BPS },
+    setupTxs,
+  };
+  saveDeployments(d);
+
+  log("");
+  log("Setup complete (testnet). Contracts:");
+  log(`  liar_token  ${EXPLORER_CONTRACT}${d.contracts.liar.id}`);
+  log(`  pool_plain  ${EXPLORER_CONTRACT}${d.contracts.plain.id}`);
+  log(`  pool_pawl   ${EXPLORER_CONTRACT}${d.contracts.pawl.id}`);
+  log(`  XLM (SAC)   ${EXPLORER_CONTRACT}${d.contracts.xlm.id}`);
+  log(`Both pools seeded with 1,000 LIAR and 1,000 XLM. ${setupTxs.length} setup transactions.`);
+  log("Wrote data/deployments.json. Next: npm run replay");
+}
+
+main().catch((e: unknown) => {
+  console.error(`\nSetup failed: ${e instanceof Error ? e.message : String(e)}`);
+  process.exit(1);
+});

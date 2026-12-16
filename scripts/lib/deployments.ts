@@ -1,0 +1,37 @@
+import fs from "node:fs";
+import { DEPLOYMENTS_FILE } from "./config.ts";
+
+export interface Deployments {
+  network: "testnet";
+  networkPassphrase: string;
+  rpcUrl: string;
+  createdAt: string;
+  ledger: number;
+  wasm: Record<"liar_token" | "pool_plain" | "pool_pawl", { hash: string; uploadTx: string }>;
+  contracts: {
+    liar: { id: string; deployTx: string };
+    xlm: { id: string; note: string };
+    plain: { id: string; deployTx: string };
+    pawl: { id: string; deployTx: string };
+  };
+  accounts: {
+    admin: string;
+    honest: string;
+    sink: string;
+    attackers: { plain: string[]; pawl: string[] };
+  };
+  seed: { liar: string; xlm: string; feeBps: number };
+  setupTxs: { label: string; hash: string }[];
+}
+
+export function loadDeployments(): Deployments {
+  if (!fs.existsSync(DEPLOYMENTS_FILE)) {
+    throw new Error("data/deployments.json not found. Run `npm run setup` first.");
+  }
+  return JSON.parse(fs.readFileSync(DEPLOYMENTS_FILE, "utf8")) as Deployments;
+}
+
+export function saveDeployments(d: Deployments): void {
+  fs.mkdirSync(new URL(".", `file://${DEPLOYMENTS_FILE}`).pathname, { recursive: true });
+  fs.writeFileSync(DEPLOYMENTS_FILE, JSON.stringify(d, null, 2) + "\n");
+}

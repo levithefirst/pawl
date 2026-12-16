@@ -16,6 +16,7 @@ const DIST = path.join(ROOT, "web", "dist");
 const AXE = fs.readFileSync(path.join(ROOT, "node_modules", "axe-core", "axe.min.js"), "utf8");
 const recorded = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "replay-results.json"), "utf8")) as {
   summary: { proofLine: string; pawlAttempts: number };
+  attacks: unknown[];
 };
 const MIME: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 
@@ -147,19 +148,26 @@ for (const [w, h] of [
   [1280, 900],
 ] as const) {
   for (const scheme of ["light", "dark"] as const) {
-    test(`axe at ${w}px ${scheme}: no serious or critical violations`, async () => {
-      const page = await open(w, h, scheme);
-      await page.goto(base, { waitUntil: "domcontentloaded" });
-      await page.waitForFunction(() => !(document.getElementById("run") as HTMLButtonElement).disabled);
-      await page.addScriptTag({ content: AXE });
-      const res = (await page.evaluate(async () => {
-        const r = await (window as unknown as { axe: { run: () => Promise<{ violations: { id: string; impact: string; nodes: unknown[] }[] }> } }).axe.run();
-        return r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length }));
-      })) as { id: string; impact: string; nodes: number }[];
-      console.log(`  axe ${w}px ${scheme}: ${res.length === 0 ? "0 violations" : JSON.stringify(res)}`);
-      const serious = res.filter((v) => v.impact === "serious" || v.impact === "critical");
-      assert.deepEqual(serious, []);
-      await page.context().close();
-    });
+    for (const phase of ["on load", "after the recorded run"] as const) {
+      test(`axe at ${w}px ${scheme} ${phase}: no serious or critical violations`, async () => {
+        const page = await open(w, h, scheme);
+        await page.goto(base, { waitUntil: "domcontentloaded" });
+        await page.waitForFunction(() => !(document.getElementById("run") as HTMLButtonElement).disabled);
+        if (phase === "after the recorded run") {
+          await page.click("#run");
+          await page.waitForFunction(() => /Played back in/.test(document.getElementById("run-status")?.textContent ?? ""), null, { timeout: 10000 });
+          assert.equal(await page.locator("#plain-log a, #pawl-log a").count(), recorded.attacks.length, "every transaction row has its link");
+        }
+        await page.addScriptTag({ content: AXE });
+        const res = (await page.evaluate(async () => {
+          const r = await (window as unknown as { axe: { run: () => Promise<{ violations: { id: string; impact: string; nodes: unknown[] }[] }> } }).axe.run();
+          return r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length }));
+        })) as { id: string; impact: string; nodes: number }[];
+        console.log(`  axe ${w}px ${scheme} ${phase}: ${res.length === 0 ? "0 violations" : JSON.stringify(res)}`);
+        const serious = res.filter((v) => v.impact === "serious" || v.impact === "critical");
+        assert.deepEqual(serious, []);
+        await page.context().close();
+      });
+    }
   }
 }

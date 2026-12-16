@@ -169,7 +169,7 @@ class Panel {
 }
 
 const hashLink = (h: string): string =>
-  `<a href="${EXPLORER_TX}${h}" target="_blank" rel="noopener" aria-label="Transaction ${h} on stellar.expert">${shortHash(h)}</a>`;
+  `<a href="${EXPLORER_TX}${h}" target="_blank" rel="noopener" title="Transaction ${h} on stellar.expert">${shortHash(h)}<span class="sr-only"> (transaction on stellar.expert)</span></a>`;
 
 const panels: Record<Pool, Panel> = { plain: new Panel("plain"), pawl: new Panel("pawl") };
 const ATTACK_NAMES = recorded.attacks.filter((a) => a.pool === "plain").map((a) => ({ n: a.n, name: a.name }));

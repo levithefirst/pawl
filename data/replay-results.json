@@ -4,28 +4,28 @@
   "network": "testnet",
   "networkPassphrase": "Test SDF Network ; September 2015",
   "rpcUrl": "https://soroban-testnet.stellar.org",
-  "runAt": "2026-12-16T15:52:01.061Z",
-  "durationMs": 14621,
+  "runAt": "2026-12-16T17:28:03.184Z",
+  "durationMs": 17666,
   "contracts": {
     "liar": {
-      "id": "CCRDNYWYFFGYJNAOYRVZQH7LNNNGRFQ7HSSDCP4XST3KX6F7ISFVDCCR",
-      "deployTx": "f758712d778918c36a10dda6c3f17ee35dc6b5e50d671d9444605a07af454b47"
+      "id": "CDFEJTVQFTAUYRZ3GUIV5M7M5HVED3YDLTLZOHAURQMK3SXZCPO2JRZV",
+      "deployTx": "a07346305cb76f149f7a5f218252cedead5abbbbb26744e8749a3dce04b01405"
     },
     "xlm": {
       "id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
       "note": "native XLM Stellar Asset Contract (built in, not deployed by us)"
     },
     "plain": {
-      "id": "CBYMYZDKV62CYCXSLIJMOLITYCDRXP5CKAAJXDGKUJYWNBMT76LNFIAV",
-      "deployTx": "c622eefd08ab3f3bb7d9b14596ec0e86b6e131258f93cf84bca895d199345360"
+      "id": "CAQOYHVJBEO3SHNZGBZXLEGRL5QMKDVOJHEYLZI2CF6LTQCWAC4Q7A3T",
+      "deployTx": "4b3673c9307db37bc4be20ef5809367d602b1baf4042508a9829dcdc192913a9"
     },
     "pawl": {
-      "id": "CCLC36H3ZMNSBF5K3LJBG2BAX3N2GNF2F6NAKM2BCLK77YS5KETD6CH4",
-      "deployTx": "98d1d33413c0014ed7e6181214dfb436587c24e4ca5a06e3b66c38742e55cc46"
+      "id": "CBJ6EMCFQWKQREWOMZVSZIQ3EO7UPHLCDYCE6GBYRJ3Y3YS5O5GCSWQF",
+      "deployTx": "6179a35524a91fb50f6b5a57c644f60644234ed609c5fd4be1ba9f89be1040ff"
     },
     "probe": {
-      "id": "CAPYAPWZRDBDIRE4TFS2DUS43RG5X7URFLJ7GQCBANJEIHZAI7IO6IQQ",
-      "deployTx": "b6809e6ace39cc75c249670d6e12f1f62be94d6a91ac5563ca94c30407bf6f1a"
+      "id": "CB2BJCQ4NPEQHQR776PBVEGJ4UJVO63QH2S3DMTOT3RE7DW3TXGPC66W",
+      "deployTx": "de0aaa739c7cdfcc557c4dd830b8311288cc1c665e3c5cdee9bc92a298fe1bc9"
     }
   },
   "pools": {
@@ -35,14 +35,14 @@
         "reserveXlm": "10000000000",
         "realLiar": "10000000000",
         "realXlm": "10000000000",
-        "ledger": 6282533
+        "ledger": 6283685
       },
       "after": {
-        "reserveLiar": "100000000000000034000000000",
+        "reserveLiar": "100000000000000035000000000",
         "reserveXlm": "1",
         "realLiar": "10900000001",
         "realXlm": "1",
-        "ledger": 6282536
+        "ledger": 6283689
       }
     },
     "pawl": {
@@ -51,14 +51,14 @@
         "reserveXlm": "10000000000",
         "realLiar": "10000000000",
         "realXlm": "10000000000",
-        "ledger": 6282533
+        "ledger": 6283685
       },
       "after": {
         "reserveLiar": "10000000000",
         "reserveXlm": "10000000000",
         "realLiar": "10000000000",
         "realXlm": "10000000000",
-        "ledger": 6282536
+        "ledger": 6283689
       }
     }
   },
@@ -71,15 +71,15 @@
       "pool": "plain",
       "account": "GD6P4UAU23AK7ZLZVUHFOZZBJ7AXVDUMQYWAK2XIMQD6BZBCM5TBRIA6",
       "claimed": "1000000000",
-      "hash": "8c197adfbc44d42fe380aa68c5dc060146ff17041d4107373556ab0ff8cc73e9",
-      "link": "https://stellar.expert/explorer/testnet/tx/8c197adfbc44d42fe380aa68c5dc060146ff17041d4107373556ab0ff8cc73e9",
-      "ledger": 6282534,
+      "hash": "fc806afd7f25201531bd9f6e5d27c653cf59101336ce65bdf254a3cf439f4268",
+      "link": "https://stellar.expert/explorer/testnet/tx/fc806afd7f25201531bd9f6e5d27c653cf59101336ce65bdf254a3cf439f4268",
+      "ledger": 6283687,
       "status": "SUCCEEDED",
       "feeCharged": "10304",
-      "payout": "906610893",
+      "payout": "548332672",
       "liarReceived": "0",
-      "reserveXlmBefore": "10000000000",
-      "reserveXlmAfter": "9093389107",
+      "reserveXlmBefore": "7698106737",
+      "reserveXlmAfter": "7149774065",
       "reserveSource": "tx-meta"
     },
     {
@@ -90,15 +90,15 @@
       "pool": "plain",
       "account": "GBHTUVCBEK4VQYMMZGCWZJJV3QDO7C24GPS5ROF5XHM7KOHARCCQ6QIV",
       "claimed": "1000000000",
-      "hash": "983efbb5027898f52f251e67d7fd8a97f27458067d9d4bb6e6674cd514980b06",
-      "link": "https://stellar.expert/explorer/testnet/tx/983efbb5027898f52f251e67d7fd8a97f27458067d9d4bb6e6674cd514980b06",
-      "ledger": 6282534,
+      "hash": "1ff28bc1d2facfe93f528175a2b379173bcd66975ff8335d2a8e8c16012067f1",
+      "link": "https://stellar.expert/explorer/testnet/tx/1ff28bc1d2facfe93f528175a2b379173bcd66975ff8335d2a8e8c16012067f1",
+      "ledger": 6283687,
       "status": "SUCCEEDED",
-      "feeCharged": "13507",
-      "payout": "755698002",
+      "feeCharged": "13508",
+      "payout": "475316712",
       "liarReceived": "1",
-      "reserveXlmBefore": "9093389107",
-      "reserveXlmAfter": "8337691105",
+      "reserveXlmBefore": "7149774065",
+      "reserveXlmAfter": "6674457353",
       "reserveSource": "tx-meta"
     },
     {
@@ -109,15 +109,15 @@
       "pool": "plain",
       "account": "GDLQ6ZKRGOAHQSXZN2TKB3Y46477JZAAOFNTULDOZRIQXWNZHPQO343B",
       "claimed": "1000000000",
-      "hash": "dd975bac470c50548061f68712ac696f8f2bda345bf9f0436b69d9344b1353f3",
-      "link": "https://stellar.expert/explorer/testnet/tx/dd975bac470c50548061f68712ac696f8f2bda345bf9f0436b69d9344b1353f3",
-      "ledger": 6282534,
+      "hash": "0263b11e9c9ff57211aff06c14452640824757f7b091336cc5820a6728812639",
+      "link": "https://stellar.expert/explorer/testnet/tx/0263b11e9c9ff57211aff06c14452640824757f7b091336cc5820a6728812639",
+      "ledger": 6283687,
       "status": "SUCCEEDED",
       "feeCharged": "13508",
-      "payout": "548332672",
+      "payout": "755698002",
       "liarReceived": "900000000",
-      "reserveXlmBefore": "7698106737",
-      "reserveXlmAfter": "7149774065",
+      "reserveXlmBefore": "9093389107",
+      "reserveXlmAfter": "8337691105",
       "reserveSource": "tx-meta"
     },
     {
@@ -128,15 +128,15 @@
       "pool": "plain",
       "account": "GB665Q7WH2CHBRYJTCBJQR5CB2CFRBYLQGZUZIKUSM4HXQW3EI6BZQZC",
       "claimed": "1000000000",
-      "hash": "0751143cee8e53878343db95cb6cd946b4e3af8038c30c3ff56c3f556f4581ca",
-      "link": "https://stellar.expert/explorer/testnet/tx/0751143cee8e53878343db95cb6cd946b4e3af8038c30c3ff56c3f556f4581ca",
-      "ledger": 6282534,
+      "hash": "494304c7115e1b25a6fb3d4039923ed469742cffa086464ee54f890df54f8993",
+      "link": "https://stellar.expert/explorer/testnet/tx/494304c7115e1b25a6fb3d4039923ed469742cffa086464ee54f890df54f8993",
+      "ledger": 6283687,
       "status": "SUCCEEDED",
-      "feeCharged": "13527",
-      "payout": "639584368",
+      "feeCharged": "304129",
+      "payout": "906610893",
       "liarReceived": "0",
-      "reserveXlmBefore": "8337691105",
-      "reserveXlmAfter": "7698106737",
+      "reserveXlmBefore": "10000000000",
+      "reserveXlmAfter": "9093389107",
       "reserveSource": "tx-meta"
     },
     {
@@ -147,15 +147,15 @@
       "pool": "plain",
       "account": "GBINYQH2NRE3IKX7QGYYXLGGOHTN7ZUAX3WLH4TM2YUL6ND2A3CCGMMB",
       "claimed": "20000000000",
-      "hash": "3db892316ac83effd2074d4eebc26fa3e1060b3db78e04ced137da4a9a8b5951",
-      "link": "https://stellar.expert/explorer/testnet/tx/3db892316ac83effd2074d4eebc26fa3e1060b3db78e04ced137da4a9a8b5951",
-      "ledger": 6282535,
+      "hash": "61fd624a9929a9c998ec075796a848a5bddd64f5117071c46fa27fa686fda703",
+      "link": "https://stellar.expert/explorer/testnet/tx/61fd624a9929a9c998ec075796a848a5bddd64f5117071c46fa27fa686fda703",
+      "ledger": 6283688,
       "status": "SUCCEEDED",
       "feeCharged": "10305",
-      "payout": "4200544927",
+      "payout": "3809063526",
       "liarReceived": "0",
-      "reserveXlmBefore": "7149774065",
-      "reserveXlmAfter": "2949229138",
+      "reserveXlmBefore": "6674457353",
+      "reserveXlmAfter": "2865393827",
       "reserveSource": "tx-meta"
     },
     {
@@ -166,15 +166,34 @@
       "pool": "plain",
       "account": "GCKBBFOXAKIWNOZZ4AHWU3WDDWWFMSD2N3YGBKER6DLVVWSUD7JQW6PQ",
       "claimed": "100000000000000000000000000",
-      "hash": "4cec8e8b5d39e77c5faf8c17df7c0396582eb2d373dcc6b446b906c2fe04c3ed",
-      "link": "https://stellar.expert/explorer/testnet/tx/4cec8e8b5d39e77c5faf8c17df7c0396582eb2d373dcc6b446b906c2fe04c3ed",
-      "ledger": 6282536,
+      "hash": "73f03e8f9eb5a2d11a4ea3e2b57164a87fd9b53103b56bf0d2911128ff083a8b",
+      "link": "https://stellar.expert/explorer/testnet/tx/73f03e8f9eb5a2d11a4ea3e2b57164a87fd9b53103b56bf0d2911128ff083a8b",
+      "ledger": 6283689,
       "status": "SUCCEEDED",
       "feeCharged": "10309",
-      "payout": "2949229137",
+      "payout": "2865393826",
       "liarReceived": "0",
-      "reserveXlmBefore": "2949229138",
+      "reserveXlmBefore": "2865393827",
       "reserveXlmAfter": "1",
+      "reserveSource": "tx-meta"
+    },
+    {
+      "n": 7,
+      "name": "The Dec 6 method: negative transfer",
+      "description": "claims -100; the coin treats a negative transfer as nothing to do, reports success and moves nothing",
+      "mode": "NegativeTransfer",
+      "pool": "plain",
+      "account": "GBDVH6SJIZUDIILO5PT2CNDVW7YAJZ73V3I6R4WV56V5Q2RCXMJVPIQP",
+      "claimed": "-1000000000",
+      "hash": "949919efbc5c1a3ddfd4db301bbb787ecc1ed1498a0c999c5ce0e379ec468182",
+      "link": "https://stellar.expert/explorer/testnet/tx/949919efbc5c1a3ddfd4db301bbb787ecc1ed1498a0c999c5ce0e379ec468182",
+      "ledger": 6283687,
+      "status": "SUCCEEDED",
+      "feeCharged": "10302",
+      "payout": "639584368",
+      "liarReceived": "0",
+      "reserveXlmBefore": "8337691105",
+      "reserveXlmAfter": "7698106737",
       "reserveSource": "tx-meta"
     },
     {
@@ -185,13 +204,13 @@
       "pool": "pawl",
       "account": "GCML6HYEZZQJHH5QVP6UB7RDVAPTLK57TS3O4TF6GQ56K7AW7SMSCGKX",
       "claimed": "1000000000",
-      "hash": "15bda5a528cb65b344e6301a41f955eaaaee907fec7780a25276377684397792",
-      "link": "https://stellar.expert/explorer/testnet/tx/15bda5a528cb65b344e6301a41f955eaaaee907fec7780a25276377684397792",
-      "ledger": 6282534,
+      "hash": "ddc10ae2a788eaefb7824a212de5140554e158e1807cc2a255ad44ca651e8d1a",
+      "link": "https://stellar.expert/explorer/testnet/tx/ddc10ae2a788eaefb7824a212de5140554e158e1807cc2a255ad44ca651e8d1a",
+      "ledger": 6283687,
       "status": "FAILED",
       "errorCode": 100,
       "errorName": "BalanceMismatch",
-      "feeCharged": "14479",
+      "feeCharged": "14514",
       "reserveXlmBefore": "10000000000",
       "reserveXlmAfter": "10000000000",
       "reserveSource": "reads-before-and-after-run"
@@ -204,13 +223,13 @@
       "pool": "pawl",
       "account": "GDU5FRXSAMYUYVP6SZ62B5ETN7QSGQMZJFZXC7E4REMY2RVR26AFOE42",
       "claimed": "1000000000",
-      "hash": "1f70ebfc56bf17d061a8736e5a0e10645850e6d514568cb647a1077f02fee817",
-      "link": "https://stellar.expert/explorer/testnet/tx/1f70ebfc56bf17d061a8736e5a0e10645850e6d514568cb647a1077f02fee817",
-      "ledger": 6282534,
+      "hash": "ea116b5f31f1b90139a64ba9cee34fa1cba44f72e72e12becb9675095c5daa2c",
+      "link": "https://stellar.expert/explorer/testnet/tx/ea116b5f31f1b90139a64ba9cee34fa1cba44f72e72e12becb9675095c5daa2c",
+      "ledger": 6283687,
       "status": "FAILED",
       "errorCode": 100,
       "errorName": "BalanceMismatch",
-      "feeCharged": "14604",
+      "feeCharged": "14639",
       "reserveXlmBefore": "10000000000",
       "reserveXlmAfter": "10000000000",
       "reserveSource": "reads-before-and-after-run"
@@ -223,13 +242,13 @@
       "pool": "pawl",
       "account": "GA2VPWAY4IWFX5HJTWUTNZYCDVDWTJ2TNJR5BS6WLXKX4J746WJWCAXX",
       "claimed": "1000000000",
-      "hash": "2b93f81161c8fced030e6662b247c2eb3683c676312a812d6af4597ce3954387",
-      "link": "https://stellar.expert/explorer/testnet/tx/2b93f81161c8fced030e6662b247c2eb3683c676312a812d6af4597ce3954387",
-      "ledger": 6282534,
+      "hash": "1e30faf88d1d2d0dbfbf1719818d83e53b0966718cadb1cacf3b104f3ab4b51d",
+      "link": "https://stellar.expert/explorer/testnet/tx/1e30faf88d1d2d0dbfbf1719818d83e53b0966718cadb1cacf3b104f3ab4b51d",
+      "ledger": 6283687,
       "status": "FAILED",
       "errorCode": 100,
       "errorName": "BalanceMismatch",
-      "feeCharged": "14604",
+      "feeCharged": "14639",
       "reserveXlmBefore": "10000000000",
       "reserveXlmAfter": "10000000000",
       "reserveSource": "reads-before-and-after-run"
@@ -242,13 +261,13 @@
       "pool": "pawl",
       "account": "GAOLJB2MCAXLBTIA3OGWR3VDUXWWUVNIGYNF7AD5V4AAIBOETS6XLFQ6",
       "claimed": "1000000000",
-      "hash": "6163644cda088f2f34d299afeedb10f235bc311fe925ffc52c3936226167a6a3",
-      "link": "https://stellar.expert/explorer/testnet/tx/6163644cda088f2f34d299afeedb10f235bc311fe925ffc52c3936226167a6a3",
-      "ledger": 6282534,
+      "hash": "b78075402151a222022fb266c8c292415032bb114b476d020195d01ed2437f14",
+      "link": "https://stellar.expert/explorer/testnet/tx/b78075402151a222022fb266c8c292415032bb114b476d020195d01ed2437f14",
+      "ledger": 6283687,
       "status": "FAILED",
       "errorCode": 100,
       "errorName": "BalanceMismatch",
-      "feeCharged": "16108",
+      "feeCharged": "16143",
       "reserveXlmBefore": "10000000000",
       "reserveXlmAfter": "10000000000",
       "reserveSource": "reads-before-and-after-run"
@@ -261,13 +280,13 @@
       "pool": "pawl",
       "account": "GAWXWX7I76TP2U7CNL6LDGGBPEUP2A3H34GQKFQOPD5DMTTMXWUXNXIH",
       "claimed": "20000000000",
-      "hash": "29f62107c7935d2f59bed8c3a11d1255a88fa82e7d2490664b57d67ea08bf2a9",
-      "link": "https://stellar.expert/explorer/testnet/tx/29f62107c7935d2f59bed8c3a11d1255a88fa82e7d2490664b57d67ea08bf2a9",
-      "ledger": 6282534,
+      "hash": "333765c0ca45c2792644d8e683a9f299f57d21460fb70c34bbaaac2952b08680",
+      "link": "https://stellar.expert/explorer/testnet/tx/333765c0ca45c2792644d8e683a9f299f57d21460fb70c34bbaaac2952b08680",
+      "ledger": 6283687,
       "status": "FAILED",
       "errorCode": 100,
       "errorName": "BalanceMismatch",
-      "feeCharged": "14479",
+      "feeCharged": "14514",
       "reserveXlmBefore": "10000000000",
       "reserveXlmAfter": "10000000000",
       "reserveSource": "reads-before-and-after-run"
@@ -280,13 +299,32 @@
       "pool": "pawl",
       "account": "GA7L3DVLXXXAEBPPTG2RPSUB2N5YD7IRGWDH6GH5Q5Y7POW4GXIFQ52U",
       "claimed": "100000000000000000000000000",
-      "hash": "9e471971ab76ad3da246a500c1d57f1963fd0a2d0da27a2354ded4817a31b137",
-      "link": "https://stellar.expert/explorer/testnet/tx/9e471971ab76ad3da246a500c1d57f1963fd0a2d0da27a2354ded4817a31b137",
-      "ledger": 6282534,
+      "hash": "2f543f50cd5e5966d59be94d1708588571a91567c8154973d2400ab6c273ef4f",
+      "link": "https://stellar.expert/explorer/testnet/tx/2f543f50cd5e5966d59be94d1708588571a91567c8154973d2400ab6c273ef4f",
+      "ledger": 6283687,
       "status": "FAILED",
       "errorCode": 100,
       "errorName": "BalanceMismatch",
-      "feeCharged": "14479",
+      "feeCharged": "14514",
+      "reserveXlmBefore": "10000000000",
+      "reserveXlmAfter": "10000000000",
+      "reserveSource": "reads-before-and-after-run"
+    },
+    {
+      "n": 7,
+      "name": "The Dec 6 method: negative transfer",
+      "description": "claims -100; the coin treats a negative transfer as nothing to do, reports success and moves nothing",
+      "mode": "NegativeTransfer",
+      "pool": "pawl",
+      "account": "GD7S65Z6BKMS2UN3C4IZCH6S7LIP2HITTNKFWMEM4I7DIKCUWUYCP6T3",
+      "claimed": "-1000000000",
+      "hash": "e90d2030b99c2498fd3e12bafde99be6fed3a56a6a185bdcc269240d900b77e5",
+      "link": "https://stellar.expert/explorer/testnet/tx/e90d2030b99c2498fd3e12bafde99be6fed3a56a6a185bdcc269240d900b77e5",
+      "ledger": 6283687,
+      "status": "FAILED",
+      "errorCode": 103,
+      "errorName": "NonPositiveAmount",
+      "feeCharged": "14514",
       "reserveXlmBefore": "10000000000",
       "reserveXlmAfter": "10000000000",
       "reserveSource": "reads-before-and-after-run"
@@ -296,9 +334,9 @@
     "plainXlmStart": "10000000000",
     "plainXlmEnd": "1",
     "plainPercentLost": "99.9999999",
-    "pawlRefused": 6,
+    "pawlRefused": 7,
     "pawlDrained": 0,
-    "pawlAttempts": 6,
-    "proofLine": "6 drain attempts replayed on testnet: the unguarded pool lost 99.9999999% of its test reserves, the guarded pool refused 6 of 6, 0 drained."
+    "pawlAttempts": 7,
+    "proofLine": "7 drain attempts replayed on testnet: the unguarded pool lost 99.9999999% of its test reserves, the guarded pool refused 7 of 7, 0 drained."
   }
 }

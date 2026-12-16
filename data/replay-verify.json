@@ -1,14 +1,14 @@
 {
-  "resultsRunAt": "2026-12-16T15:52:01.061Z",
-  "verifiedAt": "2026-12-16T15:52:16.711Z",
+  "resultsRunAt": "2026-12-16T17:28:03.184Z",
+  "verifiedAt": "2026-12-16T17:28:27.109Z",
   "rpcUrl": "https://soroban-testnet.stellar.org",
-  "matched": 12,
-  "total": 12,
+  "matched": 14,
+  "total": 14,
   "lines": [
     {
       "n": 1,
       "pool": "plain",
-      "hash": "8c197adfbc44d42fe380aa68c5dc060146ff17041d4107373556ab0ff8cc73e9",
+      "hash": "fc806afd7f25201531bd9f6e5d27c653cf59101336ce65bdf254a3cf439f4268",
       "ok": true,
       "checked": [
         "status",
@@ -22,7 +22,7 @@
     {
       "n": 2,
       "pool": "plain",
-      "hash": "983efbb5027898f52f251e67d7fd8a97f27458067d9d4bb6e6674cd514980b06",
+      "hash": "1ff28bc1d2facfe93f528175a2b379173bcd66975ff8335d2a8e8c16012067f1",
       "ok": true,
       "checked": [
         "status",
@@ -36,7 +36,7 @@
     {
       "n": 3,
       "pool": "plain",
-      "hash": "dd975bac470c50548061f68712ac696f8f2bda345bf9f0436b69d9344b1353f3",
+      "hash": "0263b11e9c9ff57211aff06c14452640824757f7b091336cc5820a6728812639",
       "ok": true,
       "checked": [
         "status",
@@ -50,7 +50,7 @@
     {
       "n": 4,
       "pool": "plain",
-      "hash": "0751143cee8e53878343db95cb6cd946b4e3af8038c30c3ff56c3f556f4581ca",
+      "hash": "494304c7115e1b25a6fb3d4039923ed469742cffa086464ee54f890df54f8993",
       "ok": true,
       "checked": [
         "status",
@@ -64,7 +64,7 @@
     {
       "n": 5,
       "pool": "plain",
-      "hash": "3db892316ac83effd2074d4eebc26fa3e1060b3db78e04ced137da4a9a8b5951",
+      "hash": "61fd624a9929a9c998ec075796a848a5bddd64f5117071c46fa27fa686fda703",
       "ok": true,
       "checked": [
         "status",
@@ -78,7 +78,21 @@
     {
       "n": 6,
       "pool": "plain",
-      "hash": "4cec8e8b5d39e77c5faf8c17df7c0396582eb2d373dcc6b446b906c2fe04c3ed",
+      "hash": "73f03e8f9eb5a2d11a4ea3e2b57164a87fd9b53103b56bf0d2911128ff083a8b",
+      "ok": true,
+      "checked": [
+        "status",
+        "ledger",
+        "payout",
+        "reserve before and after",
+        "LIAR received"
+      ],
+      "problems": []
+    },
+    {
+      "n": 7,
+      "pool": "plain",
+      "hash": "949919efbc5c1a3ddfd4db301bbb787ecc1ed1498a0c999c5ce0e379ec468182",
       "ok": true,
       "checked": [
         "status",
@@ -92,7 +106,7 @@
     {
       "n": 1,
       "pool": "pawl",
-      "hash": "15bda5a528cb65b344e6301a41f955eaaaee907fec7780a25276377684397792",
+      "hash": "ddc10ae2a788eaefb7824a212de5140554e158e1807cc2a255ad44ca651e8d1a",
       "ok": true,
       "checked": [
         "status",
@@ -104,7 +118,7 @@
     {
       "n": 2,
       "pool": "pawl",
-      "hash": "1f70ebfc56bf17d061a8736e5a0e10645850e6d514568cb647a1077f02fee817",
+      "hash": "ea116b5f31f1b90139a64ba9cee34fa1cba44f72e72e12becb9675095c5daa2c",
       "ok": true,
       "checked": [
         "status",
@@ -116,7 +130,7 @@
     {
       "n": 3,
       "pool": "pawl",
-      "hash": "2b93f81161c8fced030e6662b247c2eb3683c676312a812d6af4597ce3954387",
+      "hash": "1e30faf88d1d2d0dbfbf1719818d83e53b0966718cadb1cacf3b104f3ab4b51d",
       "ok": true,
       "checked": [
         "status",
@@ -128,7 +142,7 @@
     {
       "n": 4,
       "pool": "pawl",
-      "hash": "6163644cda088f2f34d299afeedb10f235bc311fe925ffc52c3936226167a6a3",
+      "hash": "b78075402151a222022fb266c8c292415032bb114b476d020195d01ed2437f14",
       "ok": true,
       "checked": [
         "status",
@@ -140,7 +154,7 @@
     {
       "n": 5,
       "pool": "pawl",
-      "hash": "29f62107c7935d2f59bed8c3a11d1255a88fa82e7d2490664b57d67ea08bf2a9",
+      "hash": "333765c0ca45c2792644d8e683a9f299f57d21460fb70c34bbaaac2952b08680",
       "ok": true,
       "checked": [
         "status",
@@ -152,7 +166,19 @@
     {
       "n": 6,
       "pool": "pawl",
-      "hash": "9e471971ab76ad3da246a500c1d57f1963fd0a2d0da27a2354ded4817a31b137",
+      "hash": "2f543f50cd5e5966d59be94d1708588571a91567c8154973d2400ab6c273ef4f",
+      "ok": true,
+      "checked": [
+        "status",
+        "ledger",
+        "contract error code"
+      ],
+      "problems": []
+    },
+    {
+      "n": 7,
+      "pool": "pawl",
+      "hash": "e90d2030b99c2498fd3e12bafde99be6fed3a56a6a185bdcc269240d900b77e5",
       "ok": true,
       "checked": [
         "status",

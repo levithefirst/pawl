@@ -1,4 +1,4 @@
-# Example: the Pawl payout check in the Soroswap pair
+# Example: a payout check for the Soroswap pair
 
 `pair-payout-check.patch` adds Pawl's payout check to the pair contract of
 Soroswap core, an open source constant product AMM for Soroban, plus tests.
@@ -12,6 +12,10 @@ Soroswap core, an open source constant product AMM for Soroban, plus tests.
   Each change is marked in a comment as the Pawl payout check.
 
 I make no claim that Soroswap has a bug.
+
+In one line: Soroswap's own balance design already covers the incoming side
+(short and negative transfers are refused by the pair itself); what Pawl adds
+here is only the payout side check.
 
 ## Build and test it
 

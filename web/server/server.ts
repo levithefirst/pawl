@@ -17,7 +17,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertTestnet } from "../../scripts/lib/chain.ts";
 import { loadDeployments } from "../../scripts/lib/deployments.ts";
-import { loadAccounts } from "../../scripts/lib/keys.ts";
+import { loadAccounts, type Accounts } from "../../scripts/lib/keys.ts";
 import { atSeed, readPool, resetPools } from "../../scripts/lib/pools.ts";
 import { NeedsReset, runReplay, type ReplayResults } from "../../scripts/lib/replay-core.ts";
 import { verifyResults } from "../../scripts/lib/verify.ts";
@@ -35,7 +35,20 @@ const MIME: Record<string, string> = {
 };
 
 const d = loadDeployments();
-const a = loadAccounts();
+
+/**
+ * The throwaway keys, or why they could not be read. A missing .env.testnet,
+ * or one without a key this version needs (an older file from before attack
+ * 7, say), must not stop the server: the page then offers the recorded run.
+ */
+let a: Accounts | undefined;
+let keysLoadProblem: string | undefined;
+try {
+  a = loadAccounts();
+} catch (e) {
+  const why = (e instanceof Error ? e.message : String(e)).replace(/\s*Run `npm run setup`( first)?\.?$/, "");
+  keysLoadProblem = `${why.replace(/\.$/, "")}. Run npm run setup to create the keys and deploy.`;
+}
 
 /**
  * Why this server cannot run, or undefined if it can. The keys in
@@ -43,6 +56,7 @@ const a = loadAccounts();
  * other keys cannot sign for the pools' admin or the attacker accounts.
  */
 function keysProblem(): string | undefined {
+  if (!a) return keysLoadProblem;
   const want = [d.accounts.admin, d.accounts.honest, ...d.accounts.attackers.plain, ...d.accounts.attackers.pawl];
   const have = [a.admin, a.honest, ...a.attackers.plain, ...a.attackers.pawl].map((k) => k.publicKey());
   const same = want.length === have.length && want.every((w, i) => w === have[i]);
@@ -52,6 +66,12 @@ function keysProblem(): string | undefined {
 }
 const KEYS_PROBLEM = keysProblem();
 let running = false;
+
+/** The keys, once KEYS_PROBLEM has been checked. */
+function keys(): Accounts {
+  if (!a) throw new Error(KEYS_PROBLEM ?? "no keys");
+  return a;
+}
 /** Pending re-seed of the pools after a run, so the next press starts at once. */
 let resetting: Promise<void> | undefined;
 
@@ -62,7 +82,7 @@ function log(s: string): void {
 function startReset(reason: string): void {
   if (resetting) return;
   log(`re-seeding pools (${reason})`);
-  resetting = resetPools(d, a)
+  resetting = resetPools(d, keys())
     .then((r) => log(`pools ready (${r.txs.length} transactions)`))
     .catch((e: unknown) => log(`reset failed: ${e instanceof Error ? e.message : String(e)}`))
     .finally(() => {
@@ -96,12 +116,12 @@ async function handleRun(res: http.ServerResponse): Promise<void> {
     }
     let results: ReplayResults;
     try {
-      results = await runReplay(send, { d, a });
+      results = await runReplay(send, { d, a: keys() });
     } catch (e) {
       if (!(e instanceof NeedsReset)) throw e;
       send({ type: "stage", message: "Re-seeding the pools first" });
-      await resetPools(d, a);
-      results = await runReplay(send, { d, a });
+      await resetPools(d, keys());
+      results = await runReplay(send, { d, a: keys() });
     }
     log(`run done: ${results.summary.proofLine}`);
     startReset("after a run");

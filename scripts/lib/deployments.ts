@@ -7,13 +7,16 @@ export interface Deployments {
   rpcUrl: string;
   createdAt: string;
   ledger: number;
-  wasm: Record<"liar_token" | "pool_plain" | "pool_pawl", { hash: string; uploadTx: string }>;
+  wasm: Record<"liar_token" | "pool_plain" | "pool_pawl" | "pawl_probe", { hash: string; uploadTx: string }>;
   contracts: {
     liar: { id: string; deployTx: string };
     xlm: { id: string; note: string };
     plain: { id: string; deployTx: string };
     pawl: { id: string; deployTx: string };
+    probe: { id: string; deployTx: string };
   };
+  /** Extra copies of liar_token with a fixed default mode, for testing pawl-check. */
+  checkerFixtures: Record<"Honest" | "PhantomTransfer" | "ShortTransfer" | "FullLiar", { id: string; holder: string }>;
   accounts: {
     admin: string;
     honest: string;

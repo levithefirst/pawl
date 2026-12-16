@@ -187,6 +187,7 @@ version = "0.1.0"
 dependencies = [
  "liar_token",
  "pawl_guard",
+ "pawl_probe",
  "pool_core",
  "pool_math",
  "pool_pawl",
@@ -1287,6 +1288,13 @@ checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
 
 [[package]]
 name = "pawl_guard"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
+name = "pawl_probe"
 version = "0.1.0"
 dependencies = [
  "soroban-sdk",

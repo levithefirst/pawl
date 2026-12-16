@@ -43,13 +43,19 @@ const record = (label: string, o: TxOutcome): TxOutcome => {
   return o;
 };
 
-function ensureWasm(): Record<"liar_token" | "pool_plain" | "pool_pawl", Buffer> {
-  const names = ["liar_token", "pool_plain", "pool_pawl"] as const;
-  const missing = names.some((n) => !fs.existsSync(path.join(WASM_DIR, `${n}.wasm`)));
-  if (missing) {
-    log("Building contracts with `stellar contract build` ...");
-    execFileSync("stellar", ["contract", "build"], { cwd: ROOT, stdio: "inherit" });
+function ensureWasm(): Record<"liar_token" | "pool_plain" | "pool_pawl" | "pawl_probe", Buffer> {
+  const names = ["liar_token", "pool_plain", "pool_pawl", "pawl_probe"] as const;
+  // Always build (incremental, fast when nothing changed) so what we deploy
+  // is exactly the source in this checkout.
+  log("Building contracts with `stellar contract build` ...");
+  try {
+    execFileSync("stellar", ["contract", "build"], { cwd: ROOT, stdio: "pipe" });
+  } catch (e) {
+    const err = e as { stderr?: Buffer };
+    throw new Error(`stellar contract build failed:\n${err.stderr?.toString() ?? String(e)}`);
   }
+  const missing = names.filter((n) => !fs.existsSync(path.join(WASM_DIR, `${n}.wasm`)));
+  if (missing.length) throw new Error(`Build did not produce ${missing.join(", ")}`);
   return Object.fromEntries(names.map((n) => [n, fs.readFileSync(path.join(WASM_DIR, `${n}.wasm`))])) as Record<
     (typeof names)[number],
     Buffer
@@ -79,18 +85,21 @@ async function main(): Promise<void> {
 
   const wasm = ensureWasm();
   const { admin, honest, sink } = accounts;
-  const [p1, p2] = accounts.attackers.plain as [Keypair, Keypair];
+  const [p1, p2, p3, p4, p5, p6] = accounts.attackers.plain as [Keypair, Keypair, Keypair, Keypair, Keypair, Keypair];
+  const [q1] = accounts.attackers.pawl as [Keypair];
 
   // 2. Upload the three WASMs in parallel from different source accounts.
   log("Uploading WASM ...");
-  const [upLiar, upPlain, upPawl] = await Promise.all([
+  const [upLiar, upPlain, upPawl, upProbe] = await Promise.all([
     uploadWasm(admin, wasm.liar_token),
     uploadWasm(honest, wasm.pool_plain),
     uploadWasm(p1, wasm.pool_pawl),
+    uploadWasm(p2, wasm.pawl_probe),
   ]);
   record("upload liar_token wasm", upLiar.outcome);
   record("upload pool_plain wasm", upPlain.outcome);
   record("upload pool_pawl wasm", upPawl.outcome);
+  record("upload pawl_probe wasm", upProbe.outcome);
 
   // 3. Deploy the lying coin, then both pools (LIAR is coin_a, XLM is coin_b).
   const xlmId = await ensureNativeAssetContract(admin);
@@ -106,6 +115,20 @@ async function main(): Promise<void> {
 
   log("Deploying both pools and minting LIAR for the admin ...");
   const poolArgs = [addr(admin.publicKey()), addr(liar.contractId), addr(xlmId), u32(FEE_BPS)];
+  const fixtureModes = ["Honest", "PhantomTransfer", "ShortTransfer", "FullLiar"] as const;
+  const fixtureSources = [p3, p4, p5, p6];
+  const fixtureJobs = Promise.all(
+    fixtureModes.map((m, i) =>
+      deployContract(fixtureSources[i] as Keypair, upLiar.wasmHash, [
+        addr(admin.publicKey()),
+        str(`Checker fixture ${m}`),
+        str(`FX${i + 1}`),
+        u32(7),
+        u32(Mode[m]),
+      ]),
+    ),
+  );
+  const probeJob = deployContract(q1, upProbe.wasmHash, []);
   const [plain, pawl, mintAdmin, setSink] = await Promise.all([
     deployContract(honest, upPlain.wasmHash, poolArgs),
     deployContract(p1, upPawl.wasmHash, poolArgs),
@@ -116,6 +139,10 @@ async function main(): Promise<void> {
   record("deploy pool_pawl", pawl.outcome);
   record("mint LIAR to admin", mintAdmin);
   record("set Misdirected sink", setSink);
+  const fixtures = await fixtureJobs;
+  const probe = await probeJob;
+  fixtures.forEach((f, i) => record(`deploy checker fixture ${fixtureModes[i]}`, f.outcome));
+  record("deploy pawl_probe", probe.outcome);
 
   // 4. Seed both pools and give each attacker its mode, in parallel. Admin
   //    authorizes calls sent from other accounts by signing auth entries.
@@ -152,6 +179,13 @@ async function main(): Promise<void> {
     invoke(honest, liar.contractId, "mint", [addr(honest.publicKey()), i128(1_000n * 10_000_000n)], {
       signers: [admin],
     }).then((o) => record("mint LIAR to honest user", o)),
+    // Each checker fixture coin needs a holder for pawl-check to probe with.
+    ...fixtures.map((f, i) => {
+      const src = [p1, p5, p6, q1][i] as Keypair;
+      return invoke(src, f.contractId, "mint", [addr(honest.publicKey()), i128(1_000n * 10_000_000n)], {
+        signers: [admin],
+      }).then((o) => record(`mint fixture ${fixtureModes[i]} to honest holder`, o));
+    }),
   ]);
 
   const { sequence } = await server.getLatestLedger();
@@ -165,12 +199,14 @@ async function main(): Promise<void> {
       liar_token: { hash: upLiar.wasmHash, uploadTx: upLiar.outcome.hash },
       pool_plain: { hash: upPlain.wasmHash, uploadTx: upPlain.outcome.hash },
       pool_pawl: { hash: upPawl.wasmHash, uploadTx: upPawl.outcome.hash },
+      pawl_probe: { hash: upProbe.wasmHash, uploadTx: upProbe.outcome.hash },
     },
     contracts: {
       liar: { id: liar.contractId, deployTx: liar.outcome.hash },
       xlm: { id: xlmId, note: "native XLM Stellar Asset Contract (built in, not deployed by us)" },
       plain: { id: plain.contractId, deployTx: plain.outcome.hash },
       pawl: { id: pawl.contractId, deployTx: pawl.outcome.hash },
+      probe: { id: probe.contractId, deployTx: probe.outcome.hash },
     },
     accounts: {
       admin: admin.publicKey(),
@@ -181,6 +217,9 @@ async function main(): Promise<void> {
         pawl: accounts.attackers.pawl.map((k) => k.publicKey()),
       },
     },
+    checkerFixtures: Object.fromEntries(
+      fixtureModes.map((m, i) => [m, { id: (fixtures[i] as { contractId: string }).contractId, holder: honest.publicKey() }]),
+    ) as Deployments["checkerFixtures"],
     seed: { liar: SEED.toString(), xlm: SEED.toString(), feeBps: FEE_BPS },
     setupTxs,
   };

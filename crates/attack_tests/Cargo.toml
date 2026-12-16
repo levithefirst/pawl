@@ -17,3 +17,4 @@ pool_pawl = { path = "../../contracts/pool_pawl" }
 pool_core = { path = "../pool_core" }
 pool_math = { path = "../pool_math" }
 pawl_guard = { path = "../pawl_guard" }
+pawl_probe = { path = "../../contracts/pawl_probe" }

@@ -1,0 +1,11 @@
+{
+  "name": "pawl-check",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pre-listing coin checker for Stellar testnet: does a coin move what it claims?",
+  "license": "MIT",
+  "bin": {
+    "pawl-check": "./bin/pawl-check.mjs"
+  }
+}

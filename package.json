@@ -8,18 +8,16 @@
   "engines": {
     "node": ">=22.12.0"
   },
-  "bin": {
-    "pawl-check": "./cli/bin/pawl-check.mjs"
-  },
   "scripts": {
     "build:contracts": "stellar contract build",
     "setup": "tsx scripts/setup.ts",
     "replay": "tsx scripts/replay.ts",
     "reset": "tsx scripts/reset.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test:js": "tsx --test \"scripts/**/*.test.ts\" \"cli/**/*.test.ts\"",
+    "test:js": "tsx --test \"scripts/**/*.test.ts\" \"cli/src/**/*.test.ts\"",
     "test:rust": "cargo test --workspace",
-    "test": "npm run test:rust && npm run test:js"
+    "test": "npm run test:rust && npm run test:js",
+    "pawl-check": "pawl-check"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.4.0"
@@ -28,5 +26,8 @@
     "@types/node": "22.19.1",
     "tsx": "4.23.16",
     "typescript": "7.0.2"
-  }
+  },
+  "workspaces": [
+    "cli"
+  ]
 }

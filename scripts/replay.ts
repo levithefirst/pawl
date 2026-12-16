@@ -1,8 +1,9 @@
 /**
- * npm run replay            run the six attacks against both pools on testnet
+ * npm run replay            run the seven attacks against both pools on testnet
  * npm run replay -- --verify re-check every recorded hash against the chain
  */
 import fs from "node:fs";
+import { ATTACKS } from "./lib/plan.ts";
 import { EXPLORER_CONTRACT, RESULTS_FILE, VERIFY_FILE } from "./lib/config.ts";
 import { NeedsReset, runReplay, type AttackResult, type ReplayResults } from "./lib/replay-core.ts";
 import { resetPools } from "./lib/pools.ts";
@@ -53,7 +54,7 @@ async function replay(): Promise<void> {
 
   fs.writeFileSync(RESULTS_FILE, JSON.stringify(results, null, 2) + "\n");
 
-  console.log(`\n12 transactions (6 per pool), each on stellar.expert:\n`);
+  console.log(`\n${results.attacks.length} transactions (${ATTACKS.length} per pool), each on stellar.expert:\n`);
   for (const r of results.attacks) console.log(line(r) + "\n");
   const p = results.pools;
   console.log("Pools (real XLM held, read from chain):");

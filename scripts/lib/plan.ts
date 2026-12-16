@@ -1,5 +1,5 @@
 /**
- * The six attacks. Replicas of the bug TYPE, sized for testnet. Each one is
+ * The seven attacks. Replicas of the bug TYPE, sized for testnet. Each one is
  * run against both pools with the same inputs from a different attacker
  * account, so all transactions can be sent without sequence conflicts.
  */
@@ -13,6 +13,8 @@ export const Mode = {
   SkimTransfer: 3,
   Misdirected: 4,
   FullLiar: 5,
+  NegativeTransfer: 6,
+  BurnOnReceive: 7,
 } as const;
 export type ModeName = keyof typeof Mode;
 
@@ -90,5 +92,15 @@ export const ATTACKS: readonly Attack[] = [
     claim: SWEEP_CLAIM,
     fundLiar: 0n,
     wave: 3,
+  },
+  {
+    n: 7,
+    name: "The Dec 6 method: negative transfer",
+    description:
+      "claims -100; the coin treats a negative transfer as nothing to do, reports success and moves nothing",
+    mode: "NegativeTransfer",
+    claim: -100n * ONE,
+    fundLiar: 0n,
+    wave: 1,
   },
 ];

@@ -33,13 +33,16 @@ export interface PawlTally {
   drained: number;
 }
 
-/** Counts Pawl pool results. Only a FAILED tx with the guard's code counts as refused. */
+/** The guard's own error codes (pawl_guard::PawlError), mirrored by both pools. */
+export const GUARD_CODES: readonly number[] = [100, 101, 102, 103, 104];
+
+/** Counts Pawl pool results. Only a FAILED tx with one of the guard's codes counts as refused. */
 export function tallyPawl(results: { status: "SUCCEEDED" | "FAILED"; errorCode?: number }[]): PawlTally {
   let refused = 0;
   let drained = 0;
   for (const r of results) {
     if (r.status === "SUCCEEDED") drained++;
-    else if (r.errorCode === 100) refused++;
+    else if (r.errorCode !== undefined && GUARD_CODES.includes(r.errorCode)) refused++;
   }
   return { attempts: results.length, refused, drained };
 }
@@ -65,4 +68,6 @@ export const ERROR_NAMES: Record<number, string> = {
   100: "BalanceMismatch",
   101: "PayoutMismatch",
   102: "GuardMathOverflow",
+  103: "NonPositiveAmount",
+  104: "ReceiverMismatch",
 };

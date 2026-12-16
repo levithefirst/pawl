@@ -1,10 +1,10 @@
 /**
- * The replay: the six attacks against both pools, as real testnet
+ * The replay: the seven attacks against both pools, as real testnet
  * transactions. Used by `npm run replay` and by the live demo server.
  *
- * Plain pool: attacks 1 to 4 are sent together, then 5, then 6 (the sweep is
- * sized to take what is left, so it must land last).
- * Pawl pool: all six are sent at once. Simulation refuses them, so each is
+ * Plain pool: attacks 1 to 4 and 7 are sent together, then 5, then 6 (the
+ * sweep is sized to take what is left, so it must land last).
+ * Pawl pool: all seven are sent at once. Simulation refuses them, so each is
  * submitted with a footprint built by doomed.ts and fails ON CHAIN with the
  * guard's error, which gives every refusal a transaction hash.
  */
@@ -152,9 +152,9 @@ export async function runReplay(
   const [plainBefore, pawlBefore] = await Promise.all([readPool(d, d.contracts.plain.id), readPool(d, d.contracts.pawl.id)]);
   if (!atSeed(plainBefore) || !atSeed(pawlBefore)) throw new NeedsReset();
 
-  // Build the six Pawl transactions first, while the plain pool is still at
+  // Build the Pawl transactions first, while the plain pool is still at
   // its starting reserves (the templates simulate against it).
-  emit({ type: "stage", message: "Preparing the six transactions for the Pawl pool" });
+  emit({ type: "stage", message: `Preparing the ${ATTACKS.length} transactions for the Pawl pool` });
   const plans: DoomedPlan[] = await Promise.all(
     ATTACKS.map((atk, i) => {
       const kp = a.attackers.pawl[i] as Keypair;

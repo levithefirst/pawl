@@ -40,3 +40,14 @@ test("proofLine matches the agreed wording", () => {
     "6 drain attempts replayed on testnet: the unguarded pool lost 99.9999999% of its test reserves, the guarded pool refused 6 of 6, 0 drained.",
   );
 });
+
+test("tallyPawl counts every guard code as a refusal, other failures as neither", () => {
+  const t = tallyPawl([
+    { status: "FAILED", errorCode: 100 },
+    { status: "FAILED", errorCode: 103 },
+    { status: "FAILED", errorCode: 104 },
+    { status: "FAILED", errorCode: 6 },
+    { status: "SUCCEEDED" },
+  ]);
+  assert.deepEqual(t, { attempts: 5, refused: 3, drained: 1 });
+});

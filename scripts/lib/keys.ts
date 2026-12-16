@@ -5,8 +5,9 @@
 import fs from "node:fs";
 import { Keypair } from "@stellar/stellar-sdk";
 import { ENV_FILE } from "./config.ts";
+import { ATTACKS } from "./plan.ts";
 
-export const ATTACKS_PER_POOL = 6;
+export const ATTACKS_PER_POOL = ATTACKS.length;
 export type PoolKind = "plain" | "pawl";
 
 export interface Accounts {

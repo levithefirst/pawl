@@ -4,7 +4,7 @@
  * Serves the built page from web/dist and three endpoints:
  *   GET  /api/state   tells the page it is in live mode, and whether pools are ready
  *   POST /api/run     runs the replay and streams progress as NDJSON
- *   POST /api/verify  re-checks a run's 12 hashes against the RPC
+ *   POST /api/verify  re-checks a run's hashes against the RPC
  *
  * The throwaway testnet keys in .env.testnet stay in this process. They are
  * never sent to the page. Binds to 127.0.0.1 only.

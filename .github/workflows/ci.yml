@@ -54,3 +54,7 @@ jobs:
         run: npm run test:js
       - name: Build the demo page
         run: npm run build:web
+      - name: Chromium for the browser tests (Playwright 1.63.0, pinned in package.json)
+        run: npx playwright install --with-deps chromium
+      - name: Browser and server tests (axe, mode detection, 390px verdicts, server guard rails)
+        run: npm run test:e2e

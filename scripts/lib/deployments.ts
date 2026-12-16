@@ -13,6 +13,8 @@ export interface Deployments {
     xlm: { id: string; note: string };
     plain: { id: string; deployTx: string };
     pawl: { id: string; deployTx: string };
+    /** A second copy of pool_pawl (same WASM), only for the known limit run. */
+    pawlLimit: { id: string; deployTx: string };
     probe: { id: string; deployTx: string };
   };
   /** Extra copies of liar_token with a fixed default mode, for testing pawl-check. */
@@ -21,6 +23,7 @@ export interface Deployments {
     admin: string;
     honest: string;
     sink: string;
+    limit: string;
     attackers: { plain: string[]; pawl: string[] };
   };
   seed: { liar: string; xlm: string; feeBps: number };

@@ -49,6 +49,19 @@ export function poolReservesFromMeta(
  * means 0. Used to show what really reached the pool.
  */
 export function tokenBalanceDeltaFromMeta(meta: xdr.TransactionMeta, tokenId: string, holder: string): bigint {
+  return keyedDeltaFromMeta(meta, tokenId, holder, "Balance");
+}
+
+/**
+ * How much the LIAR coin's FullLiar inflation for `holder` (its `Phantom`
+ * storage key, which `balance()` adds to the real balance) changed in this
+ * transaction. This is LIAR that `balance()` reports but that never arrived.
+ */
+export function phantomDeltaFromMeta(meta: xdr.TransactionMeta, tokenId: string, holder: string): bigint {
+  return keyedDeltaFromMeta(meta, tokenId, holder, "Phantom");
+}
+
+function keyedDeltaFromMeta(meta: xdr.TransactionMeta, tokenId: string, holder: string, keyName: string): bigint {
   if (meta.type !== "v4" && meta.type !== "v3") return 0n;
   const ops = meta.type === "v4" ? meta.v4.operations : meta.v3.operations;
   const match = (e: xdr.LedgerEntry): bigint | undefined => {
@@ -56,7 +69,7 @@ export function tokenBalanceDeltaFromMeta(meta: xdr.TransactionMeta, tokenId: st
     const cd = e.data.contractData;
     if (Address.fromScAddress(cd.contract).toString() !== tokenId) return undefined;
     const key = scValToNative(cd.key) as unknown;
-    if (!Array.isArray(key) || key[0] !== "Balance" || String(key[1]) !== holder) return undefined;
+    if (!Array.isArray(key) || key[0] !== keyName || String(key[1]) !== holder) return undefined;
     return BigInt(scValToNative(cd.val) as bigint);
   };
   let before: bigint | undefined;

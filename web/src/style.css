@@ -162,6 +162,9 @@ pre.code {
 .limits { background:var(--warn-bg); color:var(--text); border:1px solid var(--warn); border-radius:var(--radius); padding:16px 18px; }
 .limits h2 { color:var(--warn); display:flex; gap:8px; align-items:center; }
 .limits ul { margin:0; padding-left:1.2em; display:grid; gap:8px; }
+.limit-run { margin-top:16px; padding-top:14px; border-top:1px solid var(--warn); }
+.limit-run-title { margin:0 0 6px; font-size:1rem; color:var(--warn); }
+.limit-run p { margin:0; }
 table.data { width:100%; border-collapse:collapse; font-size:14px; }
 table.data th, table.data td { text-align:left; padding:8px; border-bottom:1px solid var(--hairline); vertical-align:top; }
 table.data th { font-weight:600; color:var(--muted); }

@@ -10,7 +10,7 @@ import { resetPools } from "./lib/pools.ts";
 import { loadDeployments } from "./lib/deployments.ts";
 import { loadAccounts } from "./lib/keys.ts";
 import { formatCoins } from "./lib/summary.ts";
-import { verifyResults } from "./lib/verify.ts";
+import { verifyKnownLimit, verifyResults } from "./lib/verify.ts";
 
 const POOL_LABEL = { plain: "Ordinary pool", pawl: "Pawl pool    " } as const;
 
@@ -64,6 +64,15 @@ async function replay(): Promise<void> {
   console.log(
     `  Pawl pool     ${formatCoins(BigInt(p.pawl.before.realXlm))} XLM at ledger ${p.pawl.before.ledger} to ${formatCoins(BigInt(p.pawl.after.realXlm))} XLM at ledger ${p.pawl.after.ledger}   ${EXPLORER_CONTRACT}${results.contracts.pawl.id}`,
   );
+  const k = results.knownLimit;
+  if (k) {
+    console.log("\nKnown limit (not one of the attacks above, not counted in the Proof Line):");
+    console.log(`  ${k.description}.`);
+    console.log(
+      `  ${k.status} in ledger ${k.ledger}: the Pawl copy paid ${k.payout ? formatCoins(BigInt(k.payout)) : "nothing"} XLM; LIAR really received ${formatCoins(BigInt(k.liarReallyReceived ?? "0"))}, reported by balance() only ${formatCoins(BigInt(k.liarReportedOnly ?? "0"))}.`,
+    );
+    console.log(`  ${k.link}`);
+  }
   console.log(`\nFinished in ${(results.durationMs / 1000).toFixed(1)}s. Wrote data/replay-results.json.\n`);
   console.log(results.summary.proofLine);
 }
@@ -79,16 +88,30 @@ async function verify(): Promise<void> {
   }
   const bad = lines.filter((l) => !l.ok).length;
   console.log(`\n${lines.length - bad} of ${lines.length} transactions match the file.`);
+  const limitLine = file.knownLimit ? await verifyKnownLimit(file.knownLimit, file) : undefined;
+  if (limitLine) {
+    console.log(`\nKnown limit (separate from the ${lines.length}):`);
+    console.log(`  ${limitLine.ok ? "OK  " : "FAIL"} limit FullLiar  ${limitLine.hash}  checked: ${limitLine.checked.join(", ")}`);
+    for (const p of limitLine.problems) console.log(`         ${p}`);
+  }
   fs.writeFileSync(
     VERIFY_FILE,
     JSON.stringify(
-      { resultsRunAt: file.runAt, verifiedAt: new Date().toISOString(), rpcUrl: file.rpcUrl, matched: lines.length - bad, total: lines.length, lines },
+      {
+        resultsRunAt: file.runAt,
+        verifiedAt: new Date().toISOString(),
+        rpcUrl: file.rpcUrl,
+        matched: lines.length - bad,
+        total: lines.length,
+        lines,
+        ...(limitLine ? { knownLimit: limitLine } : {}),
+      },
       null,
       2,
     ) + "\n",
   );
   console.log("Wrote data/replay-verify.json.");
-  if (bad > 0) process.exit(1);
+  if (bad > 0 || (limitLine && !limitLine.ok)) process.exit(1);
 }
 
 const main = process.argv.includes("--verify") ? verify : replay;

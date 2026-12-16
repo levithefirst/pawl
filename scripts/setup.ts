@@ -129,14 +129,18 @@ async function main(): Promise<void> {
     ),
   );
   const probeJob = deployContract(q1, upProbe.wasmHash, []);
-  const [plain, pawl, mintAdmin, setSink] = await Promise.all([
+  const { limit } = accounts;
+  const [plain, pawl, pawlLimit, mintAdmin, setSink] = await Promise.all([
     deployContract(honest, upPlain.wasmHash, poolArgs),
     deployContract(p1, upPawl.wasmHash, poolArgs),
+    // A second copy of the Pawl pool, only for the known limit run (FullLiar).
+    deployContract(limit, upPawl.wasmHash, poolArgs),
     invoke(admin, liar.contractId, "mint", [addr(admin.publicKey()), i128(100n * SEED)]),
     invoke(p2, liar.contractId, "set_sink", [addr(sink.publicKey())], { signers: [admin] }),
   ]);
   record("deploy pool_plain", plain.outcome);
   record("deploy pool_pawl", pawl.outcome);
+  record("deploy pool_pawl copy for the known limit run", pawlLimit.outcome);
   record("mint LIAR to admin", mintAdmin);
   record("set Misdirected sink", setSink);
   const fixtures = await fixtureJobs;
@@ -161,6 +165,9 @@ async function main(): Promise<void> {
     invoke(honest, pawl.contractId, "reseed", [i128(SEED), i128(SEED)], { signers: [admin] }).then((o) =>
       record("seed pool_pawl", o),
     ),
+    invoke(limit, pawlLimit.contractId, "reseed", [i128(SEED), i128(SEED)], { signers: [admin] }).then((o) =>
+      record("seed pool_pawl copy for the known limit run", o),
+    ),
     ...modeCalls,
   ]);
 
@@ -179,6 +186,10 @@ async function main(): Promise<void> {
     invoke(honest, liar.contractId, "mint", [addr(honest.publicKey()), i128(1_000n * 10_000_000n)], {
       signers: [admin],
     }).then((o) => record("mint LIAR to honest user", o)),
+    // The known limit account lies in FullLiar mode. It needs no real LIAR.
+    invoke(limit, liar.contractId, "set_mode_for", [addr(limit.publicKey()), u32(Mode.FullLiar)], {
+      signers: [admin],
+    }).then((o) => record("set mode FullLiar for the known limit account", o)),
     // Each checker fixture coin needs a holder for pawl-check to probe with.
     ...fixtures.map((f, i) => {
       const src = [p1, p5, p6, q1][i] as Keypair;
@@ -206,12 +217,14 @@ async function main(): Promise<void> {
       xlm: { id: xlmId, note: "native XLM Stellar Asset Contract (built in, not deployed by us)" },
       plain: { id: plain.contractId, deployTx: plain.outcome.hash },
       pawl: { id: pawl.contractId, deployTx: pawl.outcome.hash },
+      pawlLimit: { id: pawlLimit.contractId, deployTx: pawlLimit.outcome.hash },
       probe: { id: probe.contractId, deployTx: probe.outcome.hash },
     },
     accounts: {
       admin: admin.publicKey(),
       honest: honest.publicKey(),
       sink: sink.publicKey(),
+      limit: limit.publicKey(),
       attackers: {
         plain: accounts.attackers.plain.map((k) => k.publicKey()),
         pawl: accounts.attackers.pawl.map((k) => k.publicKey()),
@@ -230,8 +243,9 @@ async function main(): Promise<void> {
   log(`  liar_token  ${EXPLORER_CONTRACT}${d.contracts.liar.id}`);
   log(`  pool_plain  ${EXPLORER_CONTRACT}${d.contracts.plain.id}`);
   log(`  pool_pawl   ${EXPLORER_CONTRACT}${d.contracts.pawl.id}`);
+  log(`  pool_pawl copy for the known limit run   ${EXPLORER_CONTRACT}${d.contracts.pawlLimit.id}`);
   log(`  XLM (SAC)   ${EXPLORER_CONTRACT}${d.contracts.xlm.id}`);
-  log(`Both pools seeded with 1,000 LIAR and 1,000 XLM. ${setupTxs.length} setup transactions.`);
+  log(`All three pools seeded with 1,000 LIAR and 1,000 XLM. ${setupTxs.length} setup transactions.`);
   log("Wrote data/deployments.json. Next: npm run replay");
 }
 

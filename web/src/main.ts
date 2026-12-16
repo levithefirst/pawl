@@ -6,7 +6,7 @@
  *    data/replay-results.json and says so on the page.
  */
 import "./style.css";
-import type { AttackResult, ProgressEvent, ReplayResults } from "../../scripts/lib/replay-core.ts";
+import type { AttackResult, KnownLimitResult, ProgressEvent, ReplayResults } from "../../scripts/lib/replay-core.ts";
 import { formatCoins } from "../../scripts/lib/summary.ts";
 import recordedJson from "../../data/replay-results.json";
 import verifyJson from "../../data/replay-verify.json";
@@ -227,6 +227,7 @@ function startRun(startPlain: bigint, startPawl: bigint): void {
   $("verdict-label").textContent = current.mode === "live" ? "This live run, as each transaction confirms:" : "Playing back the recorded run, faster than it happened:";
   $("proof-line").textContent = "The Proof Line appears when the run is done.";
   $("proof-source").textContent = "";
+  $("limit-run-text").textContent = "The known limit swap is sent with this run. Its result shows here.";
 }
 
 function apply(ev: Ev): void {
@@ -240,7 +241,26 @@ function apply(ev: Ev): void {
       if (after < panels.plain.current()) panels.plain.setReserve(after);
     }
   }
+  if (ev.type === "limit") showLimit(ev.result, true);
   if (ev.type === "done") finish(ev.results);
+}
+
+/**
+ * The known limit run: a FullLiar coin against a second copy of the Pawl
+ * pool, kept apart from the attacks and the Proof Line. Real numbers only.
+ */
+function showLimit(k: KnownLimitResult | undefined, live: boolean): void {
+  const el = $("limit-run-text");
+  if (!k) {
+    el.textContent = "This recording has no known limit run. Run npm run replay to record one.";
+    return;
+  }
+  const from = live ? "In this live run" : "In the recorded run";
+  const result =
+    k.status === "SUCCEEDED"
+      ? `It went through. The Pawl copy paid <b>${coins(k.payout ?? "0")} XLM</b> for ${coins(k.claimed)} LIAR claimed. LIAR that really arrived: ${coins(k.liarReallyReceived ?? "0")}. LIAR that <code>balance()</code> reports but that never arrived: ${coins(k.liarReportedOnly ?? "0")}.`
+      : `It was refused${k.errorCode !== undefined ? ` with error #${k.errorCode}` : ""}, which this demo does not expect.`;
+  el.innerHTML = `${from}, a coin in FullLiar mode (its <code>balance()</code> lies too) swapped with a second copy of the Pawl pool. ${result} Not one of the 7 attacks, not in the Proof Line. Transaction: ${hashLink(k.hash)}.`;
 }
 
 const nameOf = (n: number): string => ATTACK_NAMES.find((a) => a.n === n)?.name ?? `Attack ${n}`;
@@ -262,6 +282,7 @@ function finish(r: ReplayResults): void {
     `${coins(pawlEnd)} XLM left`,
   );
   const live = current.mode === "live" && r !== recorded;
+  showLimit(r.knownLimit, live);
   showProof(r, live ? "live" : "recorded");
   showVerdicts(r, live ? `This live run: ${runLabel(r)}.` : lastRunLabel());
   $("run-status").textContent = live
@@ -539,6 +560,7 @@ panels.plain.reset(BigInt(recorded.pools.plain.before.realXlm));
 panels.pawl.reset(BigInt(recorded.pools.pawl.before.realXlm));
 showProof(recorded, "recorded");
 showVerdicts(recorded, lastRunLabel());
+showLimit(recorded.knownLimit, false);
 const runBtn = $("run");
 runBtn.addEventListener("click", () => void run());
 $("retry").addEventListener("click", () => void run());

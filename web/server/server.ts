@@ -57,8 +57,8 @@ try {
  */
 function keysProblem(): string | undefined {
   if (!a) return keysLoadProblem;
-  const want = [d.accounts.admin, d.accounts.honest, ...d.accounts.attackers.plain, ...d.accounts.attackers.pawl];
-  const have = [a.admin, a.honest, ...a.attackers.plain, ...a.attackers.pawl].map((k) => k.publicKey());
+  const want = [d.accounts.admin, d.accounts.honest, d.accounts.limit, ...d.accounts.attackers.plain, ...d.accounts.attackers.pawl];
+  const have = [a.admin, a.honest, a.limit, ...a.attackers.plain, ...a.attackers.pawl].map((k) => k.publicKey());
   const same = want.length === have.length && want.every((w, i) => w === have[i]);
   return same
     ? undefined

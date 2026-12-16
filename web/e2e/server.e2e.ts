@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { Keypair } from "@stellar/stellar-sdk";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const NAMES = ["ADMIN", "HONEST", "SINK", ...["PLAIN", "PAWL"].flatMap((p) => Array.from({ length: 7 }, (_, i) => `ATTACKER_${p}_${i + 1}`))];
+const NAMES = ["ADMIN", "HONEST", "SINK", "LIMIT", ...["PLAIN", "PAWL"].flatMap((p) => Array.from({ length: 7 }, (_, i) => `ATTACKER_${p}_${i + 1}`))];
 const randomKeys = (names: string[]): string => names.map((n) => `PAWL_${n}_SECRET=${Keypair.random().secret()}`).join("\n") + "\n";
 
 interface Running {

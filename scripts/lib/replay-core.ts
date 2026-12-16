@@ -7,6 +7,10 @@
  * Pawl pool: all seven are sent at once. Simulation refuses them, so each is
  * submitted with a footprint built by doomed.ts and fails ON CHAIN with the
  * guard's error, which gives every refusal a transaction hash.
+ *
+ * Known limit, separate from the seven attacks and the Proof Line: at the
+ * same time, a LIAR holder in FullLiar mode (its balance() lies too) swaps
+ * against a second copy of the Pawl pool. It gets through, as documented.
  */
 import type { Keypair } from "@stellar/stellar-sdk";
 import { EXPLORER_TX, NETWORK_PASSPHRASE, ONE, RPC_URL } from "./config.ts";
@@ -17,7 +21,7 @@ import { ATTACKS, type Attack } from "./plan.ts";
 import { addr, i128 } from "./scval.ts";
 import { planDoomedSwap, submitDoomed, type DoomedPlan } from "./doomed.ts";
 import { atSeed, readPool, type PoolState } from "./pools.ts";
-import { poolReservesFromMeta, tokenBalanceDeltaFromMeta } from "./meta.ts";
+import { phantomDeltaFromMeta, poolReservesFromMeta, tokenBalanceDeltaFromMeta } from "./meta.ts";
 import { ERROR_NAMES, percentLost, proofLine, tallyPawl } from "./summary.ts";
 
 export interface AttackResult {
@@ -46,6 +50,32 @@ export interface AttackResult {
   feeCharged?: string;
 }
 
+/**
+ * The known limit run: a coin whose balance() lies in step with its
+ * transfer() against a copy of the Pawl pool. Not one of the seven attacks,
+ * and not counted in the Proof Line.
+ */
+export interface KnownLimitResult {
+  name: string;
+  description: string;
+  mode: "FullLiar";
+  /** The second copy of pool_pawl, used only for this run. */
+  poolId: string;
+  account: string;
+  claimed: string;
+  hash: string;
+  link: string;
+  ledger: number;
+  status: "SUCCEEDED" | "FAILED";
+  errorCode?: number;
+  /** XLM the fooled Pawl copy paid out, in stroops. */
+  payout?: string;
+  /** LIAR that really reached the pool (its real balance), from the tx's ledger changes. */
+  liarReallyReceived?: string;
+  /** LIAR that balance() now reports for the pool but that never arrived, from the tx's ledger changes. */
+  liarReportedOnly?: string;
+}
+
 export interface PoolSnapshotJson {
   reserveLiar: string;
   reserveXlm: string;
@@ -65,6 +95,8 @@ export interface ReplayResults {
   contracts: Deployments["contracts"];
   pools: Record<PoolKind, { before: PoolSnapshotJson; after: PoolSnapshotJson }>;
   attacks: AttackResult[];
+  /** The known limit run (absent in runs recorded before it existed). */
+  knownLimit?: KnownLimitResult;
   summary: {
     plainXlmStart: string;
     plainXlmEnd: string;
@@ -80,6 +112,7 @@ export type ProgressEvent =
   | { type: "stage"; message: string }
   | { type: "sent"; pool: PoolKind; n: number; hash: string }
   | { type: "result"; result: AttackResult }
+  | { type: "limit"; result: KnownLimitResult }
   | { type: "done"; results: ReplayResults };
 
 export class NeedsReset extends Error {
@@ -149,8 +182,12 @@ export async function runReplay(
   }
 
   emit({ type: "stage", message: "Reading both pools" });
-  const [plainBefore, pawlBefore] = await Promise.all([readPool(d, d.contracts.plain.id), readPool(d, d.contracts.pawl.id)]);
-  if (!atSeed(plainBefore) || !atSeed(pawlBefore)) throw new NeedsReset();
+  const [plainBefore, pawlBefore, limitBefore] = await Promise.all([
+    readPool(d, d.contracts.plain.id),
+    readPool(d, d.contracts.pawl.id),
+    readPool(d, d.contracts.pawlLimit.id),
+  ]);
+  if (!atSeed(plainBefore) || !atSeed(pawlBefore) || !atSeed(limitBefore)) throw new NeedsReset();
 
   // Build the Pawl transactions first, while the plain pool is still at
   // its starting reserves (the templates simulate against it).
@@ -225,13 +262,45 @@ export async function runReplay(
     );
   };
 
+  let knownLimit: KnownLimitResult | undefined;
+  const limitJob = (async () => {
+    const claim = 100n * ONE;
+    const o = await invoke(a.limit, d.contracts.pawlLimit.id, "swap", swapArgs(d, a.limit.publicKey(), claim), {
+      onSent: (hash) => emit({ type: "stage", message: `Known limit: sent the FullLiar swap ${hash}` }),
+    });
+    const res = o.status === "SUCCESS" ? await server.getTransaction(o.hash) : undefined;
+    const meta = res && res.status === "SUCCESS" ? res.resultMetaXdr : undefined;
+    knownLimit = {
+      name: "Known limit: a coin that lies in balance() too",
+      description:
+        "claims 100 LIAR, moves none, and its balance() reports the 100 as arrived; sent to a second copy of the Pawl pool",
+      mode: "FullLiar",
+      poolId: d.contracts.pawlLimit.id,
+      account: a.limit.publicKey(),
+      claimed: claim.toString(),
+      hash: o.hash,
+      link: `${EXPLORER_TX}${o.hash}`,
+      ledger: o.ledger,
+      status: o.status === "SUCCESS" ? "SUCCEEDED" : "FAILED",
+      ...(o.contractErrorCode !== undefined ? { errorCode: o.contractErrorCode } : {}),
+      ...(o.status === "SUCCESS" && typeof o.returnValue === "bigint" ? { payout: o.returnValue.toString() } : {}),
+      ...(meta
+        ? {
+            liarReallyReceived: tokenBalanceDeltaFromMeta(meta, d.contracts.liar.id, d.contracts.pawlLimit.id).toString(),
+            liarReportedOnly: phantomDeltaFromMeta(meta, d.contracts.liar.id, d.contracts.pawlLimit.id).toString(),
+          }
+        : {}),
+    };
+    emit({ type: "limit", result: knownLimit });
+  })();
+
   const plainJob = (async () => {
     await plainWave(1);
     await plainWave(2);
     await plainWave(3);
   })();
 
-  await Promise.all([plainJob, ...pawlJobs]);
+  await Promise.all([plainJob, ...pawlJobs, limitJob]);
 
   emit({ type: "stage", message: "Reading both pools after the run" });
   const [plainAfter, pawlAfter] = await Promise.all([readPool(d, d.contracts.plain.id), readPool(d, d.contracts.pawl.id)]);
@@ -270,6 +339,7 @@ export async function runReplay(
       pawl: { before: snap(pawlBefore), after: snap(pawlAfter) },
     },
     attacks: results,
+    ...(knownLimit ? { knownLimit } : {}),
     summary: {
       plainXlmStart: plainBefore.realXlm.toString(),
       plainXlmEnd: plainAfter.realXlm.toString(),

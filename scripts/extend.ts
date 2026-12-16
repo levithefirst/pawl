@@ -80,6 +80,7 @@ async function main(): Promise<void> {
     { label: "instance liar_token", key: instanceKey(liar) },
     { label: "instance pool_plain", key: instanceKey(d.contracts.plain.id) },
     { label: "instance pool_pawl", key: instanceKey(d.contracts.pawl.id) },
+    { label: "instance pool_pawl copy (known limit)", key: instanceKey(d.contracts.pawlLimit.id) },
     { label: "instance pawl_probe", key: instanceKey(d.contracts.probe.id) },
     { label: "instance XLM asset contract", key: instanceKey(d.contracts.xlm.id) },
     ...Object.entries(d.checkerFixtures).map(([name, f]) => ({ label: `instance fixture ${name}`, key: instanceKey(f.id) })),
@@ -88,6 +89,8 @@ async function main(): Promise<void> {
   const holders: [string, string][] = [
     ["pool_plain", d.contracts.plain.id],
     ["pool_pawl", d.contracts.pawl.id],
+    ["pool_pawl copy (known limit)", d.contracts.pawlLimit.id],
+    ["known limit account", a.limit.publicKey()],
     ["admin", a.admin.publicKey()],
     ["honest", a.honest.publicKey()],
     ["sink", a.sink.publicKey()],

@@ -43,7 +43,7 @@ export interface ResetReport {
 }
 
 /**
- * Puts both pools back at their starting reserves and tops up the LIAR the
+ * Puts all three pools back at their starting reserves and tops up the LIAR the
  * attacker accounts need, so the replay or demo can run again. Each source
  * account sends at most one transaction per parallel round.
  */
@@ -51,7 +51,12 @@ export async function resetPools(d: Deployments, a: Accounts, log: (s: string) =
   const txs: { label: string; hash: string }[] = [];
   const skipped: string[] = [];
   await refillAdmin(d, a, txs, log);
-  const [plain, pawl] = await Promise.all([readPool(d, d.contracts.plain.id), readPool(d, d.contracts.pawl.id)]);
+  const [plain, pawl, limitPool, limitReported] = await Promise.all([
+    readPool(d, d.contracts.plain.id),
+    readPool(d, d.contracts.pawl.id),
+    readPool(d, d.contracts.pawlLimit.id),
+    read(d.contracts.liar.id, "balance", [addr(d.contracts.pawlLimit.id)], d.accounts.admin) as Promise<bigint>,
+  ]);
 
   const jobs: Promise<void>[] = [];
   const run = (label: string, p: Promise<TxOutcome>): void => {
@@ -71,6 +76,26 @@ export async function resetPools(d: Deployments, a: Accounts, log: (s: string) =
     run(
       "reseed pool_pawl",
       invoke(a.honest, d.contracts.pawl.id, "reseed", [i128(SEED), i128(SEED)], { signers: [a.admin] }),
+    );
+
+  // The known limit pool: a FullLiar swap left LIAR in its balance() that
+  // never arrived, and reseed hands back what balance() reports. Clear that
+  // first (admin only, a demo helper of the test coin), then reseed.
+  const phantom = BigInt(limitReported) !== limitPool.realLiar;
+  if (atSeed(limitPool) && !phantom) skipped.push("known limit pool already at starting reserves");
+  else
+    run(
+      "reset known limit pool",
+      (async () => {
+        if (phantom) {
+          const o = await invoke(a.limit, d.contracts.liar.id, "clear_phantom", [addr(d.contracts.pawlLimit.id)], {
+            signers: [a.admin],
+          });
+          txs.push({ label: "clear FullLiar inflation of the known limit pool", hash: o.hash });
+          log(`  clear FullLiar inflation of the known limit pool: ${o.status} ${o.hash}`);
+        }
+        return invoke(a.limit, d.contracts.pawlLimit.id, "reseed", [i128(SEED), i128(SEED)], { signers: [a.admin] });
+      })(),
     );
 
   // Top up attacker LIAR where a previous run spent it.
@@ -114,7 +139,8 @@ async function refillAdmin(
 ): Promise<void> {
   const adminXlm = BigInt((await read(d.contracts.xlm.id, "balance", [addr(a.admin.publicKey())], d.accounts.admin)) as bigint);
   if (adminXlm >= ADMIN_LOW_WATER) return;
-  const plainAttackers = a.attackers.plain;
+  // The plain pool's attackers, and the known limit account, which the fooled Pawl copy pays.
+  const plainAttackers = [...a.attackers.plain, a.limit];
   const held = await Promise.all(
     plainAttackers.map((kp) => read(d.contracts.xlm.id, "balance", [addr(kp.publicKey())], d.accounts.admin)),
   );
@@ -123,8 +149,9 @@ async function refillAdmin(
       const extra = BigInt(held[i] as bigint) - ATTACKER_KEEP;
       if (extra <= 0n) return;
       const o = await payXlm(kp, a.admin.publicKey(), extra);
-      txs.push({ label: `return winnings from plain attacker ${i + 1}`, hash: o.hash });
-      log(`  return winnings from plain attacker ${i + 1}: ${o.status} ${o.hash}`);
+      const who = kp === a.limit ? "the known limit account" : `plain attacker ${i + 1}`;
+      txs.push({ label: `return winnings from ${who}`, hash: o.hash });
+      log(`  return winnings from ${who}: ${o.status} ${o.hash}`);
     }),
   );
 }

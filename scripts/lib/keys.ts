@@ -16,12 +16,15 @@ export interface Accounts {
   /** Receives coins in Misdirected mode. Never needs to be funded. */
   sink: Keypair;
   attackers: Record<PoolKind, Keypair[]>;
+  /** Sends the known limit swap: LIAR in FullLiar mode against the second Pawl pool. */
+  limit: Keypair;
 }
 
 const names = (): string[] => [
   "ADMIN",
   "HONEST",
   "SINK",
+  "LIMIT",
   ...(["PLAIN", "PAWL"] as const).flatMap((p) =>
     Array.from({ length: ATTACKS_PER_POOL }, (_, i) => `ATTACKER_${p}_${i + 1}`),
   ),
@@ -83,10 +86,11 @@ function toAccounts(env: Map<string, string>): Accounts {
     honest: kp("HONEST"),
     sink: kp("SINK"),
     attackers: { plain: attackers("PLAIN"), pawl: attackers("PAWL") },
+    limit: kp("LIMIT"),
   };
 }
 
 /** Every account that needs XLM to pay fees (all but the sink). */
 export function fundedAccounts(a: Accounts): Keypair[] {
-  return [a.admin, a.honest, ...a.attackers.plain, ...a.attackers.pawl];
+  return [a.admin, a.honest, a.limit, ...a.attackers.plain, ...a.attackers.pawl];
 }

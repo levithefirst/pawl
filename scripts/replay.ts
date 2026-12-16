@@ -1,0 +1,88 @@
+/**
+ * npm run replay            run the six attacks against both pools on testnet
+ * npm run replay -- --verify re-check every recorded hash against the chain
+ */
+import fs from "node:fs";
+import { EXPLORER_CONTRACT, RESULTS_FILE } from "./lib/config.ts";
+import { NeedsReset, runReplay, type AttackResult, type ReplayResults } from "./lib/replay-core.ts";
+import { resetPools } from "./lib/pools.ts";
+import { loadDeployments } from "./lib/deployments.ts";
+import { loadAccounts } from "./lib/keys.ts";
+import { formatCoins } from "./lib/summary.ts";
+import { verifyResults } from "./lib/verify.ts";
+
+const POOL_LABEL = { plain: "Ordinary pool", pawl: "Pawl pool    " } as const;
+
+function line(r: AttackResult): string {
+  const result =
+    r.status === "SUCCEEDED"
+      ? `SUCCEEDED  paid ${formatCoins(BigInt(r.payout ?? "0"))} XLM`
+      : `FAILED     #${r.errorCode ?? "?"} ${r.errorName ?? ""}`;
+  const reserve =
+    /^\d+$/.test(r.reserveXlmBefore) && /^\d+$/.test(r.reserveXlmAfter)
+      ? `XLM reserve ${formatCoins(BigInt(r.reserveXlmBefore))} to ${formatCoins(BigInt(r.reserveXlmAfter))}`
+      : `XLM reserve ${r.reserveXlmBefore} to ${r.reserveXlmAfter}`;
+  return [
+    `  ${r.n}. ${r.name.padEnd(16)} ${POOL_LABEL[r.pool]}  ${result}`,
+    `     ${reserve}`,
+    `     ${r.link}`,
+  ].join("\n");
+}
+
+async function replay(): Promise<void> {
+  console.log("Pawl replay on Stellar TESTNET. Replicas of a bug type, not the real Ultra or Aquarius contracts.\n");
+  let results: ReplayResults;
+  const t0 = Date.now();
+  const progress = (e: Parameters<Parameters<typeof runReplay>[0] & object>[0]): void => {
+    const s = ((Date.now() - t0) / 1000).toFixed(1).padStart(5);
+    if (e.type === "stage") console.log(`[${s}s] ${e.message}`);
+    if (e.type === "sent") console.log(`[${s}s]   sent ${e.pool} attack ${e.n}: ${e.hash}`);
+    if (e.type === "result")
+      console.log(
+        `[${s}s]   ${e.result.pool} attack ${e.result.n} landed in ledger ${e.result.ledger}: ${e.result.status}${e.result.errorCode !== undefined ? ` #${e.result.errorCode}` : ""}`,
+      );
+  };
+  try {
+    results = await runReplay(progress);
+  } catch (e) {
+    if (!(e instanceof NeedsReset)) throw e;
+    console.log("Pools are not at their starting reserves (an earlier run). Re-seeding first, as `npm run reset` does:");
+    await resetPools(loadDeployments(), loadAccounts(), (s) => console.log(s));
+    results = await runReplay(progress);
+  }
+
+  fs.writeFileSync(RESULTS_FILE, JSON.stringify(results, null, 2) + "\n");
+
+  console.log(`\n12 transactions (6 per pool), each on stellar.expert:\n`);
+  for (const r of results.attacks) console.log(line(r) + "\n");
+  const p = results.pools;
+  console.log("Pools (real XLM held, read from chain):");
+  console.log(
+    `  Ordinary pool ${formatCoins(BigInt(p.plain.before.realXlm))} XLM at ledger ${p.plain.before.ledger} to ${formatCoins(BigInt(p.plain.after.realXlm))} XLM at ledger ${p.plain.after.ledger}   ${EXPLORER_CONTRACT}${results.contracts.plain.id}`,
+  );
+  console.log(
+    `  Pawl pool     ${formatCoins(BigInt(p.pawl.before.realXlm))} XLM at ledger ${p.pawl.before.ledger} to ${formatCoins(BigInt(p.pawl.after.realXlm))} XLM at ledger ${p.pawl.after.ledger}   ${EXPLORER_CONTRACT}${results.contracts.pawl.id}`,
+  );
+  console.log(`\nFinished in ${(results.durationMs / 1000).toFixed(1)}s. Wrote data/replay-results.json.\n`);
+  console.log(results.summary.proofLine);
+}
+
+async function verify(): Promise<void> {
+  if (!fs.existsSync(RESULTS_FILE)) throw new Error("data/replay-results.json not found. Run `npm run replay` first.");
+  const file = JSON.parse(fs.readFileSync(RESULTS_FILE, "utf8")) as ReplayResults;
+  console.log(`Verifying ${file.attacks.length} transactions from the run at ${file.runAt} against ${file.rpcUrl} ...\n`);
+  const lines = await verifyResults(file);
+  for (const l of lines) {
+    console.log(`  ${l.ok ? "OK  " : "FAIL"} ${l.pool.padEnd(5)} attack ${l.n}  ${l.hash}  checked: ${l.checked.join(", ")}`);
+    for (const p of l.problems) console.log(`         ${p}`);
+  }
+  const bad = lines.filter((l) => !l.ok).length;
+  console.log(`\n${lines.length - bad} of ${lines.length} transactions match the file.`);
+  if (bad > 0) process.exit(1);
+}
+
+const main = process.argv.includes("--verify") ? verify : replay;
+main().catch((e: unknown) => {
+  console.error(`\n${e instanceof Error ? e.message : String(e)}`);
+  process.exit(1);
+});

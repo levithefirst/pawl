@@ -343,3 +343,13 @@ export async function ensureNativeAssetContract(source: Keypair): Promise<string
     return id;
   }
 }
+
+/** Classic XLM payment (used only to return drained testnet XLM to the admin). */
+export async function payXlm(source: Keypair, destination: string, stroops: bigint): Promise<TxOutcome> {
+  const whole = stroops / 10_000_000n;
+  const frac = (stroops % 10_000_000n).toString().padStart(7, "0");
+  const op = Operation.payment({ destination, asset: Asset.native(), amount: `${whole}.${frac}` });
+  const tx = await buildTx(source, op);
+  tx.sign(source);
+  return sendAndPoll(tx);
+}

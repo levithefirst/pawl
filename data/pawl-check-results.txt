@@ -1,23 +1,25 @@
 === Honest
-pawl-check on Stellar testnet: CCU2APH6Q4QEVXTHISBBHVBFBRN6KCEWFKZKTYVRLQJXXJUZ4VLZG23Q
+pawl-check on Stellar testnet: CAZWUNIXDAHH3LHW62HQMUQKZMIAPDXQFIA4QGXSE43DW62UVZEIANFW
 Kind:   custom WASM contract
 Holder: GC4BMOSRD3VNKPBMNBGPOO4ULNOCK2E6ONJPGQB7IQYQ2D3OEWNJQSGR (used only in simulation, nothing is signed)
-Probe:  CAPYAPWZRDBDIRE4TFS2DUS43RG5X7URFLJ7GQCBANJEIHZAI7IO6IQQ
+Probe:  CB2BJCQ4NPEQHQR776PBVEGJ4UJVO63QH2S3DMTOT3RE7DW3TXGPC66W
   probe: claimed 1 FX1, sender down 1 FX1, receiver up 1 FX1, event 1 FX1
   probe: claimed 0.0000001 FX1, sender down 0.0000001 FX1, receiver up 0.0000001 FX1, event 0.0000001 FX1
   probe: claimed 100 FX1, sender down 100 FX1, receiver up 100 FX1, event 100 FX1
-Verdict: PASS (matched on all 3 probes)
+  probe: claimed -0.0000001 FX1, the coin refused it (correct)
+Verdict: PASS (matched on all 4 probes)
 A coin can behave on a probe and still lie later. This is a screen, not proof.
 exit code: 0
 === PhantomTransfer
-pawl-check on Stellar testnet: CAVSLOUN7SDF4OFIW2YDXVV7N6SGIYFM5737WXV44LST4K6VD7H76FI5
+pawl-check on Stellar testnet: CBZMTAC62F7W4UAKOI7EWFYXEWO44YQBLB6FXQDYQFMQK6AOJQUUE5W3
 Kind:   custom WASM contract
 Holder: GC4BMOSRD3VNKPBMNBGPOO4ULNOCK2E6ONJPGQB7IQYQ2D3OEWNJQSGR (used only in simulation, nothing is signed)
-Probe:  CAPYAPWZRDBDIRE4TFS2DUS43RG5X7URFLJ7GQCBANJEIHZAI7IO6IQQ
+Probe:  CB2BJCQ4NPEQHQR776PBVEGJ4UJVO63QH2S3DMTOT3RE7DW3TXGPC66W
   probe: claimed 1 FX2, sender down 0 FX2, receiver up 0 FX2, event 1 FX2
   probe: claimed 0.0000001 FX2, sender down 0 FX2, receiver up 0 FX2, event 0.0000001 FX2
   probe: claimed 100 FX2, sender down 0 FX2, receiver up 0 FX2, event 100 FX2
-Verdict: SUSPECT (mismatch on 3 of 3 probes)
+  probe: claimed -0.0000001 FX2, the coin refused it (correct)
+Verdict: SUSPECT (mismatch on 3 of 4 probes)
   claimed 1 FX2, receiver's balance went up 0 FX2
   claimed 1 FX2, sender's balance went down 0 FX2
   claimed 0.0000001 FX2, receiver's balance went up 0 FX2
@@ -27,14 +29,15 @@ Verdict: SUSPECT (mismatch on 3 of 3 probes)
 A coin can behave on a probe and still lie later. This is a screen, not proof.
 exit code: 2
 === ShortTransfer
-pawl-check on Stellar testnet: CBCWGFCJPK5BQVR65E7MKUEL6GWQDXT5DHDQIH27KPV3T4VCFBBYTU3E
+pawl-check on Stellar testnet: CDX3AYA72GMHUX4V5JVPWYM2U7R5CP5IXDHHLDCJOXIBR7IVFFVQCNF5
 Kind:   custom WASM contract
 Holder: GC4BMOSRD3VNKPBMNBGPOO4ULNOCK2E6ONJPGQB7IQYQ2D3OEWNJQSGR (used only in simulation, nothing is signed)
-Probe:  CAPYAPWZRDBDIRE4TFS2DUS43RG5X7URFLJ7GQCBANJEIHZAI7IO6IQQ
+Probe:  CB2BJCQ4NPEQHQR776PBVEGJ4UJVO63QH2S3DMTOT3RE7DW3TXGPC66W
   probe: claimed 1 FX3, sender down 0.0000001 FX3, receiver up 0.0000001 FX3, event 1 FX3
   probe: claimed 0.0000001 FX3, sender down 0.0000001 FX3, receiver up 0.0000001 FX3, event 0.0000001 FX3
   probe: claimed 100 FX3, sender down 0.0000001 FX3, receiver up 0.0000001 FX3, event 100 FX3
-Verdict: SUSPECT (mismatch on 2 of 3 probes)
+  probe: claimed -0.0000001 FX3, the coin refused it (correct)
+Verdict: SUSPECT (mismatch on 2 of 4 probes)
   claimed 1 FX3, receiver's balance went up 0.0000001 FX3
   claimed 1 FX3, sender's balance went down 0.0000001 FX3
   claimed 100 FX3, receiver's balance went up 0.0000001 FX3
@@ -42,30 +45,42 @@ Verdict: SUSPECT (mismatch on 2 of 3 probes)
 A coin can behave on a probe and still lie later. This is a screen, not proof.
 exit code: 2
 === FullLiar
-pawl-check on Stellar testnet: CC3W2ZADFUPHWOOYJTQ2VC7NHRLWVIO4FTAZJEBEKDUSOCUUGKYIXUQX
+pawl-check on Stellar testnet: CBEHSC3ZOQI2BS7UTKZG6AOHF5RWDYWBJTFVQIM4IEHDGCI5L4XAY7ZT
 Kind:   custom WASM contract
 Holder: GC4BMOSRD3VNKPBMNBGPOO4ULNOCK2E6ONJPGQB7IQYQ2D3OEWNJQSGR (used only in simulation, nothing is signed)
-Probe:  CAPYAPWZRDBDIRE4TFS2DUS43RG5X7URFLJ7GQCBANJEIHZAI7IO6IQQ
+Probe:  CB2BJCQ4NPEQHQR776PBVEGJ4UJVO63QH2S3DMTOT3RE7DW3TXGPC66W
   probe: claimed 1 FX4, sender down 0 FX4, receiver up 1 FX4, event 1 FX4
   probe: claimed 0.0000001 FX4, sender down 0 FX4, receiver up 0.0000001 FX4, event 0.0000001 FX4
   probe: claimed 100 FX4, sender down 0 FX4, receiver up 100 FX4, event 100 FX4
-Verdict: SUSPECT (mismatch on 3 of 3 probes)
+  probe: claimed -0.0000001 FX4, the coin refused it (correct)
+Verdict: SUSPECT (mismatch on 3 of 4 probes)
   claimed 1 FX4, sender's balance went down 0 FX4
   claimed 0.0000001 FX4, sender's balance went down 0 FX4
   claimed 100 FX4, sender's balance went down 0 FX4
 A coin can behave on a probe and still lie later. This is a screen, not proof.
 exit code: 2
 === LIAR
-pawl-check on Stellar testnet: CCRDNYWYFFGYJNAOYRVZQH7LNNNGRFQ7HSSDCP4XST3KX6F7ISFVDCCR
+pawl-check on Stellar testnet: CDFEJTVQFTAUYRZ3GUIV5M7M5HVED3YDLTLZOHAURQMK3SXZCPO2JRZV
 Kind:   custom WASM contract
 Holder: GALTA2RRMD7IE6KMNJFZMOKHM56527VQMZVIV7HC57UR3LAWHCMMPXBT (used only in simulation, nothing is signed)
-Probe:  CAPYAPWZRDBDIRE4TFS2DUS43RG5X7URFLJ7GQCBANJEIHZAI7IO6IQQ
+Probe:  CB2BJCQ4NPEQHQR776PBVEGJ4UJVO63QH2S3DMTOT3RE7DW3TXGPC66W
   probe: claimed 1 LIAR, sender down 1 LIAR, receiver up 1 LIAR, event 1 LIAR
   probe: claimed 0.0000001 LIAR, sender down 0.0000001 LIAR, receiver up 0.0000001 LIAR, event 0.0000001 LIAR
   probe: claimed 100 LIAR, sender down 100 LIAR, receiver up 100 LIAR, event 100 LIAR
-Verdict: PASS (matched on all 3 probes)
+  probe: claimed -0.0000001 LIAR, the coin refused it (correct)
+Verdict: PASS (matched on all 4 probes)
 A coin can behave on a probe and still lie later. This is a screen, not proof.
 exit code: 0
+=== LIAR from the NegativeTransfer account
+pawl-check on Stellar testnet: CDFEJTVQFTAUYRZ3GUIV5M7M5HVED3YDLTLZOHAURQMK3SXZCPO2JRZV
+Kind:   custom WASM contract
+Holder: GBDVH6SJIZUDIILO5PT2CNDVW7YAJZ73V3I6R4WV56V5Q2RCXMJVPIQP (used only in simulation, nothing is signed)
+Probe:  CB2BJCQ4NPEQHQR776PBVEGJ4UJVO63QH2S3DMTOT3RE7DW3TXGPC66W
+  probe: claimed -0.0000001 LIAR, the coin reported success
+Verdict: SUSPECT (mismatch on 1 of 1 probes)
+  accepted a transfer of -0.0000001 LIAR and reported success (a negative amount must be refused)
+A coin can behave on a probe and still lie later. This is a screen, not proof.
+exit code: 2
 === XLM
 pawl-check on Stellar testnet: CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC
 Kind:   Stellar Asset Contract

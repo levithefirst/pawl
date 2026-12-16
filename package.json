@@ -22,7 +22,8 @@
     "demo": "npm run build:web && tsx web/server/server.ts",
     "demo:recorded": "npm run build:web && vite preview web --port 4173 --strictPort",
     "check:dashes": "./scripts/check-dashes.sh",
-    "extend": "tsx scripts/extend.ts"
+    "extend": "tsx scripts/extend.ts",
+    "check:fixtures": "tsx scripts/check-fixtures.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.4.0"

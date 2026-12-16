@@ -29,6 +29,7 @@ const LABELS: Record<string, string> = {
   ShortTransfer: "ShortTransfer",
   FullLiar: "FullLiar (caught on the sender side only)",
   LIAR: "LIAR, the attack token (probed with an honest holder)",
+  "LIAR from the NegativeTransfer account": "LIAR, probed from the attack 7 account (NegativeTransfer)",
   XLM: "XLM (Stellar Asset Contract)",
 };
 

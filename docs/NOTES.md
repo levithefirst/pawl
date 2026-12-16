@@ -339,3 +339,77 @@ which the pair imports as WASM, fails to build on Rust 1.97.0 in its locked
 sizes`). `cargo update -p ethnum` found no newer compatible version. Building
 it would need the older toolchain Soroswap used. The patch applies cleanly
 (`git apply --check`).
+
+Resolved in round 2: Rust 1.76.0 with `wasm32-unknown-unknown`, pinned in
+`examples/soroswap-pair/rust-toolchain.toml` only, builds it. See round 2 below.
+
+## Round 2 fixes (Gate 4), 16 Dec 2026
+
+### Soroswap example (G4.2.1)
+
+`examples/soroswap-pair/run.sh` clones Soroswap core at the pinned commit,
+applies the patch, builds token, pair and factory WASM (the pair tests import
+all three), then runs `cargo test` in the pair. From a fresh clone it took
+2 min 25 s: 51 passed (47 Soroswap, 4 Pawl), rustc 1.76.0. ShortTransfer and
+NegativeTransfer coins are refused by the pair's own balance design
+(`SwapKConstantNotMet`, `SwapInsufficientInputAmount`), not by the patch; the
+patch's receiver check refuses a coin that burns the payout on arrival (120).
+The root workspace excludes `examples` so the nested crates are not members.
+Own CI job `soroswap-example`.
+
+### Known limit on testnet (G4.3.1)
+
+A FullLiar swap succeeds against the Pawl pool, which is the point, but it also
+leaves a phantom `balance()` entry, so `pool_core::reseed` would hand back a
+balance that does not exist. Decisions:
+
+- A separate copy of `pool_pawl` (source account LIMIT) takes the FullLiar
+  swap, so the main Pawl pool and the 7 attacks are untouched.
+- `liar_token` gets an admin-only `clear_phantom(id)`; `npm run reset` calls it
+  for the copy before re-seeding. Tests:
+  `clear_phantom_removes_the_full_liar_inflation` and
+  `after_a_full_liar_swap_the_pool_resets_only_once_the_phantom_is_cleared`.
+- Testnet: 500dff673d9360171a9fb831e6e0a882a449729b8448a9ca6da5a3b8bd885eaa,
+  ledger 6284967, the copy paid 90.6610893 XLM, LIAR really received 0.
+
+Setup on an existing `.env.testnet` failed once with `Error(Contract, #10)`
+(the XLM contract's insufficient balance): old pools keep the admin's XLM.
+`ensureAdminXlm` tops the admin up to 5,000 XLM from the other throwaway
+accounts, each keeping 1,000.
+
+### Receiver forwarding (G4.3.3)
+
+Measured, not assumed (`receiver_forwarding.rs`): a trader contract that
+forwards after `swap` returns works; a coin that moves the payout on during
+`transfer` gets 104; a coin that calls the trader back mid swap fails with
+`Error(Context, InvalidAction)` because the trader is on the call stack. A
+control run with an empty callback failed the same way, so it is the re-entry
+into the trader, not the forward, that the host refuses.
+
+### Fuzz test (G4.4.1)
+
+`guard_fuzz.rs`, seed 0x5EED_2026_1216, 400 cases: 60 through, 340 refused,
+property held in all, about 2 s. Seed 777 with 5,000 cases: 740 through, 4,260
+refused, held in all, 24.5 s. A mutated guard (returns the claim, no shortfall
+check) fails at case 3.
+
+### Third party tokens (G4.2.3)
+
+Holders found from every `transfer` and `mint` event the RPC still had
+(ledgers 6175100 to 6285100), WASM contracts only, a G recipient with balance
+above 0. Four probed with `--holder`, all PASS. ULKW and VOLV still have no
+holder in that window.
+
+### Timings (G4.4.2, 16 Dec 2026)
+
+- Setup, 8 runs: 30.0 s to 62.1 s (62.1 s: 18 new keys and a cold WASM build).
+- Live page, 8 runs timed from the click: 390 px first refusal 1.9 s to 9.4 s,
+  finished 17.7 s to 19.9 s; 1280 px 8.4 s to 9.4 s and 18.7 s to 19.9 s.
+- Recorded page: first refusal 2.9 s, done 6.4 s (4 runs).
+
+### Default branch (G4.1.5)
+
+`PATCH repos/levithefirst/pawl default_branch=main` through the session's
+GitHub proxy returned 403 ("Repository settings writes are not permitted
+through this proxy"). It has to be changed in the repository settings by hand.
+The repository stays private.

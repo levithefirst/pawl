@@ -13,7 +13,8 @@ export const EXPLORER_TX = "https://stellar.expert/explorer/testnet/tx/";
 export const EXPLORER_CONTRACT = "https://stellar.expert/explorer/testnet/contract/";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-export const ENV_FILE = path.join(ROOT, ".env.testnet");
+/** Throwaway testnet keys. PAWL_ENV_FILE overrides the path (used by the server tests). */
+export const ENV_FILE = process.env.PAWL_ENV_FILE ?? path.join(ROOT, ".env.testnet");
 export const DATA_DIR = path.join(ROOT, "data");
 export const DEPLOYMENTS_FILE = path.join(DATA_DIR, "deployments.json");
 export const RESULTS_FILE = path.join(DATA_DIR, "replay-results.json");

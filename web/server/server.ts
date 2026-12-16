@@ -2,7 +2,9 @@
  * npm run demo: local live demo server (Stellar TESTNET only).
  *
  * Serves the built page from web/dist and three endpoints:
- *   GET  /api/state   tells the page it is in live mode, and whether pools are ready
+ *   GET  /api/state   tells the page it is in live mode, and whether it can run
+ *                     (ready:false with a reason if the keys do not match
+ *                     data/deployments.json)
  *   POST /api/run     runs the replay and streams progress as NDJSON
  *   POST /api/verify  re-checks a run's hashes against the RPC
  *
@@ -34,6 +36,21 @@ const MIME: Record<string, string> = {
 
 const d = loadDeployments();
 const a = loadAccounts();
+
+/**
+ * Why this server cannot run, or undefined if it can. The keys in
+ * .env.testnet must be the accounts data/deployments.json was set up with:
+ * other keys cannot sign for the pools' admin or the attacker accounts.
+ */
+function keysProblem(): string | undefined {
+  const want = [d.accounts.admin, d.accounts.honest, ...d.accounts.attackers.plain, ...d.accounts.attackers.pawl];
+  const have = [a.admin, a.honest, ...a.attackers.plain, ...a.attackers.pawl].map((k) => k.publicKey());
+  const same = want.length === have.length && want.every((w, i) => w === have[i]);
+  return same
+    ? undefined
+    : "the keys in .env.testnet do not match the accounts in data/deployments.json. Run npm run setup to deploy with your keys.";
+}
+const KEYS_PROBLEM = keysProblem();
 let running = false;
 /** Pending re-seed of the pools after a run, so the next press starts at once. */
 let resetting: Promise<void> | undefined;
@@ -59,8 +76,12 @@ async function poolsReady(): Promise<boolean> {
 }
 
 async function handleRun(res: http.ServerResponse): Promise<void> {
+  if (KEYS_PROBLEM) {
+    sendJson(res, 503, { error: `Cannot run: ${KEYS_PROBLEM}` });
+    return;
+  }
   if (running) {
-    res.writeHead(409, { "content-type": "text/plain" }).end("A run is already in progress. Try again in a few seconds.");
+    sendJson(res, 409, { error: "A run is already in progress. Try again in a few seconds." });
     return;
   }
   running = true;
@@ -104,10 +125,35 @@ async function readBody(req: http.IncomingMessage, limit = 200_000): Promise<str
   return body;
 }
 
+function sendJson(res: http.ServerResponse, status: number, body: unknown): void {
+  res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(body));
+}
+
+const BAD_VERIFY_BODY = "expected a JSON replay result: an object with an attacks array of 64 character hex hashes";
+
 async function handleVerify(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
-  const file = JSON.parse(await readBody(req)) as ReplayResults;
-  if (!Array.isArray(file.attacks) || file.attacks.some((x) => !/^[0-9a-f]{64}$/.test(x.hash))) {
-    res.writeHead(400, { "content-type": "text/plain" }).end("expected a replay result with 64 character hashes");
+  let body: string;
+  try {
+    body = await readBody(req);
+  } catch {
+    sendJson(res, 413, { error: "request too large" });
+    return;
+  }
+  let file: ReplayResults;
+  try {
+    file = JSON.parse(body) as ReplayResults;
+  } catch {
+    sendJson(res, 400, { error: BAD_VERIFY_BODY });
+    return;
+  }
+  if (
+    file === null ||
+    typeof file !== "object" ||
+    !Array.isArray(file.attacks) ||
+    file.attacks.length === 0 ||
+    file.attacks.some((x) => x === null || typeof x !== "object" || typeof x.hash !== "string" || !/^[0-9a-f]{64}$/.test(x.hash))
+  ) {
+    sendJson(res, 400, { error: BAD_VERIFY_BODY });
     return;
   }
   // Check against this server's own deployment, never contract ids sent by the page.
@@ -116,39 +162,54 @@ async function handleVerify(req: http.IncomingMessage, res: http.ServerResponse)
   res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(lines));
 }
 
-function serveStatic(url: string, res: http.ServerResponse): void {
+function serveStatic(url: string, res: http.ServerResponse, headOnly = false): void {
   const rel = decodeURIComponent(url.split("?")[0] ?? "/");
   const file = path.normalize(path.join(DIST, rel === "/" ? "index.html" : rel));
   if (!file.startsWith(DIST) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
     res.writeHead(404, { "content-type": "text/plain" }).end("Not found");
     return;
   }
-  res.writeHead(200, { "content-type": MIME[path.extname(file)] ?? "application/octet-stream" });
-  fs.createReadStream(file).pipe(res);
+  res.writeHead(200, {
+    "content-type": MIME[path.extname(file)] ?? "application/octet-stream",
+    "content-length": fs.statSync(file).size,
+  });
+  if (headOnly) res.end();
+  else fs.createReadStream(file).pipe(res);
 }
 
 const server = http.createServer((req, res) => {
   const url = req.url ?? "/";
   const done = (p: Promise<void>): void => {
     p.catch((e: unknown) => {
-      if (!res.headersSent) res.writeHead(500, { "content-type": "text/plain" });
-      res.end(e instanceof Error ? e.message : String(e));
+      log(`request failed: ${e instanceof Error ? e.message : String(e)}`);
+      if (!res.headersSent) sendJson(res, 500, { error: "internal error, see the server log" });
+      else res.end();
     });
   };
   if (url === "/api/state" && req.method === "GET") {
+    if (KEYS_PROBLEM) {
+      sendJson(res, 200, { mode: "live", ready: false, reason: KEYS_PROBLEM, running, network: "testnet" });
+      return;
+    }
     done(
-      poolsReady().then((ready) => {
-        res
-          .writeHead(200, { "content-type": "application/json", "cache-control": "no-store" })
-          .end(JSON.stringify({ mode: "live", ready, running, network: "testnet" }));
-      }),
+      poolsReady()
+        .then((atSeedNow) => sendJson(res, 200, { mode: "live", ready: true, poolsAtSeed: atSeedNow, running, network: "testnet" }))
+        .catch((e: unknown) =>
+          sendJson(res, 200, {
+            mode: "live",
+            ready: false,
+            reason: `could not read the pools from the testnet RPC (${e instanceof Error ? e.message : String(e)}).`,
+            running,
+            network: "testnet",
+          }),
+        ),
     );
   } else if (url === "/api/run" && req.method === "POST") {
     done(handleRun(res));
   } else if (url === "/api/verify" && req.method === "POST") {
     done(handleVerify(req, res));
-  } else if (req.method === "GET") {
-    serveStatic(url, res);
+  } else if (req.method === "GET" || req.method === "HEAD") {
+    serveStatic(url, res, req.method === "HEAD");
   } else {
     res.writeHead(405).end();
   }
@@ -157,7 +218,8 @@ const server = http.createServer((req, res) => {
 async function main(): Promise<void> {
   await assertTestnet();
   if (!fs.existsSync(path.join(DIST, "index.html"))) throw new Error("web/dist is missing. Run `npm run demo` (it builds first).");
-  if (!(await poolsReady())) startReset("pools were not at their starting reserves");
+  if (KEYS_PROBLEM) log(`NOT READY: ${KEYS_PROBLEM} The page will offer the recorded run only.`);
+  else if (!(await poolsReady())) startReset("pools were not at their starting reserves");
   server.listen(PORT, "127.0.0.1", () => {
     log(`Pawl live demo on Stellar TESTNET: http://localhost:${PORT}`);
     log("Throwaway testnet keys stay in this process. Press Ctrl+C to stop.");

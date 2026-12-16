@@ -6,3 +6,4 @@ node_modules/
 web/dist/
 .stellar/
 test_snapshots/
+examples/soroswap-pair/.work/

@@ -10,6 +10,8 @@ members = [
   "contracts/pool_pawl",
   "contracts/pawl_probe",
 ]
+# examples/ builds third party code with its own pinned toolchain (see examples/soroswap-pair).
+exclude = ["examples"]
 
 [workspace.package]
 version = "0.1.0"

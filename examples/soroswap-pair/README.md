@@ -1,20 +1,53 @@
 # Example: the Pawl payout check in the Soroswap pair
 
 `pair-payout-check.patch` adds Pawl's payout check to the pair contract of
-Soroswap core, an open source constant product AMM for Soroban.
+Soroswap core, an open source constant product AMM for Soroban, plus tests.
 
 - Upstream: https://github.com/soroswap/core
 - Pinned commit: `2adfed2e30cdc37a9d783509be3f89c84b7a1186` (10 Dec 2026)
 - License: Apache License 2.0, Copyright 2022 Stellar Development Foundation.
   A copy is in `LICENSE-soroswap-core`. The patch changes
-  `contracts/pair/src/lib.rs` and `contracts/pair/src/error.rs`, and each
-  change is marked in a comment as the Pawl payout check.
+  `contracts/pair/src/lib.rs`, `contracts/pair/src/error.rs` and
+  `contracts/pair/src/test.rs`, and adds `contracts/pair/src/test/pawl.rs`.
+  Each change is marked in a comment as the Pawl payout check.
+
+I make no claim that Soroswap has a bug.
+
+## Build and test it
+
+```sh
+examples/soroswap-pair/run.sh
+```
+
+It clones Soroswap core at the pinned commit into `examples/soroswap-pair/.work`
+(gitignored), applies the patch, builds the token, pair and factory WASM that
+the pair's tests import, and runs the pair's whole test suite. CI runs it as
+its own job (`soroswap-example`).
+
+It uses Rust 1.76.0, pinned by `rust-toolchain.toml` in this folder only. At
+the pinned commit Soroswap uses soroban-sdk 20.2.0, and its locked
+`ethnum 1.5.0` fails to compile on Rust 1.97.0 (`error[E0512]: cannot
+transmute between types of different sizes`). Rust 1.76.0 builds it. The rest
+of this repo stays on Rust 1.97.0.
+
+Result on 16 Dec 2026 (from a fresh clone, 2 min 25 s):
+
+```
+test test::pawl::pawl_honest_swap_still_works ... ok
+test test::pawl::pawl_negative_transfer_coin_is_refused ... ok
+test test::pawl::pawl_payout_check_refuses_a_coin_that_burns_on_arrival ... ok
+test test::pawl::pawl_short_transfer_coin_is_refused ... ok
+test result: ok. 51 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+```
+
+51 is Soroswap's own 47 pair tests, still passing with the patch, plus the 4
+Pawl tests.
 
 ## What the pair already does
 
 The pair does not trust a claimed input amount. It works out what came in from
-its own balances, after the router has sent the coins, and refuses negative
-amounts. From `contracts/pair/src/lib.rs` at the pinned commit:
+its own balances, after the coins were sent, and refuses negative amounts. From
+`contracts/pair/src/lib.rs` at the pinned commit:
 
 ```rust
         let (balance_0, balance_1) = (get_balance_0(&e), get_balance_1(&e));
@@ -30,7 +63,10 @@ amounts. From `contracts/pair/src/lib.rs` at the pinned commit:
 ```
 
 So the incoming side already follows the rule Pawl is built on: price from what
-arrived, never from the claim. I make no claim that Soroswap has a bug.
+arrived, never from the claim. The tests show it: a ShortTransfer coin is
+refused with Soroswap's own `SwapKConstantNotMet`, and a NegativeTransfer coin
+with Soroswap's own `SwapInsufficientInputAmount`. Those two refusals come from
+Soroswap's design, not from the patch.
 
 ## What the patch adds
 
@@ -44,23 +80,12 @@ new error codes:
 | 119 | `SwapPayoutMismatch` | The pair's balance did not fall by exactly the amount sent |
 | 120 | `SwapReceiverMismatch` | The receiver's balance did not rise by exactly the amount sent |
 
+The test `pawl_payout_check_refuses_a_coin_that_burns_on_arrival` sends a
+payout in a coin that burns 10% of it on arrival: the patched pair refuses it
+with `SwapReceiverMismatch`, and nothing leaves the pair.
+
+The same limit as Pawl applies: a coin whose `balance()` lies in step with its
+`transfer()` passes both checks.
+
 Soroswap pins soroban-sdk 20.2.0 and this repo uses 30.0.0, so the patch inlines
 the check instead of depending on the `pawl_guard` crate.
-
-## Not built or tested
-
-I did not compile this patch. At the pinned commit, building Soroswap's token
-contract (which the pair imports) fails on Rust 1.97.0 inside its locked
-`ethnum 1.5.0` dependency (`error[E0512]: cannot transmute between types of
-different sizes`), before the pair is reached. It would need the older Rust
-toolchain Soroswap was built with. The patch applies cleanly to the pinned
-commit (`git apply --check`).
-
-## Apply it
-
-```sh
-git clone https://github.com/soroswap/core soroswap-core
-cd soroswap-core
-git checkout 2adfed2e30cdc37a9d783509be3f89c84b7a1186
-git apply /path/to/pawl/examples/soroswap-pair/pair-payout-check.patch
-```

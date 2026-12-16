@@ -62,3 +62,174 @@ index 944ad65..3efb052 100644
  fn transfer_token_0_from_pair(e: &Env, to: &Address, amount: i128) {
      // Execute the transfer function in TOKEN_A to send "amount" of tokens from this Pair contract to "to"
      transfer(e, get_token_0(e), &to, amount);
+diff --git a/contracts/pair/src/test.rs b/contracts/pair/src/test.rs
+index 4d38fac..aa494e0 100644
+--- a/contracts/pair/src/test.rs
++++ b/contracts/pair/src/test.rs
+@@ -134,6 +134,8 @@ mod fee;
+ mod skim;
+ mod sync;
+ mod events;
++// Pawl payout check tests (added by the Pawl patch)
++mod pawl;
+ // mod decode; // wont be used for now
+ 
+ // Test forked by stellar/soroban-examples
+diff --git a/contracts/pair/src/test/pawl.rs b/contracts/pair/src/test/pawl.rs
+new file mode 100644
+index 0000000..bf94bda
+--- /dev/null
++++ b/contracts/pair/src/test/pawl.rs
+@@ -0,0 +1,152 @@
++//! Pawl example tests (added by the Pawl payout check patch).
++//!
++//! A small test coin that can misbehave, swapped through the patched pair:
++//! - an honest swap still works;
++//! - a ShortTransfer coin (moves 1 unit whatever is asked) and a
++//!   NegativeTransfer coin (a negative transfer is a no-op that reports
++//!   success) are refused. These two are refused by the pair's own design,
++//!   which measures what arrived from its balances, not by the patch;
++//! - an outgoing coin that burns part of the payout on arrival is refused by
++//!   the patch with SwapReceiverMismatch (120).
++use crate::test::pair::SoroswapPairError;
++use crate::test::SoroswapPairTest;
++use soroban_sdk::{contract, contractimpl, contracttype, testutils::Address as _, Address, Env, String};
++
++#[contracttype]
++#[derive(Clone, Copy, PartialEq)]
++pub enum Mode {
++    Honest,
++    /// Moves 1 unit whatever is asked.
++    ShortTransfer,
++    /// A negative amount is "nothing to do" and reports success.
++    NegativeTransfer,
++    /// Moves the amount, then burns 10% of it from the receiver.
++    BurnOnReceive,
++}
++
++#[contracttype]
++enum Key {
++    Bal(Address),
++    Mode,
++}
++
++#[contract]
++pub struct TestCoin;
++
++#[contractimpl]
++impl TestCoin {
++    pub fn set_mode(e: Env, mode: Mode) {
++        e.storage().instance().set(&Key::Mode, &mode);
++    }
++    pub fn mint(e: Env, to: Address, amount: i128) {
++        let b = Self::balance(e.clone(), to.clone());
++        e.storage().persistent().set(&Key::Bal(to), &(b + amount));
++    }
++    pub fn balance(e: Env, id: Address) -> i128 {
++        e.storage().persistent().get(&Key::Bal(id)).unwrap_or(0)
++    }
++    pub fn symbol(e: Env) -> String {
++        String::from_str(&e, "TEST")
++    }
++    pub fn transfer(e: Env, from: Address, to: Address, amount: i128) {
++        from.require_auth();
++        let mode: Mode = e.storage().instance().get(&Key::Mode).unwrap_or(Mode::Honest);
++        if mode == Mode::NegativeTransfer && amount < 0 {
++            return;
++        }
++        assert!(amount >= 0, "negative amount");
++        let (moved, burn) = match mode {
++            Mode::ShortTransfer => (1, 0),
++            Mode::BurnOnReceive => (amount, amount / 10),
++            _ => (amount, 0),
++        };
++        let fb = Self::balance(e.clone(), from.clone());
++        assert!(fb >= moved, "insufficient balance");
++        e.storage().persistent().set(&Key::Bal(from), &(fb - moved));
++        let tb = Self::balance(e.clone(), to.clone());
++        e.storage().persistent().set(&Key::Bal(to), &(tb + moved - burn));
++    }
++}
++
++struct World<'a> {
++    t: SoroswapPairTest<'a>,
++    coin_0: TestCoinClient<'a>,
++    coin_1: TestCoinClient<'a>,
++    trader: Address,
++}
++
++const LIQ: i128 = 1_000_0000000;
++const IN: i128 = 10_0000000;
++
++fn world<'a>() -> World<'a> {
++    let t = SoroswapPairTest::setup();
++    let env = &t.env;
++    let mut a = env.register_contract(None, TestCoin);
++    let mut b = env.register_contract(None, TestCoin);
++    if b < a {
++        core::mem::swap(&mut a, &mut b);
++    }
++    let coin_0 = TestCoinClient::new(env, &a);
++    let coin_1 = TestCoinClient::new(env, &b);
++    t.contract.initialize(&t.factory.address, &a, &b);
++    // Honest liquidity: 1,000 of each.
++    coin_0.mint(&t.user, &LIQ);
++    coin_1.mint(&t.user, &LIQ);
++    coin_0.transfer(&t.user, &t.contract.address, &LIQ);
++    coin_1.transfer(&t.user, &t.contract.address, &LIQ);
++    t.contract.deposit(&t.user);
++    let trader = Address::generate(env);
++    coin_0.mint(&trader, &(100 * IN));
++    World { t, coin_0, coin_1, trader }
++}
++
++/// The constant product payout for `amount_in` with the pair's 0.3% fee.
++fn quote(amount_in: i128) -> i128 {
++    amount_in * 997 * LIQ / (LIQ * 1000 + amount_in * 997)
++}
++
++#[test]
++fn pawl_honest_swap_still_works() {
++    let w = world();
++    let out = quote(IN);
++    w.coin_0.transfer(&w.trader, &w.t.contract.address, &IN);
++    w.t.contract.swap(&0, &out, &w.trader);
++    assert_eq!(w.coin_1.balance(&w.trader), out);
++    assert_eq!(w.t.contract.get_reserves(), (LIQ + IN, LIQ - out));
++}
++
++#[test]
++fn pawl_short_transfer_coin_is_refused() {
++    let w = world();
++    w.coin_0.set_mode(&Mode::ShortTransfer);
++    let out = quote(IN);
++    w.coin_0.transfer(&w.trader, &w.t.contract.address, &IN); // moves 1 unit, reports success
++    let r = w.t.contract.try_swap(&0, &out, &w.trader);
++    assert_eq!(r, Err(Ok(SoroswapPairError::SwapKConstantNotMet)));
++    assert_eq!(w.coin_1.balance(&w.trader), 0);
++    assert_eq!(w.t.contract.get_reserves(), (LIQ, LIQ));
++}
++
++#[test]
++fn pawl_negative_transfer_coin_is_refused() {
++    let w = world();
++    w.coin_0.set_mode(&Mode::NegativeTransfer);
++    let out = quote(IN);
++    w.coin_0.transfer(&w.trader, &w.t.contract.address, &-IN); // a no-op that reports success
++    let r = w.t.contract.try_swap(&0, &out, &w.trader);
++    assert_eq!(r, Err(Ok(SoroswapPairError::SwapInsufficientInputAmount)));
++    assert_eq!(w.coin_1.balance(&w.trader), 0);
++    assert_eq!(w.t.contract.get_reserves(), (LIQ, LIQ));
++}
++
++#[test]
++fn pawl_payout_check_refuses_a_coin_that_burns_on_arrival() {
++    let w = world();
++    w.coin_1.set_mode(&Mode::BurnOnReceive);
++    let out = quote(IN);
++    w.coin_0.transfer(&w.trader, &w.t.contract.address, &IN);
++    let r = w.t.contract.try_swap(&0, &out, &w.trader);
++    assert_eq!(r, Err(Ok(SoroswapPairError::SwapReceiverMismatch)));
++    assert_eq!(w.coin_1.balance(&w.trader), 0, "nothing left the pair");
++    assert_eq!(w.coin_1.balance(&w.t.contract.address), LIQ);
++}

@@ -1,0 +1,7 @@
+# Only for this example. Soroswap core at the pinned commit uses soroban-sdk
+# 20.2.0, whose locked ethnum 1.5.0 does not compile on Rust 1.97
+# (error E0512). Rust 1.76.0 builds it. The Pawl workspace itself stays on 1.97.0.
+[toolchain]
+channel = "1.76.0"
+targets = ["wasm32-unknown-unknown"]
+profile = "minimal"

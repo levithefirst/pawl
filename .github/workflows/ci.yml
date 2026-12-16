@@ -58,3 +58,21 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Browser and server tests (axe, mode detection, 390px verdicts, server guard rails)
         run: npm run test:e2e
+
+  soroswap-example:
+    # The Pawl payout check patched into Soroswap core's pair, at a pinned
+    # commit, built with that example's own pinned Rust (1.76.0, see
+    # examples/soroswap-pair/rust-toolchain.toml). Runs Soroswap's pair tests
+    # plus the Pawl tests the patch adds.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: soroswap-example-${{ runner.os }}-${{ hashFiles('examples/soroswap-pair/pair-payout-check.patch', 'examples/soroswap-pair/rust-toolchain.toml') }}
+      - name: Build and test the patched Soroswap pair
+        run: examples/soroswap-pair/run.sh

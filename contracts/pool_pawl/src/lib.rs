@@ -47,13 +47,12 @@ impl PoolPawl {
         let side = pool_core::side(&env, &cfg, &coin_in)?;
 
         // pawl-guard-snippet:start
-        // Pawl guard: pay only for what arrived, and check what left.
+        // Pawl guard: price and book only what arrived, then check what left.
         let got = pawl_guard::measured_transfer_in(&env, &coin_in, &user, amount_in)?;
         let amount_out = pool_core::quote(&side, got, cfg.fee_bps, min_out)?;
         pawl_guard::checked_transfer_out(&env, &side.coin_out, &user, amount_out)?;
-        // pawl-guard-snippet:end
-
         pool_core::commit(&env, &user, &coin_in, &side, amount_in, got, amount_out)?;
+        // pawl-guard-snippet:end
         Ok(amount_out)
     }
 

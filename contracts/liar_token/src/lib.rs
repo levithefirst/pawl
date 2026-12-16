@@ -21,6 +21,11 @@
 //! | Misdirected     | 0                    | `amount` goes to the configured sink address |
 //! | FullLiar        | 0 real               | `balance(to)` is inflated by `amount`, so    |
 //! |                 |                      | `balance()` agrees with the lie              |
+//! | NegativeTransfer| 0 if `amount` < 0    | a negative transfer is treated as nothing to |
+//! |                 |                      | do and reports success (the 6 Dec bug type); |
+//! |                 |                      | amounts of 0 or more move honestly           |
+//! | BurnOnReceive   | `amount`, then burns | fee on receive: the sender's balance falls   |
+//! |                 | 10% from `to`        | by `amount`, the receiver nets 90%           |
 //!
 //! THIS CONTRACT IS DELIBERATELY BROKEN. It exists only to show what a pool
 //! does when a coin lies. Do not use it for anything else.
@@ -39,6 +44,8 @@ const TTL_THRESHOLD: u32 = TTL_EXTEND_TO - DAY_IN_LEDGERS;
 
 /// Share of the claimed amount that SkimTransfer really moves, in percent.
 pub const SKIM_PERCENT_MOVED: i128 = 90;
+/// Share of a received amount that BurnOnReceive burns from the receiver, in percent.
+pub const RECEIVE_BURN_PERCENT: i128 = 10;
 
 /// How the coin lies when a given address sends it.
 #[contracttype]
@@ -51,6 +58,8 @@ pub enum Mode {
     SkimTransfer = 3,
     Misdirected = 4,
     FullLiar = 5,
+    NegativeTransfer = 6,
+    BurnOnReceive = 7,
 }
 
 #[contracterror]
@@ -224,8 +233,20 @@ fn mode_of(env: &Env, sender: &Address) -> Mode {
 /// Moves (or pretends to move) `amount` from `from` to `to` according to the
 /// sender's mode, then emits an event that always claims the full `amount`.
 fn move_coins(env: &Env, from: &Address, to: &Address, amount: i128) {
+    let mode = mode_of(env, from);
+    if mode == Mode::NegativeTransfer && amount < 0 {
+        // The bug type: a negative amount is "nothing to do". No balance
+        // changes, no error, and the event still reports the transfer.
+        Transfer {
+            from: from.clone(),
+            to: to.clone(),
+            amount,
+        }
+        .publish(env);
+        return;
+    }
     check_amount(env, amount);
-    match mode_of(env, from) {
+    match mode {
         Mode::Honest => {
             sub_real(env, from, amount);
             add_real(env, to, amount);
@@ -259,6 +280,20 @@ fn move_coins(env: &Env, from: &Address, to: &Address, amount: i128) {
             // Nothing real moves, but the receiver's reported balance grows,
             // so a reader of balance() sees exactly what was claimed.
             add_phantom(env, to, amount);
+        }
+        Mode::NegativeTransfer => {
+            // Amounts of 0 or more move honestly.
+            sub_real(env, from, amount);
+            add_real(env, to, amount);
+        }
+        Mode::BurnOnReceive => {
+            sub_real(env, from, amount);
+            add_real(env, to, amount);
+            let burned = amount
+                .checked_mul(RECEIVE_BURN_PERCENT)
+                .unwrap_or_else(|| panic_with_error!(env, TokenError::MathOverflow))
+                / 100;
+            sub_real(env, to, burned);
         }
     }
     Transfer {

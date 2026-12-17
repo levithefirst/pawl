@@ -16,39 +16,46 @@ The hosted page replays real recorded testnet transactions, each linked to the e
 
 Video: (link to be added)
 
-Four annotated screenshots of the page at 1280 px (the recorded run, numbered
-callouts drawn on top by `scripts/annotated-screenshots.cjs`):
+Four annotated screenshots of the page at 1280 px (dark theme, the recorded
+run, numbered callouts drawn on top by `scripts/annotated-screenshots.cjs`):
 
-**Before.** (1) the button; (2) and (3) both pools start at 1,000 XLM.
+**Before.** (1) the Run the Dec 6 attack button in the hero, left of the
+Phoenix chart; (2) and (3) in the Live proof section below it, both pools start
+at 1,000 XLM, waiting.
 
-<img src="docs/screenshots/annotated-1-before.png" alt="Before the run: the Run the Dec 6 attack button, and both pools at 1,000 XLM, waiting" width="720">
+<img src="docs/screenshots/annotated-1-before.png" alt="Before the run: the hero with the headline, the Run the Dec 6 attack button and the Phoenix chart, then Live proof with both pools at 1,000 XLM, waiting" width="720">
 
 **During.** (4) the ordinary pool's reserve is already falling while its
 swaps land; (5) the Pawl pool refuses each swap in the same transaction.
 
-<img src="docs/screenshots/annotated-2-during.png" alt="During the run: the ordinary pool's reserve falling, the Pawl pool refusing each attack with error 100" width="720">
+<img src="docs/screenshots/annotated-2-during.png" alt="During the run: the ordinary pool's reserve falling while its swaps land, the Pawl pool refusing each attack in the same transaction, with error 100 and error 103 for the negative transfer" width="720">
 
-**After.** (6) the ordinary pool is drained; (7) the Pawl pool refused 7 of 7;
-(8) next to the Proof Line, what is out of scope, linked to the limit.
+**After.** (6) the ordinary pool's verdict card says Drained; (7) the Pawl
+pool's says Refused 7 of 7; (8) under the Proof Line, what is out of scope,
+linked to the limit.
 
-<img src="docs/screenshots/annotated-3-after.png" alt="After the run: ordinary pool drained to 0.0000001 XLM, Pawl pool refused 7 of 7, the Proof Line and the out of scope sentence" width="720">
+<img src="docs/screenshots/annotated-3-after.png" alt="After the run: the Live proof verdict cards, the ordinary pool drained to 0.0000001 XLM and the Pawl pool refused 7 of 7, with the Proof Line and the out of scope sentence below them" width="720">
 
 **The limit.** (9) a coin that also lies in `balance()` fools the guard;
 (10) the page shows that limit on testnet, apart from the Proof Line.
 
 <img src="docs/screenshots/annotated-4-limit.png" alt="The What Pawl cannot catch block: a token that also lies in balance(), and its testnet run" width="720">
 
-The page, recorded mode, 390 px wide, after pressing the button. The verdicts
-sit under the button on the first screen:
+The page, recorded mode, 390 px wide, dark theme, after pressing the button.
+The first screen is the hero (headline, button and the Phoenix chart); pressing
+the button scrolls down to the Live proof section, which sits below the hero
+and holds the verdicts and both pools, as shown here:
 
-<img src="docs/screenshots/390-light-recorded-after.png" alt="Pawl demo at 390 px, light theme, after the recorded run: the ordinary pool is drained, the Pawl pool refused 7 of 7" width="320">
+<img src="docs/screenshots/390-dark-recorded-after.png" alt="Pawl demo at 390 px, dark theme, after the recorded run: the Live proof section with the ordinary pool Drained and the Pawl pool Refused 7 of 7" width="320">
 
-The page at 1280 px, dark theme, after a live run on testnet:
+The page at 1280 px, dark theme, after a live run on testnet (the Live proof
+section, with the time the run took and its ledgers):
 
-<img src="docs/screenshots/1280-dark-after.png" alt="Pawl demo at 1280 px, dark theme, after a live run" width="720">
+<img src="docs/screenshots/1280-dark-after.png" alt="Pawl demo at 1280 px, dark theme, after a live run: the Live proof section with the Drained and Refused 7 of 7 verdict cards and the Proof Line" width="720">
 
 All screenshots (390 and 1280, light and dark, before and after, live and
-recorded) are in [docs/screenshots](docs/screenshots).
+recorded, plus a full page picture of the recorded page) are in
+[docs/screenshots](docs/screenshots). `scripts/screenshots.cjs` retakes them.
 
 Two ways to run the page:
 
@@ -343,7 +350,7 @@ with 1,000 LIAR and 1,000 XLM (`npm run outside -- replay`):
 |---|---|---|---|
 | 1 | Phantom deposit | paid 69.9745139 XLM, 0 LIAR arrived | refused #333 |
 | 2 | Short deposit | paid 76.3941941 XLM, 0.0000001 LIAR arrived | refused #333 |
-| 3 | Skim | paid 90.909091 XLM, 90 LIAR arrived | refused #333 |
+| 3 | Skim | paid 90.9090910 XLM, 90 LIAR arrived | refused #333 |
 | 4 | Misdirected | paid 64.0943026 XLM, 0 LIAR arrived | refused #333 |
 | 5 | Repeat drain | refused #300, its own spread limit | refused #333 |
 | 6 | Final sweep | refused, a trap: overflow in its own spread math | refused #333 |

@@ -87,7 +87,7 @@ and move nothing. This repo's `contracts/liar_token` does that per sender, and
 (see the end of this page).
 
 A worked example in a pool written by someone else, without the crate (the
-same checks written inline in one function, `do_swap`, +41 and -27 lines, plus 4 lines for the two error codes):
+same checks written inline in one function, `do_swap`, +41/-27 plus 4 lines for error codes 333 and 334):
 `examples/phoenix-pool/pawl-guard.patch`.
 
 ## Which tokens it fits

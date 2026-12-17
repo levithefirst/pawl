@@ -273,6 +273,10 @@ test("the 10% spread cap run shows all 20 swaps per copy with the recorded total
   assert.match(summary, new RegExp(`paid ${capped.summary.upstream.paid} of 20`));
   assert.match(summary, new RegExp(`refused ${capped.summary.pawl.refused} of 20 with #333`));
   assert.match((await page.textContent("#outside-plain-count")) ?? "", /paid on 4 of 7 attacks and refused 3 by its own checks/);
+  // Every XLM amount in the table has exactly 7 decimals (the payout of swap 2 is 45.351474 XLM, which must read 45.3514740).
+  const cells = await page.locator("#capped-table tbody td:nth-child(2)").allTextContents();
+  assert.match(cells[1] ?? "", /Paid 45\.3514740 XLM/);
+  for (const c of cells) assert.match(c, /Paid \d[\d,]*\.\d{7} XLM/);
   // The command in the caption must never break at its dashes.
   assert.equal(await page.locator("#outside-source code.nowrap").first().evaluate((el) => getComputedStyle(el).whiteSpace), "nowrap");
   await page.context().close();

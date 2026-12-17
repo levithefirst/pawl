@@ -2,7 +2,7 @@
 On 6 Dec 2026 an attacker drained six Aquarius pools on Stellar for about $119.6K. The pools were paused 40 minutes after the first drain.  
 I built a pool that counts its own money before and after every swap. If the numbers do not match what the swap promised, the swap cancels in the same transaction, so nothing leaves.  
 **Who it is for:** liquidity providers, teams that run Soroban pools, and anyone who lists new coins in one.  
-**Try it in 10 seconds:** open https://pawl-rho.vercel.app and press Run the Dec 6 attack. No wallet, no login.  
+**Try it in 10 seconds:** open https://getpawl.vercel.app and press Run the Dec 6 attack. No wallet, no login.  
 The hosted page replays real recorded testnet transactions, each linked to the explorer.  
 **Run it locally:** `npm run demo:recorded` plays the same recording with no setup. For a live run on testnet, `npm run setup` (44 s to 49 s from a fresh clone, 24 s to 30 s with existing keys, in my runs and an outside QA run) and then `npm run demo`; a live run finishes in about 13 to 21 s.  
 **Proof:** 7 drain attempts replayed on testnet: the unguarded pool lost 99.9999999% of its test reserves, the guarded pool refused 7 of 7, 0 drained. `npm run replay` prints all 14 transaction hashes.  
@@ -383,8 +383,8 @@ same result as the example's Rust test. All 40 hashes are in
 [examples/phoenix-pool](examples/phoenix-pool/README.md#under-the-real-10-spread-cap)
 and on the page; verify re-checks them with both pools' code: 42 of 42 matched.
 
-The patch changes one function, `do_swap`: 41 lines added, 27 removed (most
-of them moved), plus 4 lines for the 2 error codes. Phoenix is fetched at the
+The patch changes one function, `do_swap`: +41/-27 (most of
+them moved) plus 4 lines for error codes 333 and 334. Phoenix is fetched at the
 pinned commit and patched, not copied into this repository. Phoenix's own 99
 pool tests still pass in both copies. `examples/phoenix-pool/run.sh` rebuilds
 and tests both; CI runs it as its own job.
@@ -396,8 +396,8 @@ and tests both; CI runs it as its own job.
   lines so `?` works. Only `swap` changes: `measured_transfer_in` for the coin
   in, `checked_transfer_out_received` for the coin out.
 - **In a pool I did not write.** Phoenix's pool, without the crate: one
-  function changes, `do_swap`, 41 lines added and 27 removed, plus 4 lines
-  for the 2 error codes. Its own 99 tests still pass.
+  function changes, `do_swap`, +41/-27 plus 4 lines
+  for error codes 333 and 334. Its own 99 tests still pass.
 - **Per swap, measured on testnet.** Minimum resource fee +585 stroops (+3.2%,
   0.0000585 XLM). CPU +1,137,797 instructions (+70.1%). One more ledger entry
   read. Memory +231,557 bytes (+9.4%, on the host cost model).

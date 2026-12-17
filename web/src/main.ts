@@ -566,7 +566,7 @@ function outsideCell(r: OutsideResult | undefined, verified: Map<string, boolean
   const v = verified.get(r.hash) === true ? ` <span class="badge ok">${ICONS.check}Verified</span>` : "";
   const link = `<a class="mono" href="${r.link}" target="_blank" rel="noopener">${shortHash(r.hash)}</a>`;
   if (r.status === "SUCCEEDED") {
-    return `<span class="res-ok">${ICONS.x} Paid ${coins(r.payout ?? "0")} XLM</span> for ${coins(r.poolLiarDelta)} LIAR that arrived. ${link}${v}`;
+    return `<span class="res-ok">${ICONS.x} Paid ${xlmFixed(BigInt(r.payout ?? "0"))} XLM</span> for ${coins(r.poolLiarDelta)} LIAR that arrived. ${link}${v}`;
   }
   const why =
     r.errorCode === 333
@@ -593,8 +593,8 @@ function showOutside(): void {
   const u = o.summary.upstream;
   const p = o.summary.pawl;
   $("outside-summary").textContent =
-    `Phoenix as published paid ${u.paid} of ${o.results.filter((r) => r.copy === "upstream").length} and lost ${coins(u.xlmLost)} XLM for ${coins(u.liarReceived)} LIAR that really arrived. ` +
-    `With the guard it paid ${p.paid} of ${o.results.filter((r) => r.copy === "pawl").length} and lost ${coins(p.xlmLost)} XLM.`;
+    `Phoenix as published paid ${u.paid} of ${o.results.filter((r) => r.copy === "upstream").length} and lost ${xlmFixed(BigInt(u.xlmLost))} XLM for ${coins(u.liarReceived)} LIAR that really arrived. ` +
+    `With the guard it paid ${p.paid} of ${o.results.filter((r) => r.copy === "pawl").length} and lost ${xlmFixed(BigInt(p.xlmLost))} XLM.`;
   const upAll = o.results.filter((r) => r.copy === "upstream");
   $("outside-plain-count").textContent =
     `Phoenix as published paid on ${u.paid} of ${upAll.length} attacks and refused ${upAll.length - u.paid} by its own checks.`;
@@ -614,8 +614,8 @@ function showOutside(): void {
   const cp = c.summary.pawl;
   const claimed = c.results.filter((r) => r.copy === "upstream").reduce((t, r) => t + BigInt(r.claim), 0n);
   $("capped-summary").textContent =
-    `Phoenix as published paid ${cu.paid} of ${cn.length} swaps and lost ${coins(cu.xlmLost)} XLM; ${coins(claimed.toString())} LIAR was claimed and ${coins(cu.liarReceived)} LIAR really arrived. ` +
-    `With the guard it refused ${cp.refused} of ${cn.length} with #333 and lost ${coins(cp.xlmLost)} XLM. The 10% cap only makes the lie smaller per swap; it does not stop it.`;
+    `Phoenix as published paid ${cu.paid} of ${cn.length} swaps and lost ${xlmFixed(BigInt(cu.xlmLost))} XLM; ${coins(claimed.toString())} LIAR was claimed and ${coins(cu.liarReceived)} LIAR really arrived. ` +
+    `With the guard it refused ${cp.refused} of ${cn.length} with #333 and lost ${xlmFixed(BigInt(cp.xlmLost))} XLM. The 10% cap only makes the lie smaller per swap; it does not stop it.`;
   $("capped-source").innerHTML = sourceLine(c, "replay-capped", verifyFile.outsideCapped);
 }
 

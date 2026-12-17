@@ -428,8 +428,8 @@ The repository stays private.
   real balances, so it does not trust the claim. Not used.
 - Used instead: Phoenix `contracts/pool` at `aa9bfc0` (GPL-3.0). `do_swap`
   prices from the claimed `offer_amount`, pays, then measures and books what
-  arrived. Patch: `examples/phoenix-pool/pawl-guard.patch` (+41/-27 in
-  `do_swap`, plus 4 lines for error codes 333 and 334). Phoenix's own 99 pool tests pass in
+  arrived. Patch: `examples/phoenix-pool/pawl-guard.patch` (+41/-27 plus
+  4 lines for error codes 333 and 334). Phoenix's own 99 pool tests pass in
   both copies; 4 Pawl tests added.
 - Upstream refusals were read in the code, not guessed: attack 5 is
   `SpreadExceedsLimit` (#300, spread ratio over 100% for a claim larger than
@@ -461,7 +461,7 @@ An outside QA run saw 44 s and 48.5 s, so the stated cold range is now 44 s to
 
 ### Page and README (G5.1, G5.4, G5.6)
 
-- Hosted page checked read-only: https://pawl-rho.vercel.app answered 200.
+- Hosted page checked read-only: https://pawl-rho.vercel.app answered 200. (Historical: the current address is https://getpawl.vercel.app; the old one still works.)
 - Annotated screenshots are the real recorded page with callouts drawn on
   top (`scripts/annotated-screenshots.cjs`).
 - The Phoenix repo appears as text, not a link: the e2e test allows no

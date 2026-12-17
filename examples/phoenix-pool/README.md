@@ -45,8 +45,7 @@ pool that computes its input from the claimed amount. What I found
 
 `pawl-guard.patch` changes `do_swap` in `contracts/pool/src/contract.rs` and
 adds two error codes to `contracts/pool/src/error.rs`: `do_swap` changes by
-41 lines added and 27 removed (most of them moved), plus 4 lines for the two
-error codes. Phoenix's code is not copied into this repository: `run.sh`
++41/-27 (most of them moved) plus 4 lines for error codes 333 and 334. Phoenix's code is not copied into this repository: `run.sh`
 fetches it at the pinned commit and applies the patches.
 
 1. The incoming transfer and its balance measurement move to before the

@@ -44,17 +44,18 @@ async function shotBetween(page, file, topSel, bottomSel, pad = 50) {
 }
 (async () => {
   const b = await chromium.launch();
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 1000 }, deviceScaleFactor: 2, colorScheme: 'light', reducedMotion: 'no-preference' });
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 1000 }, deviceScaleFactor: 2, colorScheme: 'dark', reducedMotion: 'no-preference' });
   const page = await ctx.newPage();
   await page.goto('http://127.0.0.1:4173/');
   await page.waitForFunction(() => !document.getElementById('run').disabled);
-  // 1. before: reset to the starting state is what the page shows before a press? It shows the last run's verdicts; use the pools and button.
+  await page.waitForTimeout(2600); // the hero chart finishes drawing
+  // 1. before: the button is in the hero, the pools are in Live proof right below it.
   await annotate(page, [
-    { n: 1, sel: '#run', text: 'Press to replay the 7 attacks', rightOf: '#tx-count-link' },
+    { n: 1, sel: '#run', text: 'Press to replay the 7 attacks', below: true },
     { n: 2, sel: '#pool-plain', text: 'Ordinary pool: 1,000 XLM', below: true },
     { n: 3, sel: '#pool-pawl', text: 'Pawl pool: the same, plus the guard', below: true },
   ]);
-  await shotBetween(page, 'annotated-1-before.png', 'h1', '.pools', 70);
+  await shotBetween(page, 'annotated-1-before.png', '.chart-head', '.pools', 60);
   await page.evaluate(() => document.querySelectorAll('.annot').forEach((e) => e.remove()));
   await page.click('#run');
   await page.waitForFunction(() => /#100/.test(document.getElementById('pawl-log').textContent || ''));
@@ -67,7 +68,7 @@ async function shotBetween(page, file, topSel, bottomSel, pad = 50) {
     { n: 4, sel: '#plain-log', text: 'Lies sent: the reserve is already falling', below: true },
     { n: 5, sel: '#pawl-log', text: 'Refused in the same transaction (#100)', below: true },
   ]);
-  await shotBetween(page, 'annotated-2-during.png', '.pools', '.pools', 70);
+  await shotBetween(page, 'annotated-2-during.png', '.pools', '.pools', 40);
   await page.reload();
   await page.waitForFunction(() => !document.getElementById('run').disabled);
   await page.click('#run');

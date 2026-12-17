@@ -1,0 +1,112 @@
+diff --git a/contracts/pool/src/contract.rs b/contracts/pool/src/contract.rs
+index bff0881..7b264fd 100644
+--- a/contracts/pool/src/contract.rs
++++ b/contracts/pool/src/contract.rs
+@@ -1036,12 +1036,34 @@ fn do_swap(
+     // };
+     let referral_fee_bps = 0;
+ 
++    // Pawl guard: take the offer in first and measure what really arrived,
++    // then price from that. Refuse if less arrived than was claimed.
++    let (sell_token, buy_token) = if offer_asset == config.clone().token_a {
++        (config.clone().token_a, config.clone().token_b)
++    } else {
++        (config.clone().token_b, config.clone().token_a)
++    };
++    let sell_token_client = token_contract::Client::new(&env, &sell_token);
++    let balance_before_transfer = sell_token_client.balance(&env.current_contract_address());
++    sell_token_client.transfer(&sender, &env.current_contract_address(), &offer_amount);
++    let balance_after_transfer = sell_token_client.balance(&env.current_contract_address());
++    let actual_received_amount = balance_after_transfer
++        .checked_sub(balance_before_transfer)
++        .unwrap_or_else(|| {
++            log!(&env, "Pool: Do Swap: Subtraction underflowed.");
++            panic_with_error!(&env, ContractError::ContractMathError);
++        });
++    if actual_received_amount < offer_amount {
++        log!(&env, "Pool: Pawl guard: less arrived than claimed");
++        panic_with_error!(&env, ContractError::PawlShortTransfer);
++    }
++
+     // 1. We calculate the referral_fee below. If none referral fee will be 0
+     let compute_swap: ComputeSwap = compute_swap(
+         &env,
+         pool_balance_sell,
+         pool_balance_buy,
+-        offer_amount,
++        actual_received_amount,
+         config.protocol_fee_rate(),
+         referral_fee_bps,
+     );
+@@ -1072,33 +1094,10 @@ fn do_swap(
+         compute_swap.spread_amount,
+     );
+ 
+-    // Transfer the amount being sold to the contract
+-    let (sell_token, buy_token) = if offer_asset == config.clone().token_a {
+-        (config.clone().token_a, config.clone().token_b)
+-    } else {
+-        (config.clone().token_b, config.clone().token_a)
+-    };
+-
+-    let sell_token_client = token_contract::Client::new(&env, &sell_token);
+-
+-    // we check the balance of the transferred token for the contract prior to the transfer
+-    let balance_before_transfer = sell_token_client.balance(&env.current_contract_address());
+-
+-    // transfer tokens to swap
+-    sell_token_client.transfer(&sender, &env.current_contract_address(), &offer_amount);
+-
+-    // get the balance after the transfer
+-    let balance_after_transfer = sell_token_client.balance(&env.current_contract_address());
+-
+-    // calculate how much did the contract actually got
+-    let actual_received_amount = balance_after_transfer
+-        .checked_sub(balance_before_transfer)
+-        .unwrap_or_else(|| {
+-            log!(&env, "Pool: Do Swap: Subtraction underflowed.");
+-            panic_with_error!(&env, ContractError::ContractMathError);
+-        });
+-
+     let buy_token_client = token_contract::Client::new(&env, &buy_token);
++    // Pawl guard: balances before the payout.
++    let pool_buy_before = buy_token_client.balance(&env.current_contract_address());
++    let sender_buy_before = buy_token_client.balance(&sender);
+ 
+     // return swapped tokens to user
+     buy_token_client.transfer(
+@@ -1114,6 +1113,21 @@ fn do_swap(
+         &compute_swap.commission_amount,
+     );
+ 
++    // Pawl guard: the pool lost exactly return + commission, and the sender
++    // gained exactly the return (plus the commission if it is the fee recipient).
++    let sender_expected = if sender == config.fee_recipient {
++        compute_swap.return_amount + compute_swap.commission_amount
++    } else {
++        compute_swap.return_amount
++    };
++    if pool_buy_before - buy_token_client.balance(&env.current_contract_address())
++        != compute_swap.return_amount + compute_swap.commission_amount
++        || buy_token_client.balance(&sender) - sender_buy_before != sender_expected
++    {
++        log!(&env, "Pool: Pawl guard: payout mismatch");
++        panic_with_error!(&env, ContractError::PawlPayoutMismatch);
++    }
++
+     // 2. If referral is present and return amount is larger than 0 we send referral fee commision
+     //    to fee recipient
+     // FIXM: Disable Referral struct
+diff --git a/contracts/pool/src/error.rs b/contracts/pool/src/error.rs
+index 2d40d6d..b4991de 100644
+--- a/contracts/pool/src/error.rs
++++ b/contracts/pool/src/error.rs
+@@ -41,4 +41,8 @@ pub enum ContractError {
+     SameAdmin = 330,
+     NoAdminChangeInPlace = 331,
+     AdminChangeExpired = 332,
++    /// Pawl guard: less of the offer token arrived than the swap claimed.
++    PawlShortTransfer = 333,
++    /// Pawl guard: the payout did not move exactly what was computed.
++    PawlPayoutMismatch = 334,
+ }

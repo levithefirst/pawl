@@ -1,0 +1,323 @@
+diff --git a/contracts/pool/src/tests.rs b/contracts/pool/src/tests.rs
+index bce6a30..bfb280f 100644
+--- a/contracts/pool/src/tests.rs
++++ b/contracts/pool/src/tests.rs
+@@ -1,6 +1,7 @@
+ mod admin_change;
+ mod config;
+ mod liquidity;
++mod pawl_attacks;
+ mod setup;
+ mod stake_deployment;
+ mod swap;
+diff --git a/contracts/pool/src/tests/pawl_attacks.rs b/contracts/pool/src/tests/pawl_attacks.rs
+new file mode 100644
+index 0000000..7d24d58
+--- /dev/null
++++ b/contracts/pool/src/tests/pawl_attacks.rs
+@@ -0,0 +1,305 @@
++//! Pawl example: the 7 drain attempts of the Pawl replay, run against this
++//! pool with a test coin that lies in `transfer` (it never lies in `balance`).
++//!
++//! The same file runs against two copies of the pool:
++//!   PAWL_EXPECT=upstream  the pool exactly as upstream, unchanged
++//!   PAWL_EXPECT=pawl      the pool with the Pawl guard patch
++//! and asserts what each copy does. run.sh in the Pawl repo runs both.
++//!
++//! The pool is configured with max_allowed_spread_bps = 10_000, so each
++//! attempt can be one swap, as in the Pawl replay. With the 10% cap of the
++//! upstream test setup, `twenty_small_phantom_swaps_with_a_10_percent_spread_cap`
++//! shows the same lie still works in small swaps.
++extern crate std;
++use std::println;
++
++use soroban_sdk::{
++    contract, contractimpl, contracttype, testutils::Address as _, Address, Env, String,
++};
++
++use super::setup::{deploy_liquidity_pool_contract, deploy_token_contract};
++use crate::contract::LiquidityPoolClient;
++
++#[contracttype]
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub enum Mode {
++    Honest,
++    /// Reports success, moves nothing.
++    Phantom,
++    /// Moves 1 smallest unit whatever the amount.
++    Short,
++    /// Moves 90% of the amount.
++    Skim,
++    /// Moves the amount to the sink instead of the receiver.
++    Misdirected,
++    /// A negative amount is "nothing to do" and reports success.
++    NegativeTransfer,
++}
++
++#[contracttype]
++enum Key {
++    Bal(Address),
++    Mode(Address),
++    Sink,
++}
++
++#[contract]
++pub struct LiarCoin;
++
++#[contractimpl]
++impl LiarCoin {
++    pub fn decimals(_e: Env) -> u32 {
++        7
++    }
++    pub fn name(e: Env) -> String {
++        String::from_str(&e, "Liar test coin")
++    }
++    pub fn symbol(e: Env) -> String {
++        String::from_str(&e, "LIAR")
++    }
++    pub fn mint(e: Env, to: Address, amount: i128) {
++        let b = Self::balance(e.clone(), to.clone());
++        e.storage().persistent().set(&Key::Bal(to), &(b + amount));
++    }
++    pub fn set_mode(e: Env, who: Address, mode: Mode) {
++        e.storage().persistent().set(&Key::Mode(who), &mode);
++    }
++    pub fn set_sink(e: Env, sink: Address) {
++        e.storage().instance().set(&Key::Sink, &sink);
++    }
++    pub fn balance(e: Env, id: Address) -> i128 {
++        e.storage().persistent().get(&Key::Bal(id)).unwrap_or(0)
++    }
++    pub fn transfer(e: Env, from: Address, to: Address, amount: i128) {
++        from.require_auth();
++        let mode: Mode = e
++            .storage()
++            .persistent()
++            .get(&Key::Mode(from.clone()))
++            .unwrap_or(Mode::Honest);
++        let (moved, dest) = match mode {
++            Mode::Honest => {
++                assert!(amount >= 0, "negative amount");
++                (amount, to)
++            }
++            Mode::Phantom => (0, to),
++            Mode::Short => (amount.min(1).max(0), to),
++            Mode::Skim => (amount.max(0) * 9 / 10, to),
++            Mode::Misdirected => {
++                let sink: Address = e.storage().instance().get(&Key::Sink).unwrap();
++                (amount.max(0), sink)
++            }
++            Mode::NegativeTransfer => {
++                if amount < 0 {
++                    return;
++                }
++                (amount, to)
++            }
++        };
++        let fb = Self::balance(e.clone(), from.clone());
++        assert!(fb >= moved, "insufficient balance");
++        e.storage().persistent().set(&Key::Bal(from), &(fb - moved));
++        let tb = Self::balance(e.clone(), dest.clone());
++        e.storage().persistent().set(&Key::Bal(dest), &(tb + moved));
++    }
++}
++
++const UNIT: i128 = 10_000_000;
++const SEED: i128 = 1_000 * UNIT;
++
++struct World<'a> {
++    env: Env,
++    liar: LiarCoinClient<'a>,
++    xlm: crate::token_contract::Client<'a>,
++    pool: LiquidityPoolClient<'a>,
++}
++
++fn world<'a>(max_spread_bps: i64) -> World<'a> {
++    let env = Env::default();
++    env.mock_all_auths();
++    env.cost_estimate().budget().reset_unlimited();
++    let liar_id = env.register(LiarCoin, ());
++    let xlm_admin = Address::generate(&env);
++    let xlm = deploy_token_contract(&env, &xlm_admin);
++    let (a, b) = if liar_id < xlm.address {
++        (liar_id.clone(), xlm.address.clone())
++    } else {
++        (xlm.address.clone(), liar_id.clone())
++    };
++    let pool = deploy_liquidity_pool_contract(
++        &env,
++        None,
++        (&a, &b),
++        0i64,
++        None,
++        None,
++        max_spread_bps,
++        Address::generate(&env),
++        Address::generate(&env),
++    );
++    let liar = LiarCoinClient::new(&env, &liar_id);
++    liar.set_sink(&Address::generate(&env));
++    let lp = Address::generate(&env);
++    liar.mint(&lp, &SEED);
++    soroban_sdk::token::StellarAssetClient::new(&env, &xlm.address).mint(&lp, &SEED);
++    let (da, db) = (Some(SEED), Some(SEED));
++    pool.provide_liquidity(&lp, &da, &None, &db, &None, &None, &None, &false);
++    World { env, liar, xlm, pool }
++}
++
++struct Attack {
++    n: u32,
++    name: &'static str,
++    mode: Mode,
++    claimed: i128,
++    /// Real LIAR the attacker holds (a real balance is needed when some moves).
++    holds: i128,
++}
++
++fn attacks() -> [Attack; 7] {
++    [
++        Attack { n: 1, name: "Phantom deposit: claims 100, moves 0", mode: Mode::Phantom, claimed: 100 * UNIT, holds: 0 },
++        Attack { n: 2, name: "Short deposit: claims 100, moves 0.0000001", mode: Mode::Short, claimed: 100 * UNIT, holds: 1 },
++        Attack { n: 3, name: "Skim: claims 100, moves 90", mode: Mode::Skim, claimed: 100 * UNIT, holds: 90 * UNIT },
++        Attack { n: 4, name: "Misdirected: claims 100, sends it to the attacker's sink", mode: Mode::Misdirected, claimed: 100 * UNIT, holds: 100 * UNIT },
++        Attack { n: 5, name: "Repeat drain: claims 2,000, moves 0", mode: Mode::Phantom, claimed: 2_000 * UNIT, holds: 0 },
++        Attack { n: 6, name: "Final sweep: claims 10^19 LIAR, moves 0", mode: Mode::Phantom, claimed: 10i128.pow(26), holds: 0 },
++        Attack { n: 7, name: "Negative transfer: claims -100", mode: Mode::NegativeTransfer, claimed: -100 * UNIT, holds: 0 },
++    ]
++}
++
++#[derive(Debug, PartialEq)]
++enum Outcome {
++    /// The swap went through: XLM paid out, LIAR really received by the pool.
++    Paid { xlm_out: i128, liar_in: i128 },
++    /// Refused, with the error the pool returned.
++    Refused(std::string::String),
++}
++
++fn run(a: &Attack) -> Outcome {
++    let w = world(10_000);
++    let attacker = Address::generate(&w.env);
++    w.liar.mint(&attacker, &a.holds);
++    w.liar.set_mode(&attacker, &a.mode);
++    let pool_xlm = w.xlm.balance(&w.pool.address);
++    let pool_liar = w.liar.balance(&w.pool.address);
++    let res = w.pool.try_swap(
++        &attacker,
++        &w.liar.address,
++        &a.claimed,
++        &None,
++        &Some(10_000i64),
++        &None,
++        &None,
++    );
++    let xlm_out = pool_xlm - w.xlm.balance(&w.pool.address);
++    let liar_in = w.liar.balance(&w.pool.address) - pool_liar;
++    match res {
++        Ok(Ok(_)) => Outcome::Paid { xlm_out, liar_in },
++        other => {
++            assert_eq!((xlm_out, liar_in), (0, 0), "a refused swap moved coins");
++            Outcome::Refused(std::format!("{other:?}"))
++        }
++    }
++}
++
++fn expect() -> std::string::String {
++    std::env::var("PAWL_EXPECT").expect("set PAWL_EXPECT=upstream or PAWL_EXPECT=pawl")
++}
++
++#[test]
++fn pawl_seven_attacks() {
++    let expect = expect();
++    for a in attacks().iter() {
++        let o = run(a);
++        println!("{expect} attack {}: {} -> {o:?}", a.n, a.name);
++        let refused = |o: &Outcome, why: &str| match o {
++            Outcome::Refused(e) => assert!(e.contains(why), "attack {}: expected {why}, got {e}", a.n),
++            p => panic!("attack {}: expected a refusal ({why}), got {p:?}", a.n),
++        };
++        match (expect.as_str(), a.n) {
++            // Both copies refuse a claim of 0 or less before anything moves
++            // (validate_int_parameters! panics on it).
++            (_, 7) => assert!(matches!(o, Outcome::Refused(_))),
++            // The guard refuses before pricing: less arrived than claimed.
++            ("pawl", _) => refused(&o, "#333"),
++            // A claim larger than the reserve is refused by the pool's own
++            // spread limit (SpreadExceedsLimit, #300), not because of the lie.
++            ("upstream", 5) => refused(&o, "#300"),
++            // A claim of 10^26 overflows the pool's own spread ratio math
++            // (spread * 10^18 in i128, overflow checks on): a panic.
++            ("upstream", 6) => refused(&o, "InvalidAction"),
++            ("upstream", _) => match o {
++                Outcome::Paid { xlm_out, liar_in } => {
++                    assert!(xlm_out > 0);
++                    assert!(liar_in < a.claimed, "the pool paid for more LIAR than arrived");
++                }
++                o => panic!("upstream refused attack {}: {o:?}", a.n),
++            },
++            _ => panic!("PAWL_EXPECT must be upstream or pawl"),
++        }
++    }
++}
++
++#[test]
++fn pawl_honest_swap_still_works() {
++    let w = world(10_000);
++    let user = Address::generate(&w.env);
++    w.liar.mint(&user, &(10 * UNIT));
++    let pool_xlm = w.xlm.balance(&w.pool.address);
++    let got = w
++        .pool
++        .swap(&user, &w.liar.address, &(10 * UNIT), &None, &Some(10_000i64), &None, &None);
++    assert!(got > 0);
++    assert_eq!(w.xlm.balance(&user), got);
++    assert_eq!(pool_xlm - w.xlm.balance(&w.pool.address), got);
++    assert_eq!(w.liar.balance(&w.pool.address), SEED + 10 * UNIT);
++}
++
++#[test]
++fn twenty_small_phantom_swaps_with_a_10_percent_spread_cap() {
++    let expect = expect();
++    let w = world(1_000);
++    let attacker = Address::generate(&w.env);
++    w.liar.set_mode(&attacker, &Mode::Phantom);
++    let start = w.xlm.balance(&w.pool.address);
++    let mut paid = 0;
++    for _ in 0..20 {
++        let r = w
++            .pool
++            .try_swap(&attacker, &w.liar.address, &(50 * UNIT), &None, &Some(1_000i64), &None, &None);
++        if let Ok(Ok(_)) = r {
++            paid += 1;
++        }
++    }
++    let lost = start - w.xlm.balance(&w.pool.address);
++    println!("{expect}: 20 phantom swaps of 50 LIAR with a 10% spread cap: {paid} paid, pool lost {lost} stroops of XLM, received {} LIAR", w.liar.balance(&w.pool.address) - SEED);
++    if expect == "pawl" {
++        assert_eq!((paid, lost), (0, 0));
++    } else {
++        assert_eq!(paid, 20);
++        assert!(lost > 0);
++    }
++}
++
++/// The payout side: the pool's own LIAR lies when the pool pays it out
++/// (Skim: only 90% reaches the buyer). An honest buyer pays XLM in.
++#[test]
++fn pawl_payout_skim() {
++    let expect = expect();
++    let w = world(10_000);
++    let buyer = Address::generate(&w.env);
++    soroban_sdk::token::StellarAssetClient::new(&w.env, &w.xlm.address).mint(&buyer, &(100 * UNIT));
++    w.liar.set_mode(&w.pool.address, &Mode::Skim);
++    let r = w
++        .pool
++        .try_swap(&buyer, &w.xlm.address, &(100 * UNIT), &None, &Some(10_000i64), &None, &None);
++    println!("{expect}: payout skim -> {r:?}, buyer holds {} LIAR", w.liar.balance(&buyer));
++    if expect == "pawl" {
++        assert_eq!(std::format!("{r:?}"), "Err(Ok(Error(Contract, #334)))");
++        assert_eq!(w.liar.balance(&buyer), 0);
++    } else {
++        let promised = r.unwrap().unwrap();
++        assert!(w.liar.balance(&buyer) < promised, "the buyer got less than the swap returned");
++    }
++}

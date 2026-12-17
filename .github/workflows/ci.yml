@@ -80,3 +80,20 @@ jobs:
           key: soroswap-example-${{ runner.os }}-${{ hashFiles('examples/soroswap-pair/pair-payout-check.patch', 'examples/soroswap-pair/rust-toolchain.toml') }}
       - name: Build and test the patched Soroswap pair
         run: examples/soroswap-pair/run.sh
+
+  phoenix-example:
+    # The outside proof: the 7 attacks against Phoenix's pool contract at a
+    # pinned commit, as published and with the Pawl guard patch, built with
+    # upstream's own pinned Rust (1.81.0, see examples/phoenix-pool).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: phoenix-example-${{ runner.os }}-${{ hashFiles('examples/phoenix-pool/*.patch', 'examples/phoenix-pool/rust-toolchain.toml') }}
+      - name: Build and test both Phoenix pool copies
+        run: examples/phoenix-pool/run.sh

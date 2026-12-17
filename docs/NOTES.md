@@ -454,6 +454,11 @@ identical): 44.2 s to 45.5 s cold (4 runs), 24.2 s to 30.4 s warm (3 runs).
 A slower machine, a cold Rust install or slower friendbot would explain more
 than that, but I have not measured it.
 
+Gate 6 re-measure (17 Dec 2026, same container, fresh clone, new keys,
+prebuilt): 47.0 s, 44.6 s, 45.0 s cold; 25.4 s, 29.9 s warm; `npm ci` 4.8 s.
+An outside QA run saw 44 s and 48.5 s, so the stated cold range is now 44 s to
+49 s.
+
 ### Page and README (G5.1, G5.4, G5.6)
 
 - Hosted page checked read-only: https://pawl-rho.vercel.app answered 200.

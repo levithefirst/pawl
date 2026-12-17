@@ -4,7 +4,7 @@ I built a pool that counts its own money before and after every swap. If the num
 **Who it is for:** liquidity providers, teams that run Soroban pools, and anyone who lists new coins in one.  
 **Try it in 10 seconds:** open https://pawl-rho.vercel.app and press Run the Dec 6 attack. No wallet, no login.  
 The hosted page replays real recorded testnet transactions, each linked to the explorer.  
-**Run it locally:** `npm run demo:recorded` plays the same recording with no setup. For a live run on testnet, `npm run setup` (44 s to 46 s from a fresh clone, 24 s to 30 s with existing keys, in my runs) and then `npm run demo`; a live run finishes in about 18 to 20 s.  
+**Run it locally:** `npm run demo:recorded` plays the same recording with no setup. For a live run on testnet, `npm run setup` (44 s to 49 s from a fresh clone, 24 s to 30 s with existing keys, in my runs and an outside QA run) and then `npm run demo`; a live run finishes in about 18 to 20 s.  
 **Proof:** 7 drain attempts replayed on testnet: the unguarded pool lost 99.9999999% of its test reserves, the guarded pool refused 7 of 7, 0 drained. `npm run replay` prints all 14 transaction hashes.  
 **Second proof, in a pool I did not write:** the same 7 attacks on testnet at Phoenix's open-source pool contract. As published it paid 4 of 7 (301.3721016 XLM out for 90.0000001 LIAR that arrived); with the Pawl guard patched in, 0 of 7. Under Phoenix's real 10% spread cap, 20 small phantom swaps all paid (623.1105179 XLM out, 0 LIAR arrived); with the guard, 0 of 20. Kept apart from the Proof Line. Section 7.  
 **How to run:** git clone https://github.com/levithefirst/pawl && cd pawl && npm ci && npm run setup && npm run replay (Stellar testnet, accounts funded by the setup script).  
@@ -243,10 +243,12 @@ and replay wait on the network more than on your machine.
    CI checks a fresh build gives the same bytes), so it compiles nothing and
    needs no Rust. `npm run setup -- --build` builds from source instead.
    Measured on 17 Dec 2026 on a 4 core container:
-   - fresh clone, new keys, prebuilt WASM: 44.2 s to 45.5 s (4 runs);
+   - fresh clone, new keys, prebuilt WASM: 44.2 s to 47.0 s (7 runs, 4 on
+     the first measure and 3 on a re-measure), and 44 s and 48.5 s in an
+     outside QA run, so 44 s to 49 s;
    - fresh clone, new keys, empty cargo cache, `--build`: 74.6 s to 85.2 s
      (3 runs), of which the build took 31.5 s to 40.1 s;
-   - again with the same keys (warm): 24.2 s to 30.4 s (3 runs).
+   - again with the same keys (warm): 24.2 s to 30.4 s (5 runs).
    Funding new keys with friendbot takes about 19 s of a cold run. `npm ci`
    took 4.0 s to 10.2 s. My last run ended:
    ```

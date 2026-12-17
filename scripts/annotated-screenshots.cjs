@@ -16,9 +16,23 @@ async function annotate(page, items) {
       const tag = document.createElement('div');
       tag.className = 'annot';
       tag.textContent = it.n + '  ' + it.text;
-      const left = it.side === 'right' ? r.right + sx - 6 : r.left + sx - 6;
-      Object.assign(tag.style, { position: 'absolute', left: left + 'px', top: (it.below ? r.bottom + sy + 10 : r.top + sy - 40) + 'px', background: '#c2185b', color: '#fff', font: '600 15px/1.2 system-ui, sans-serif', padding: '6px 10px', borderRadius: '8px', zIndex: 9999, whiteSpace: 'nowrap', transform: it.side === 'right' ? 'translateX(-100%)' : 'none' });
+      Object.assign(tag.style, { position: 'absolute', background: '#c2185b', color: '#fff', font: '600 15px/1.2 system-ui, sans-serif', padding: '6px 10px', borderRadius: '8px', zIndex: 9999, whiteSpace: 'nowrap' });
       document.body.appendChild(box); document.body.appendChild(tag);
+      const h = tag.getBoundingClientRect().height;
+      let left, top, shift = false;
+      if (it.rightOf) {
+        // In the empty space to the right of another element, level with this one.
+        const a = document.querySelector(it.rightOf).getBoundingClientRect();
+        left = a.right + sx + 24; top = r.top + sy + (r.height - h) / 2;
+      } else if (it.inside) {
+        // Inside the box at its right edge, where the cards and lines are empty.
+        left = r.right + sx - 14; shift = true;
+        top = it.inside === 'middle' ? r.top + sy + (r.height - h) / 2 : r.top + sy + 12;
+      } else {
+        left = it.side === 'right' ? r.right + sx - 6 : r.left + sx - 6; shift = it.side === 'right';
+        top = it.below ? r.bottom + sy + 10 : r.top + sy - 40;
+      }
+      Object.assign(tag.style, { left: left + 'px', top: top + 'px', transform: shift ? 'translateX(-100%)' : 'none' });
     }
   }, items);
 }
@@ -36,7 +50,7 @@ async function shotBetween(page, file, topSel, bottomSel, pad = 50) {
   await page.waitForFunction(() => !document.getElementById('run').disabled);
   // 1. before: reset to the starting state is what the page shows before a press? It shows the last run's verdicts; use the pools and button.
   await annotate(page, [
-    { n: 1, sel: '#run', text: 'Press to replay the 7 attacks', below: true },
+    { n: 1, sel: '#run', text: 'Press to replay the 7 attacks', rightOf: '#tx-count-link' },
     { n: 2, sel: '#pool-plain', text: 'Ordinary pool: 1,000 XLM', below: true },
     { n: 3, sel: '#pool-pawl', text: 'Pawl pool: the same, plus the guard', below: true },
   ]);
@@ -60,9 +74,9 @@ async function shotBetween(page, file, topSel, bottomSel, pad = 50) {
   await page.waitForFunction(() => /^7 drain attempts/.test(document.getElementById('proof-line').textContent || ''), null, { timeout: 30000 });
   await page.waitForTimeout(800);
   await annotate(page, [
-    { n: 6, sel: '#vcard-plain', text: 'Drained to 0.0000001 XLM' },
-    { n: 7, sel: '#vcard-pawl', text: 'Refused 7 of 7', side: 'right' },
-    { n: 8, sel: '#proof-scope', text: 'What is out of scope, linked', below: true },
+    { n: 6, sel: '#vcard-plain', text: 'Drained to 0.0000001 XLM', inside: 'top' },
+    { n: 7, sel: '#vcard-pawl', text: 'Refused 7 of 7', inside: 'top' },
+    { n: 8, sel: '#proof-scope', text: 'What is out of scope, linked', inside: 'middle' },
   ]);
   await shotBetween(page, 'annotated-3-after.png', '.verdicts', '#proof-scope', 60);
   await page.evaluate(() => document.querySelectorAll('.annot').forEach((e) => e.remove()));

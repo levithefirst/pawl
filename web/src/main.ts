@@ -13,6 +13,7 @@ import verifyJson from "../../data/replay-verify.json";
 import poolPawlSource from "../../contracts/pool_pawl/src/lib.rs?raw";
 import checkerText from "../../data/pawl-check-results.txt?raw";
 import outsideJson from "../../data/outside-replay.json";
+import cappedJson from "../../data/outside-capped-replay.json";
 import type { OutsideReplay, OutsideResult } from "../../scripts/lib/outside.ts";
 import { ICONS } from "./icons.ts";
 import { checkerSample, checkerVerdicts, extractSnippet } from "./extract.ts";
@@ -24,6 +25,7 @@ interface VerifyFile {
   verifiedAt: string;
   lines: { pool: string; n: number; hash: string; ok: boolean }[];
   outside?: { matched: number; total: number; lines: { hash: string; ok: boolean }[] };
+  outsideCapped?: { matched: number; total: number; lines: { hash: string; ok: boolean }[] };
 }
 
 const recorded = recordedJson as unknown as ReplayResults;
@@ -568,8 +570,8 @@ function outsideCell(r: OutsideResult | undefined, verified: Map<string, boolean
       : r.errorCode === 300
         ? "Refused #300 by its own spread limit"
         : r.n === 7
-          ? "Refused by its own input check (a trap)"
-          : "Refused by an overflow in its own spread math (a trap)";
+          ? "Refused by its own input check (a trap, cause from the Rust tests)"
+          : "Refused by an overflow in its own spread math (a trap, cause from the Rust tests)";
   return `<span class="res-fail">${ICONS.shield} ${why}</span>. ${link}${v}`;
 }
 
@@ -589,11 +591,37 @@ function showOutside(): void {
   $("outside-summary").textContent =
     `Phoenix as published paid ${u.paid} of ${o.results.filter((r) => r.copy === "upstream").length} and lost ${coins(u.xlmLost)} XLM for ${coins(u.liarReceived)} LIAR that really arrived. ` +
     `With the guard it paid ${p.paid} of ${o.results.filter((r) => r.copy === "pawl").length} and lost ${coins(p.xlmLost)} XLM.`;
+  const upAll = o.results.filter((r) => r.copy === "upstream");
+  $("outside-plain-count").textContent =
+    `Phoenix as published paid on ${u.paid} of ${upAll.length} attacks and refused ${upAll.length - u.paid} by its own checks.`;
+  $("outside-source").innerHTML = sourceLine(o, "replay", verifyFile.outside);
+
+  const c = cappedJson as unknown as OutsideReplay;
+  const cv = new Map((verifyFile.outsideCapped?.lines ?? []).map((l) => [l.hash, l.ok]));
+  const cn = [...new Set(c.results.map((r) => r.n))].sort((a, b) => a - b);
+  $("capped-table").querySelector("tbody")!.innerHTML = cn
+    .map((n) => {
+      const up = c.results.find((r) => r.copy === "upstream" && r.n === n);
+      const pw = c.results.find((r) => r.copy === "pawl" && r.n === n);
+      return `<tr><td class="mono">${n}</td><td>${outsideCell(up, cv)}</td><td>${outsideCell(pw, cv)}</td></tr>`;
+    })
+    .join("");
+  const cu = c.summary.upstream;
+  const cp = c.summary.pawl;
+  const claimed = c.results.filter((r) => r.copy === "upstream").reduce((t, r) => t + BigInt(r.claim), 0n);
+  $("capped-summary").textContent =
+    `Phoenix as published paid ${cu.paid} of ${cn.length} swaps and lost ${coins(cu.xlmLost)} XLM; ${coins(claimed.toString())} LIAR was claimed and ${coins(cu.liarReceived)} LIAR really arrived. ` +
+    `With the guard it refused ${cp.refused} of ${cn.length} with #333 and lost ${coins(cp.xlmLost)} XLM. The 10% cap only makes the lie smaller per swap; it does not stop it.`;
+  $("capped-source").innerHTML = sourceLine(c, "replay-capped", verifyFile.outsideCapped);
+}
+
+function sourceLine(o: OutsideReplay, cmd: string, v: { matched: number; total: number } | undefined): string {
   const ledgers = [...new Set(o.results.map((r) => r.ledger))].sort((a, b) => a - b);
-  const checked = verifyFile.outside ? ` Re-checked by npm run replay -- --verify: ${verifyFile.outside.matched} of ${verifyFile.outside.total} match.` : "";
-  $("outside-source").innerHTML =
-    `Run of ${new Date(o.runAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}, ${o.runAt.slice(11, 16)} UTC, ledgers ${ledgers[0]} to ${ledgers[ledgers.length - 1]}, by <code>npm run outside -- replay</code>.${checked} ` +
-    `Contracts: <a href="${EXPLORER_CONTRACT}${o.contracts.upstream.id}">Phoenix as published</a>, <a href="${EXPLORER_CONTRACT}${o.contracts.pawl.id}">Phoenix with the guard</a>.`;
+  const checked = v ? ` Re-checked by <code class="nowrap">npm run replay -- --verify</code>: ${v.matched} of ${v.total} match.` : "";
+  return (
+    `Run of ${new Date(o.runAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}, ${o.runAt.slice(11, 16)} UTC, ledgers ${ledgers[0]} to ${ledgers[ledgers.length - 1]}, by <code class="nowrap">npm run outside -- ${cmd}</code>.${checked} ` +
+    `Contracts: <a href="${EXPLORER_CONTRACT}${o.contracts.upstream.id}">Phoenix as published</a>, <a href="${EXPLORER_CONTRACT}${o.contracts.pawl.id}">Phoenix with the guard</a>.`
+  );
 }
 
 /* ---------- boot ---------- */

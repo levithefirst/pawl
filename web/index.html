@@ -202,13 +202,28 @@
           <h2 class="title" id="s10">Second proof: a real pool I did not write</h2>
           <p class="prose">The same 7 attacks, on testnet, at two copies of Phoenix's open-source pool contract (<code>Phoenix-Protocol-Group/phoenix-contracts</code> on GitHub, GPL-3.0, commit <code>aa9bfc0</code>): as published, and with the Pawl guard added as a small patch. Phoenix is not the pool hit on 6 Dec, and I do not claim it has a bug: it prices the payout from the claimed amount, which only a coin that lies in <code>transfer</code> can use. This is separate from the Proof Line above.</p>
           <p class="prose" id="outside-summary"></p>
+          <ul class="prose" id="outside-plain">
+            <li id="outside-plain-count"></li>
+            <li id="outside-plain-7">Attack 7 (the Dec 6 negative-transfer method) is stopped by Phoenix's own input check in both copies, so the main Proof Line, where Pawl refuses it with #103, is where Pawl's catch of that method is shown.</li>
+          </ul>
           <div class="table-scroll" tabindex="0" role="region" aria-label="Transactions of the outside proof">
             <table class="data" id="outside-table">
               <thead><tr><th>#</th><th>Attack</th><th>Phoenix as published</th><th>Phoenix with the Pawl guard</th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
+          <p class="caption prose" id="outside-traps">Rows marked "a trap": the chain only shows a generic trap (<code>UnreachableCodeReached</code>). The cause named here comes from the example's Rust tests, not from the chain.</p>
           <p class="caption prose" id="outside-source"></p>
+          <h3 class="subtitle" id="s10b">Under Phoenix's real 10% spread cap</h3>
+          <p class="prose">The 7-attack copies above allow a 100% spread, so one big lie fits through. A real Phoenix pool caps the spread at 10%. So I deployed a second pair with <code>max_allowed_spread_bps</code> 1000 and sent 20 small phantom swaps at each: 50 LIAR claimed every time, <code>max_spread_bps</code> 1000, and the coin moves nothing.</p>
+          <p class="prose" id="capped-summary"></p>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Transactions of the 10% spread cap run">
+            <table class="data" id="capped-table">
+              <thead><tr><th>#</th><th>Phoenix as published</th><th>Phoenix with the Pawl guard</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="caption prose" id="capped-source"></p>
           <p class="caption prose">The patch, the tests (Phoenix's own 99 still pass in both copies) and how to rebuild both: <a data-repo href="https://github.com/levithefirst/pawl/tree/main/examples/phoenix-pool">examples/phoenix-pool</a>.</p>
         </section>
       </main>

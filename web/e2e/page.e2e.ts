@@ -234,6 +234,28 @@ test("the outside proof shows every recorded Phoenix transaction, apart from the
   await page.context().close();
 });
 
+test("the 10% spread cap run shows all 20 swaps per copy with the recorded totals", async () => {
+  const capped = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "outside-capped-replay.json"), "utf8")) as {
+    spreadCapBps: number;
+    results: { link: string }[];
+    summary: { upstream: { paid: number }; pawl: { refused: number } };
+  };
+  assert.equal(capped.spreadCapBps, 1000);
+  const page = await open(1280, 900);
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.querySelectorAll("#capped-table tbody tr").length > 0);
+  assert.equal(await page.locator("#capped-table tbody tr").count(), 20);
+  const hrefs = await page.locator("#capped-table a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  assert.deepEqual(new Set(hrefs), new Set(capped.results.map((r) => r.link)));
+  const summary = (await page.textContent("#capped-summary")) ?? "";
+  assert.match(summary, new RegExp(`paid ${capped.summary.upstream.paid} of 20`));
+  assert.match(summary, new RegExp(`refused ${capped.summary.pawl.refused} of 20 with #333`));
+  assert.match((await page.textContent("#outside-plain-count")) ?? "", /paid on 4 of 7 attacks and refused 3 by its own checks/);
+  // The command in the caption must never break at its dashes.
+  assert.equal(await page.locator("#outside-source code.nowrap").first().evaluate((el) => getComputedStyle(el).whiteSpace), "nowrap");
+  await page.context().close();
+});
+
 test("next to the Proof Line, the balance() limit is called out of scope and linked", async () => {
   const page = await open(390, 844);
   await page.goto(base, { waitUntil: "domcontentloaded" });

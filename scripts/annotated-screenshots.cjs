@@ -82,8 +82,8 @@ async function shotBetween(page, file, topSel, bottomSel, pad = 50) {
   await page.evaluate(() => document.querySelectorAll('.annot').forEach((e) => e.remove()));
   await page.locator('#limit-fullliar').scrollIntoViewIfNeeded();
   await annotate(page, [
-    { n: 9, sel: '#limit-fullliar', text: 'The known limit: a coin that lies in balance() too' },
-    { n: 10, sel: '.limit-run', text: 'Shown on testnet, not counted in the Proof Line', below: true },
+    { n: 9, sel: '#limit-fullliar', text: 'The known limit: a coin that lies in balance() too', rightOf: '.limit-run' },
+    { n: 10, sel: '.limit-run', text: 'Shown on testnet, not counted in the Proof Line', rightOf: '.limit-run' },
   ]);
   await shotBetween(page, 'annotated-4-limit.png', 'section[aria-labelledby="s7"]', '.limit-run', 60);
   await b.close();

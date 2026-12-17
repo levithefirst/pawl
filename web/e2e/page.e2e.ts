@@ -219,3 +219,12 @@ for (const [w, h] of [
     }
   }
 }
+
+test("next to the Proof Line, the balance() limit is called out of scope and linked", async () => {
+  const page = await open(390, 844);
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  assert.match((await page.textContent("#proof-scope")) ?? "", /lies in balance\(\)/);
+  assert.equal(await page.getAttribute("#proof-scope a", "href"), "#limit-fullliar");
+  assert.match((await page.textContent("#limit-fullliar")) ?? "", /also lies in balance\(\)/);
+  await page.context().close();
+});

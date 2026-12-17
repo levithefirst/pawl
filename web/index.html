@@ -55,6 +55,7 @@
             </div>
             <p class="proof-line mono" id="proof-line"></p>
             <p class="caption" id="proof-source"></p>
+            <p class="caption" id="proof-scope">Out of scope for this count: a coin that also lies in <code>balance()</code>. <a href="#limit-fullliar">See that limit, with its own testnet run</a>.</p>
           </div>
         </section>
 
@@ -145,7 +146,7 @@
           <div class="limits prose">
             <h2 class="title" id="s7"><span data-icon="warn"></span>What Pawl cannot catch</h2>
             <ul>
-              <li><b>A token that also lies in <code>balance()</code>.</b> The test <code>full_liar_fools_balance_check</code> shows the Pawl pool pays real XLM to such a token. The guard trusts the balance it reads.</li>
+              <li id="limit-fullliar"><b>A token that also lies in <code>balance()</code>.</b> The test <code>full_liar_fools_balance_check</code> shows the Pawl pool pays real XLM to such a token. The guard trusts the balance it reads.</li>
               <li><b>Bugs in the pool's own math.</b> The guard checks coins in and out, not the price formula.</li>
               <li><b>Bad prices.</b> A swap at a manipulated or stale price is still a swap that adds up.</li>
               <li><b>A stolen or careless admin key.</b> An admin can still do whatever the pool lets an admin do.</li>

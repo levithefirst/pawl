@@ -9,7 +9,24 @@ is the aim). Only your swap function changes.
 
 ## Steps
 
-**1. Add the crate.** One line in your pool's `Cargo.toml`:
+**1. Add the crate.** One line in your pool's `Cargo.toml`, a git dependency
+pinned to a commit of this repo (the guard has not changed since this one):
+
+```toml
+pawl_guard = { git = "https://github.com/levithefirst/pawl", rev = "e6ac64491c541fdb5404c203931d7f615bde02aa" }
+```
+
+This works once the repo is public; while it is private, cargo cannot fetch
+it. Pin a commit (`rev`) or a tag (`tag`), never a branch, so the guard you
+tested is the guard you ship. I checked this form by building a small
+Soroban contract with `stellar contract build` against the same commit (from a
+local clone, as the repo is private). Your contract needs
+`soroban-sdk = "=30.0.0"`, the version the guard is built with, and
+`overflow-checks = true` in `[profile.release]`, which the Stellar CLI asks
+for anyway.
+
+Working inside this repo (a new pool under `contracts/`), use the path form
+instead:
 
 ```toml
 pawl_guard = { path = "../../crates/pawl_guard" }
@@ -72,6 +89,47 @@ and move nothing. This repo's `contracts/liar_token` does that per sender, and
 A worked example in a pool written by someone else, without the crate (the
 same checks written inline in one function, `do_swap`, +41 and -27 lines, plus 4 lines for the two error codes):
 `examples/phoenix-pool/pawl-guard.patch`.
+
+## Which tokens it fits
+
+The guard compares what a coin says it moved with what the pool's own balance
+shows. That decides which coins it fits:
+
+- **Honest standard tokens and Stellar Asset Contracts (SACs) pass.** A coin
+  that moves exactly what `transfer` is asked to move never trips the guard.
+  `pawl-check` gives PASS on native XLM's SAC and on the honest test token
+  (`data/pawl-check-results.txt`), and on 22 of the 25 third party testnet
+  tokens in the README's scan (the other 3 were UNKNOWN, not SUSPECT).
+- **Fee-on-transfer and other short-delivering tokens are refused with #100,
+  by design.** If a coin keeps part of every transfer, less arrives than was
+  claimed, and the guard cannot tell a fee from a lie. A pool team that wants
+  to list such a coin has two honest options: keep it out of the guarded pool
+  (a separate pool, with its own risk stated to traders), or change the pool
+  so the trader states what is expected to arrive after the coin's fee and the
+  guard measures against that (the measured amount is still what prices the
+  swap). Do not loosen the check by a tolerance: a lie smaller than the
+  tolerance would then be paid every time.
+- **A coin that also lies in `balance()` (FullLiar) is out of scope.** It can
+  make both readings agree with its claim, so no check that asks the coin can
+  catch it. See "What the guard cannot catch" and the checklist below.
+
+### Checklist for the FullLiar limit
+
+The guard cannot help here, so this is up to the pool team:
+
+1. List only coins whose code you have read: an allowlist of token contract
+   WASM hashes, not just contract ids, so an upgraded contract has to be
+   approved again.
+2. Run `npm run pawl-check -- <contract id>` before listing, and again after
+   any upgrade of the coin. Anything but PASS means do not list.
+3. Prefer SACs (classic Stellar assets wrapped by the network), whose
+   `transfer` and `balance` the network itself implements.
+4. Watch reserves against an independent source (for example the coin's
+   events or a separate indexer), and pause the pool if they drift.
+5. Cap the size of a single swap, so one bad coin cannot empty a pool in one
+   transaction.
+6. Keep the guard in the pool anyway: it still stops every coin that lies in
+   `transfer` but not in `balance()`.
 
 ## Error codes, and what to do about each
 

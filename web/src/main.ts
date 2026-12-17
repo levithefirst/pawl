@@ -711,7 +711,7 @@ function renderHeroChart(): void {
     `<text class="val val-safe" x="${x(n) - 14}" y="${(y(safe[n]!) - 30).toFixed(1)}" text-anchor="end">${xlmFixed(safe[n]!)} XLM</text>` +
     `<text class="note" x="${x(n) - 14}" y="${(y(safe[n]!) - 14).toFixed(1)}" text-anchor="end">${refused} of ${n} refused #333</text>` +
     `</g></svg>`;
-  document.querySelector(".chart-icon")!.innerHTML = ICONS.shield;
+  document.querySelector(".chart-icon")!.innerHTML = '<svg aria-hidden="true" focusable="false"><use href="#pawl-mark"/></svg>';
 }
 
 /* ---------- boot ---------- */

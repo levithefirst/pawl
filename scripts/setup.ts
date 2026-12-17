@@ -7,8 +7,6 @@
  * data/deployments.json. Friendbot is only ever called here, never in the
  * replay path.
  */
-import fs from "node:fs";
-import path from "node:path";
 import { execFileSync } from "node:child_process";
 import type { Keypair } from "@stellar/stellar-sdk";
 import {
@@ -16,7 +14,6 @@ import {
   RPC_URL,
   SEED,
   FEE_BPS,
-  WASM_DIR,
   ROOT,
   EXPLORER_CONTRACT,
 } from "./lib/config.ts";
@@ -37,6 +34,7 @@ import {
 import { ATTACKS, Mode } from "./lib/plan.ts";
 import { addr, i128, str, u32 } from "./lib/scval.ts";
 import { saveDeployments, type Deployments } from "./lib/deployments.ts";
+import { builtWasm, usablePrebuilt, type ContractName } from "./lib/prebuilt.ts";
 
 const log = (s: string): void => console.log(s);
 const setupTxs: { label: string; hash: string }[] = [];
@@ -45,10 +43,18 @@ const record = (label: string, o: TxOutcome): TxOutcome => {
   return o;
 };
 
-function ensureWasm(): Record<"liar_token" | "pool_plain" | "pool_pawl" | "pawl_probe", Buffer> {
-  const names = ["liar_token", "pool_plain", "pool_pawl", "pawl_probe"] as const;
-  // Always build (incremental, fast when nothing changed) so what we deploy
-  // is exactly the source in this checkout.
+function ensureWasm(): Record<ContractName, Buffer> {
+  // Prebuilt WASM in wasm/ is used only when this checkout's contract sources
+  // hash to the manifest's and every file matches its sha256 (CI checks a
+  // fresh build is byte for byte the same). Otherwise, or with --build, build.
+  if (!process.argv.includes("--build")) {
+    const pre = usablePrebuilt();
+    if ("wasm" in pre) {
+      log("Using the prebuilt contract WASM in wasm/ (sources unchanged, sha256 checked). npm run setup -- --build builds from source.");
+      return pre.wasm;
+    }
+    log(`Not using wasm/: ${pre.reason}.`);
+  }
   log("Building contracts with `stellar contract build` ...");
   try {
     execFileSync("stellar", ["contract", "build"], { cwd: ROOT, stdio: "pipe" });
@@ -56,12 +62,7 @@ function ensureWasm(): Record<"liar_token" | "pool_plain" | "pool_pawl" | "pawl_
     const err = e as { stderr?: Buffer };
     throw new Error(`stellar contract build failed:\n${err.stderr?.toString() ?? String(e)}`);
   }
-  const missing = names.filter((n) => !fs.existsSync(path.join(WASM_DIR, `${n}.wasm`)));
-  if (missing.length) throw new Error(`Build did not produce ${missing.join(", ")}`);
-  return Object.fromEntries(names.map((n) => [n, fs.readFileSync(path.join(WASM_DIR, `${n}.wasm`))])) as Record<
-    (typeof names)[number],
-    Buffer
-  >;
+  return builtWasm();
 }
 
 /** XLM the admin needs: 1,000 for each of the three pools, plus room for fees and resets. */

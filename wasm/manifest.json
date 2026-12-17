@@ -1,0 +1,15 @@
+{
+  "note": "Written by `npm run wasm:pin`. setup uses these files only while sourceHash matches the checkout; CI checks a fresh build gives the same sha256.",
+  "sourceHash": "71f357341747671a57e66ac6b3cddff7da860b4828eb2bc87c54f70aca272c44",
+  "builtWith": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "stellarCli": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+    "target": "wasm32v1-none"
+  },
+  "files": {
+    "liar_token": "96f98c5e35eefb5028c3d381d7f952dd9e189acbb2c330f429e0d8466983ec61",
+    "pool_plain": "920baab4508f9819b0989e9b09c4dcb969d26d3206e61d52f2bd4394a0351a0d",
+    "pool_pawl": "e6fdd3011dc37d43921896c31a39cf4d87febb39da5915e7cebe7e8b23ed78e3",
+    "pawl_probe": "cf19ab7fd50e6409c745b30ff0f7242866c9c494f628c7cd985d1ade965945f5"
+  }
+}

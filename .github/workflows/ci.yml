@@ -46,6 +46,8 @@ jobs:
       - run: npm ci
       - name: Build contracts
         run: npm run build:contracts
+      - name: The committed wasm/ is exactly what this source builds
+        run: npm run wasm:check
       - name: Rust tests
         run: npm run test:rust
       - name: Clippy (warnings are errors)

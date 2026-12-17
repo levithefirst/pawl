@@ -4,6 +4,8 @@
  *
  *   npm run outside -- setup     deploy LIAR and both pool copies, seed them
  *   npm run outside -- replay    send the 7 drain attempts at both copies
+ *   npm run outside -- setup-capped    a second pair with a 10% spread cap
+ *   npm run outside -- replay-capped   20 phantom swaps of 50 LIAR at each
  *   npm run outside -- verify    re-check every recorded hash on chain
  *
  * Needs examples/phoenix-pool/run.sh to have built the WASM first. TESTNET
@@ -33,6 +35,8 @@ import { addr, i128, str, u32 } from "./lib/scval.ts";
 import { formatCoins } from "./lib/summary.ts";
 import {
   COPIES,
+  OUTSIDE_CAPPED_DEPLOYMENTS_FILE,
+  OUTSIDE_CAPPED_RESULTS_FILE,
   OUTSIDE_DEPLOYMENTS_FILE,
   OUTSIDE_RESULTS_FILE,
   OUTSIDE_WASM_DIR,
@@ -67,7 +71,7 @@ function wasmFile(copy: Copy, name: string): Buffer {
   return fs.readFileSync(f);
 }
 
-async function setup(): Promise<void> {
+async function setup(spreadCapBps = 10_000, file = OUTSIDE_DEPLOYMENTS_FILE): Promise<void> {
   await assertTestnet();
   const acc = loadOrCreateOutsideAccounts(true);
   const setupTxs: { label: string; hash: string }[] = [];
@@ -120,7 +124,7 @@ async function setup(): Promise<void> {
     swap_fee_bps: 0,
     max_allowed_slippage_bps: 5_000,
     default_slippage_bps: 2_500,
-    max_allowed_spread_bps: 10_000,
+    max_allowed_spread_bps: spreadCapBps,
     max_referral_bps: 5_000,
     ctor_default_slippage_bps: 100,
     ctor_max_allowed_fee_bps: 1_000,
@@ -239,10 +243,10 @@ async function setup(): Promise<void> {
     },
     setupTxs,
   };
-  saveJson(OUTSIDE_DEPLOYMENTS_FILE, d);
+  saveJson(file, d);
   log(`Done. Pool upstream ${EXPLORER_CONTRACT}${pUp.contractId}`);
   log(`     Pool with Pawl ${EXPLORER_CONTRACT}${pPawl.contractId}`);
-  log("Wrote data/outside-deployments.json.");
+  log(`Wrote ${path.relative(ROOT, file)}.`);
 }
 
 async function balance(token: string, holder: string, src: string): Promise<bigint> {
@@ -349,6 +353,113 @@ async function replay(): Promise<void> {
   console.log(`\nFinished in ${(out.durationMs / 1000).toFixed(1)}s. Wrote data/outside-replay.json.`);
 }
 
+/** The capped run: 20 swaps of 50 LIAR each, max_spread 10%, from the Phantom attacker. */
+export const CAPPED_SPREAD_BPS = 1_000;
+export const CAPPED_SWAPS = 20;
+export const CAPPED_CLAIM = 50n * ONE;
+
+async function replayCapped(): Promise<void> {
+  await assertTestnet();
+  const d = loadJson<OutsideDeployments>(OUTSIDE_CAPPED_DEPLOYMENTS_FILE, "Run `npm run outside -- setup-capped` first.");
+  if (d.pool.max_allowed_spread_bps !== CAPPED_SPREAD_BPS) throw new Error("data/outside-capped-deployments.json is not a 10% cap deployment.");
+  const acc = loadOrCreateOutsideAccounts(false);
+  if (acc.admin.publicKey() !== d.accounts.admin) throw new Error("Outside keys in .env.testnet do not match data/outside-capped-deployments.json. Run `npm run outside -- setup-capped`.");
+  const src = d.accounts.admin;
+  const { liar, xlm } = d.contracts;
+  const before: Record<Copy, { xlm: bigint; liar: bigint }> = { upstream: { xlm: 0n, liar: 0n }, pawl: { xlm: 0n, liar: 0n } };
+  for (const c of COPIES) {
+    const id = d.contracts[c].id;
+    before[c] = { xlm: await balance(xlm.id, id, src), liar: await balance(liar.id, id, src) };
+    if (before[c].xlm !== SEED || before[c].liar !== SEED) {
+      throw new Error(`The capped ${c} pool is not at 1,000 LIAR and 1,000 XLM (an earlier run). Run \`npm run outside -- setup-capped\` for fresh copies.`);
+    }
+  }
+  console.log(`Phoenix pool under a ${CAPPED_SPREAD_BPS / 100}% spread cap on Stellar TESTNET: ${CAPPED_SWAPS} phantom swaps of ${formatCoins(CAPPED_CLAIM)} LIAR at each copy.\n`);
+  const t = Date.now();
+  const results: OutsideResult[] = [];
+  const phantom = ATTACKS[0];
+  if (!phantom || phantom.mode !== "PhantomTransfer") throw new Error("attack 1 is expected to be the phantom deposit");
+  const runCopy = async (copy: Copy): Promise<void> => {
+    const kp = acc.attackers[copy][0];
+    if (!kp) throw new Error("no phantom attacker key");
+    const poolId = d.contracts[copy].id;
+    for (let k = 1; k <= CAPPED_SWAPS; k++) {
+      let o: TxOutcome;
+      try {
+        o = await invoke(kp, poolId, "swap", swapArgs(kp.publicKey(), liar.id, CAPPED_CLAIM, CAPPED_SPREAD_BPS));
+      } catch (e) {
+        if (!(e instanceof SimulationRefused)) throw e;
+        o = await sendRefusedSwap({
+          attacker: kp,
+          honest: d.accounts.honest,
+          poolId,
+          liarId: liar.id,
+          sink: d.accounts.sink,
+          claim: CAPPED_CLAIM,
+          honestAmount: HONEST_TEMPLATE_AMOUNT,
+          maxSpreadBps: CAPPED_SPREAD_BPS,
+        });
+      }
+      const full = await server.getTransaction(o.hash);
+      const meta = full.status === "NOT_FOUND" ? undefined : full.resultMetaXdr;
+      const r: OutsideResult = {
+        copy,
+        n: k,
+        name: `Phantom swap ${k} of ${CAPPED_SWAPS}`,
+        claim: CAPPED_CLAIM.toString(),
+        hash: o.hash,
+        ledger: o.ledger,
+        status: o.status === "SUCCESS" ? "SUCCEEDED" : "FAILED",
+        ...(o.contractErrorCode !== undefined ? { errorCode: o.contractErrorCode, errorName: PHOENIX_ERRORS[o.contractErrorCode] ?? "" } : {}),
+        ...(o.contractErrorCode === undefined && full.status === "FAILED" ? { trap: trapFromFailed(full) ?? "" } : {}),
+        ...(o.status === "SUCCESS" ? { payout: String(o.returnValue) } : {}),
+        poolXlmDelta: meta ? balanceDeltaFromMeta(meta, xlm.id, poolId).toString() : "0",
+        poolLiarDelta: meta ? balanceDeltaFromMeta(meta, liar.id, poolId).toString() : "0",
+        link: `${EXPLORER_TX}${o.hash}`,
+      };
+      results.push(r);
+      log(`${copy.padEnd(8)} swap ${String(k).padStart(2)} ${r.status} in ledger ${r.ledger}${r.errorCode !== undefined ? ` #${r.errorCode}` : r.status === "FAILED" ? ` (${r.trap ?? "no contract code"})` : ` paid ${formatCoins(BigInt(r.payout ?? "0"))} XLM`}  ${o.hash}`);
+    }
+  };
+  await Promise.all(COPIES.map(runCopy));
+  results.sort((x, y) => (x.copy === y.copy ? x.n - y.n : x.copy === "upstream" ? -1 : 1));
+  const pools = {} as OutsideReplay["pools"];
+  const summary = {} as OutsideReplay["summary"];
+  for (const c of COPIES) {
+    const id = d.contracts[c].id;
+    const xa = await balance(xlm.id, id, src);
+    const la = await balance(liar.id, id, src);
+    pools[c] = { xlmBefore: before[c].xlm.toString(), xlmAfter: xa.toString(), liarBefore: before[c].liar.toString(), liarAfter: la.toString() };
+    const mine = results.filter((r) => r.copy === c);
+    summary[c] = {
+      paid: mine.filter((r) => r.status === "SUCCEEDED").length,
+      refused: mine.filter((r) => r.status === "FAILED").length,
+      xlmLost: (before[c].xlm - xa).toString(),
+      liarReceived: (la - before[c].liar).toString(),
+    };
+  }
+  const out: OutsideReplay = {
+    runAt: new Date().toISOString(),
+    durationMs: Date.now() - t,
+    rpcUrl: RPC_URL,
+    source: d.source,
+    contracts: d.contracts,
+    results,
+    pools,
+    summary,
+    spreadCapBps: CAPPED_SPREAD_BPS,
+  };
+  saveJson(OUTSIDE_CAPPED_RESULTS_FILE, out);
+  console.log("");
+  for (const c of COPIES) {
+    const s = summary[c];
+    console.log(
+      `${c === "upstream" ? "Phoenix pool, upstream     " : "Phoenix pool, Pawl guard   "}: ${s.paid} paid, ${s.refused} refused; lost ${formatCoins(BigInt(s.xlmLost))} XLM, received ${formatCoins(BigInt(s.liarReceived))} LIAR`,
+    );
+  }
+  console.log(`\nFinished in ${(out.durationMs / 1000).toFixed(1)}s. Wrote data/outside-capped-replay.json.`);
+}
+
 export interface OutsideVerifyLine {
   copy: string;
   n: number;
@@ -420,23 +531,42 @@ export async function verifyOutside(file: OutsideReplay): Promise<OutsideVerifyL
 }
 
 async function verify(): Promise<void> {
-  const file = loadJson<OutsideReplay>(OUTSIDE_RESULTS_FILE, "Run `npm run outside -- replay` first.");
+  await verifyOne(OUTSIDE_RESULTS_FILE, "Run `npm run outside -- replay` first.");
+  if (fs.existsSync(OUTSIDE_CAPPED_RESULTS_FILE)) {
+    console.log("");
+    await verifyOne(OUTSIDE_CAPPED_RESULTS_FILE, "");
+  }
+}
+
+async function verifyOne(name: string, hint: string): Promise<void> {
+  const file = loadJson<OutsideReplay>(name, hint);
   const lines = await verifyOutside(file);
   for (const l of lines) {
-    console.log(`  ${l.ok ? "OK  " : "FAIL"} ${l.copy.padEnd(8)} ${l.n === 0 ? "pool    " : `attack ${l.n}`}  ${l.hash}  checked: ${l.checked.join(", ")}`);
+    console.log(`  ${l.ok ? "OK  " : "FAIL"} ${l.copy.padEnd(8)} ${l.n === 0 ? "pool    " : `${file.spreadCapBps !== undefined ? "swap" : "attack"} ${l.n}`}  ${l.hash}  checked: ${l.checked.join(", ")}`);
     for (const p of l.problems) console.log(`         ${p}`);
   }
   const bad = lines.filter((l) => !l.ok).length;
-  console.log(`\n${lines.length - bad} of ${lines.length} outside checks match data/outside-replay.json.`);
+  console.log(`\n${lines.length - bad} of ${lines.length} outside checks match ${path.relative(ROOT, name)}.`);
   if (bad > 0) process.exit(1);
 }
 
 const isMain = process.argv[1] !== undefined && path.resolve(process.argv[1]).endsWith(path.join("scripts", "outside.ts"));
 if (isMain) {
   const cmd = process.argv[2];
-  const run = cmd === "setup" ? setup : cmd === "replay" ? replay : cmd === "verify" ? verify : undefined;
+  const run =
+    cmd === "setup"
+      ? () => setup()
+      : cmd === "setup-capped"
+        ? () => setup(CAPPED_SPREAD_BPS, OUTSIDE_CAPPED_DEPLOYMENTS_FILE)
+        : cmd === "replay"
+          ? replay
+          : cmd === "replay-capped"
+            ? replayCapped
+            : cmd === "verify"
+              ? verify
+              : undefined;
   if (!run) {
-    console.error("Usage: npm run outside -- setup | replay | verify");
+    console.error("Usage: npm run outside -- setup | replay | setup-capped | replay-capped | verify");
     process.exit(2);
   }
   run().catch((e: unknown) => {

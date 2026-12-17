@@ -1,0 +1,223 @@
+{
+  "network": "testnet",
+  "createdAt": "2026-12-17T09:11:40.795Z",
+  "source": {
+    "repo": "https://github.com/Phoenix-Protocol-Group/phoenix-contracts",
+    "commit": "aa9bfc000166e3ccdc30281b5181bbd8046fd35d",
+    "license": "GPL-3.0",
+    "example": "examples/phoenix-pool"
+  },
+  "wasm": {
+    "soroban_token_contract": {
+      "sha256": "0108c762ca6f8441564b0ef032dbb6a600f7f4de3df65f844e51d875979c51e2",
+      "uploadTx": "4780f081090f92e3ea625ad7ed68df19cf3ff513db87c4a09fb7c2de31f6f661"
+    },
+    "phoenix_stake": {
+      "sha256": "d2e0938fff7047a9faa7e1b30c606317b13a919862abe36581e31f1269f6f2da",
+      "uploadTx": "9a0a10d56a064df81ff64ec7a351ec55a3a314da3822e503b3219b5541bf2ab2"
+    },
+    "phoenix_pool_upstream": {
+      "sha256": "df841eb678e5d576ec1e3ca59f2a00a7a1f642c8535c9f033e1492ddfc09337e",
+      "uploadTx": "c66e58f6877aa1c8288cecc825a5022e40c5cfeb3903da49d6b93e67518f9056"
+    },
+    "phoenix_pool_pawl": {
+      "sha256": "5b662e262a330c529b841773248781391ba94cb5f9d2c0ab5a9db247df414421",
+      "uploadTx": "aa19911a5f9d4269121226aa827e89cbb50885397fdf1d38142bd43ee4bdd7fb"
+    },
+    "liar_token": {
+      "sha256": "96f98c5e35eefb5028c3d381d7f952dd9e189acbb2c330f429e0d8466983ec61",
+      "uploadTx": "57b1a823055e3388805b0f1d032590e0ff4f69956340f0d3472fb0db8936bf7a"
+    }
+  },
+  "contracts": {
+    "liar": {
+      "id": "CB3ZS4MQAFT4556KZ2JSNTE5UAAXFHWFM6TDIA3QMI4KNVOAV53DSJ3C",
+      "deployTx": "b3bc333ade339cb2ab192de4ee29124f6f8440361336b3281ead9d48e35573c6"
+    },
+    "xlm": {
+      "id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+    },
+    "upstream": {
+      "id": "CD62IVIKFEM64RPKGDLZQHL64OTFR62VEINYGB3ONNXXL2DUXVZYY2QP",
+      "deployTx": "be5c58e4f82164f1b318c273f390f56fa4ef3a0d00936df9d7c697173d228f1d",
+      "wasm": "df841eb678e5d576ec1e3ca59f2a00a7a1f642c8535c9f033e1492ddfc09337e"
+    },
+    "pawl": {
+      "id": "CCUDFWBZELZMSYNM2PDS6ZESQNEP55NYJKCNDKNUBETLQD4XZH7NPQB2",
+      "deployTx": "12f6a87c575e0f8122c7d8103d90361bfb78ef76139550ff484578e4ab36ae68",
+      "wasm": "5b662e262a330c529b841773248781391ba94cb5f9d2c0ab5a9db247df414421"
+    }
+  },
+  "pool": {
+    "swap_fee_bps": 0,
+    "max_allowed_slippage_bps": 5000,
+    "default_slippage_bps": 2500,
+    "max_allowed_spread_bps": 1000,
+    "max_referral_bps": 5000,
+    "ctor_default_slippage_bps": 100,
+    "ctor_max_allowed_fee_bps": 1000,
+    "token_a": "CB3ZS4MQAFT4556KZ2JSNTE5UAAXFHWFM6TDIA3QMI4KNVOAV53DSJ3C",
+    "token_b": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "fee_recipient": "GAXWQSDDIXR4QAN5MXOIHMNLPV3ZF3CTXAHRMIGBBUJ5RLLEALH3T6PT",
+    "factory_addr": "GAXWQSDDIXR4QAN5MXOIHMNLPV3ZF3CTXAHRMIGBBUJ5RLLEALH3T6PT"
+  },
+  "accounts": {
+    "admin": "GAXWQSDDIXR4QAN5MXOIHMNLPV3ZF3CTXAHRMIGBBUJ5RLLEALH3T6PT",
+    "honest": "GBRY4DJH4REC7HGTNFK43FLY646E7LAI5TSR2AIYP7VBOTQP3DEVIWV4",
+    "sink": "GCBGW3BIRLRWLJ35IEDW3IRGFEN242WMOYSRTPLLQKUXDTZTI63DP2GJ",
+    "attackers": {
+      "upstream": [
+        "GBHOLV7WANXTHQX7V4VAA7HQIDNTDB34TIYYELVBFONM2SFDULOLX65C",
+        "GD6OBG2LWIVJRPVYYEJCLGJQ3DFG5W7ZXZZ2YTJ7ASUBJY6G4LQSIAH5",
+        "GDAUMFRCIEN6ZWHKPOWLJJROP2EFB6P7WGBLGOMI5XUGT2QMAXZYNTFX",
+        "GCUK4DK2V7PSJYR6SGZFBUL3Z5K3DE4S77YKS2VS2LASRKDPUXJAMMWK",
+        "GBY4XMGMAAT7A4CILQD6QYG5T7JFSXD5WTVGYFN7VJZSZS5MG3RKDD4L",
+        "GBV7RVBSUVLIEJ4C7ECABNBPQDE5PWVNIEY7BI7PJSE26LTU3DVK4MBO",
+        "GBTCXYXYBA7WTHBSLHEPFR4GR6OI55IBFF5IZUBIRIDL6V7DU3JROOUL"
+      ],
+      "pawl": [
+        "GAF5IXDAKQESVB6WUJFVYSODUTQZZD73CJRAVOFXFPBWIEWXXMRVWXYZ",
+        "GDIOPOHVGE5AMGA4JXODPZ36HZUKLOMPPKHLEPOLJGQUEABRNRHYM45S",
+        "GBTXCXOWSBDJC5HRM72KEJZ7OIATVMYOZJJFTS6TFKODAE6DOSHYF3YO",
+        "GC43RFCGD4ITDUGELO7SQ3UYYUJ2RQZXDID45KYABTFM6L6QE3G2XVML",
+        "GBO3RGZLQD3Z6C5M6WFKJ2RU5PPEWI3LYKBS7AFJSBE27767JOH6LTGB",
+        "GD7ZO3SAWBHGB6ZW4JQ3GDEPPOXJZ46ESYTHC7NGMZCF3FLFUF6XPHAQ",
+        "GBTCKOUF2JU5PLIAJ6NXAVASBACDKDQO7MGCC6ZQAYIDBHFIYBZIMFXL"
+      ]
+    }
+  },
+  "setupTxs": [
+    {
+      "label": "upload phoenix token wasm",
+      "hash": "4780f081090f92e3ea625ad7ed68df19cf3ff513db87c4a09fb7c2de31f6f661"
+    },
+    {
+      "label": "upload phoenix stake wasm",
+      "hash": "9a0a10d56a064df81ff64ec7a351ec55a3a314da3822e503b3219b5541bf2ab2"
+    },
+    {
+      "label": "upload phoenix pool wasm (upstream)",
+      "hash": "c66e58f6877aa1c8288cecc825a5022e40c5cfeb3903da49d6b93e67518f9056"
+    },
+    {
+      "label": "upload phoenix pool wasm (with Pawl guard)",
+      "hash": "aa19911a5f9d4269121226aa827e89cbb50885397fdf1d38142bd43ee4bdd7fb"
+    },
+    {
+      "label": "upload liar_token wasm",
+      "hash": "57b1a823055e3388805b0f1d032590e0ff4f69956340f0d3472fb0db8936bf7a"
+    },
+    {
+      "label": "deploy liar_token",
+      "hash": "b3bc333ade339cb2ab192de4ee29124f6f8440361336b3281ead9d48e35573c6"
+    },
+    {
+      "label": "deploy phoenix pool (upstream)",
+      "hash": "be5c58e4f82164f1b318c273f390f56fa4ef3a0d00936df9d7c697173d228f1d"
+    },
+    {
+      "label": "deploy phoenix pool (with Pawl guard)",
+      "hash": "12f6a87c575e0f8122c7d8103d90361bfb78ef76139550ff484578e4ab36ae68"
+    },
+    {
+      "label": "upstream attacker 1: set mode PhantomTransfer",
+      "hash": "04a9ecdaaa601d6a2872514aba8f3c81e1b77343db530951e5c6c7a821f194a3"
+    },
+    {
+      "label": "upstream attacker 2: set mode ShortTransfer",
+      "hash": "ce19606dcf5049ab2478c81e96a1e568dc4fc3b4218e73294aaf7b08b732a162"
+    },
+    {
+      "label": "upstream attacker 7: set mode NegativeTransfer",
+      "hash": "fb9d96a3b50bc69f5c9f872c271d45e8abb082b2de62a165766d42da9db79b66"
+    },
+    {
+      "label": "pawl attacker 6: set mode PhantomTransfer",
+      "hash": "5109e24dc753ce045af4237ba6986c2e43aeb20cde1fb8a1dc73294628ffe446"
+    },
+    {
+      "label": "pawl attacker 1: set mode PhantomTransfer",
+      "hash": "440a7ed41bd0bd2aad7f17d19880e6c13ecfda038da6f4ab7dc1eb26f5d373c2"
+    },
+    {
+      "label": "upstream attacker 6: set mode PhantomTransfer",
+      "hash": "32b78c6fa8b3867def21241d5da812626ef4f54ffbe6c5d8223e62766a7ba787"
+    },
+    {
+      "label": "pawl attacker 5: set mode PhantomTransfer",
+      "hash": "387b9a03451ca962b8426c4d20ff24df7489a54c50cd691184f98e9254090d80"
+    },
+    {
+      "label": "pawl attacker 3: set mode SkimTransfer",
+      "hash": "2160080065f17992d7453ecc6822071339c27b9eebd196120730177f1b0266cd"
+    },
+    {
+      "label": "pawl attacker 2: set mode ShortTransfer",
+      "hash": "111964d629678d4a468ef19cb7b9398769e74df9e77b12a74535bdfd24140e2d"
+    },
+    {
+      "label": "pawl attacker 4: set mode Misdirected",
+      "hash": "ab885b005f0601c9432aac684780c5e829742547d2688400be1f4c4f3dab9040"
+    },
+    {
+      "label": "upstream attacker 3: set mode SkimTransfer",
+      "hash": "f1b2d600bbaaf79954daee19eebd6c9ce8365fe53392f5152aba2a2d3e252501"
+    },
+    {
+      "label": "upstream attacker 5: set mode PhantomTransfer",
+      "hash": "f3b6866b696e306d9372c5d212552b14021541b4e3f2d11ec815de012ee50929"
+    },
+    {
+      "label": "pawl attacker 7: set mode NegativeTransfer",
+      "hash": "0078854276b2a5657337153047fa13cf0a6715a13b17739580adfeef5a3266df"
+    },
+    {
+      "label": "mint LIAR to honest",
+      "hash": "4270daab01fa4e25b97a2a067bfba8e046de68c0b6529ea1a912c332aeedf5bf"
+    },
+    {
+      "label": "upstream attacker 4: set mode Misdirected",
+      "hash": "b4c5f1be1c389890eb8fa1ec8d518182b788de247335c6a1610758398e7de41c"
+    },
+    {
+      "label": "set LIAR sink",
+      "hash": "b696c2f5ae22b16587466cbf874ded3b027a0510f307f383e88bbb75c67814c0"
+    },
+    {
+      "label": "upstream attacker 4: mint LIAR",
+      "hash": "dc2529437586ed5db0c043f48dea2272d72706a139d20f3b4b988061e0180971"
+    },
+    {
+      "label": "mint LIAR to admin for seeding",
+      "hash": "8ada126b9d2d395717e9c0c4b3168cd81a20c1ca26f08c5a37a99665069c3e71"
+    },
+    {
+      "label": "upstream attacker 2: mint LIAR",
+      "hash": "950c61d6b5795a795534030f701647df9f674eadf9d8abc58600d33a8fd3ef24"
+    },
+    {
+      "label": "pawl attacker 4: mint LIAR",
+      "hash": "a07c45ee1d6955b3c5497322a7040f0454b2e5dc3ca7a7e2d86707cde8f7b21f"
+    },
+    {
+      "label": "upstream attacker 3: mint LIAR",
+      "hash": "fd3f99c047ac6314ff579507dc9f0d12c56fce09b96f63c62bb5e8d7127dbe33"
+    },
+    {
+      "label": "pawl attacker 3: mint LIAR",
+      "hash": "944346859d7c4bda4fe154b98b5c7765f759cb6cbc4a81fa5b6bb190b4187979"
+    },
+    {
+      "label": "pawl attacker 2: mint LIAR",
+      "hash": "c84209978d68449d58c3394d073b82f5882fa0ffaf54f997cca16ad3ff3faf4b"
+    },
+    {
+      "label": "seed phoenix pool (upstream)",
+      "hash": "470702f7d18007afd87310d348b8ddc08cf69d294a0aa67b6f53038d7189de67"
+    },
+    {
+      "label": "seed phoenix pool (pawl)",
+      "hash": "8850ad39e4c5f5c7df7851bebe4c78e0a3b1485f06544ebdbbebc37f1d94a869"
+    }
+  ]
+}

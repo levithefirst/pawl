@@ -1,6 +1,6 @@
 {
   "resultsRunAt": "2026-12-16T19:14:46.201Z",
-  "verifiedAt": "2026-12-17T07:29:34.164Z",
+  "verifiedAt": "2026-12-17T09:13:37.330Z",
   "rpcUrl": "https://soroban-testnet.stellar.org",
   "matched": 14,
   "total": 14,
@@ -419,6 +419,592 @@
         "copy": "pawl",
         "n": 0,
         "hash": "CA7KSZTJ72I7QIM5Z6C57N55HHRIUPHOYES6FQIMICZIL5BV7UAKVWOB",
+        "ok": true,
+        "checked": [
+          "pool code (WASM hash) on chain"
+        ],
+        "problems": []
+      }
+    ]
+  },
+  "outsideCapped": {
+    "matched": 42,
+    "total": 42,
+    "lines": [
+      {
+        "copy": "upstream",
+        "n": 1,
+        "hash": "4fe6faf2668a7cfe07d772bb3f92a9f962ae6a4bb74ff8895ca1e6b023c46b7a",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "payout"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "upstream",
+        "n": 2,
+        "hash": "b51970fbbbc01e85f877ac1603d5d0ddd4c01228dbcd94630bcd4f52fd9d48a0",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "payout"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "upstream",
+        "n": 3,
+        "hash": "6862edf2392a3794d234641ff7c11e90a1dd4350eb0a28068428ffe594609f11",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "payout"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "upstream",
+        "n": 4,
+        "hash": "3e140174c25c8e28be24079477795baac5a285d35cf74d17bc88429e9355b0a4",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "payout"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "upstream",
+        "n": 5,
+        "hash": "f92b53007353576843c8d529b5df7af67e1eff97b0219cb60487da54f92a9c17",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "payout"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "upstream",
+        "n": 6,
+        "hash": "dec64933819ffc28d23d1286d149cfdf2915aa6df5aa5395bd3b3e6eaf10d511",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "payout"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "upstream",
+        "n": 7,
+        "hash": "1901f13f246101e34e422f97b96580b42ba9af71a36da05854d3c66cc508f5d5",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "payout"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "upstream",
+        "n": 8,
+        "hash": "5673b91d8b964173a35ee2d16b944acac83c8c0005eca9ab1ddecd7376923986",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "payout"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "upstream",
+        "n": 9,
+        "hash": "49ded60849edd4dd101bf2eea452957d27d1fefe8124e196c7414c7b5febc3aa",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "payout"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "upstream",
+        "n": 10,
+        "hash": "9e6456ff31f6d91df395a15e69d54617f8263fbad3a8548068b4dab31eb88d58",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "payout"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "upstream",
+        "n": 11,
+        "hash": "95591ae5a5a73648aa8e640036b9f35898ba9434e0b4870e6f775949ed975179",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "payout"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "upstream",
+        "n": 12,
+        "hash": "cb21723fe47274e81ecbe580c6d710088c6f66298420f941f29198db637e1e37",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "payout"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "upstream",
+        "n": 13,
+        "hash": "b96857601cd649e3f129357f769a25a2c85c8e33a1e2405923cb028e0eb677a5",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "payout"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "upstream",
+        "n": 14,
+        "hash": "e6a0f44fb0fdfad1fc70b382fd23256737426fe722581d2d832d02645f16c961",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "payout"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "upstream",
+        "n": 15,
+        "hash": "b4b7e804c4836a5d3ba0668e4d96594e960f9d620e36391df958bdcde3356597",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "payout"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "upstream",
+        "n": 16,
+        "hash": "ec1b91111458658f27179647c9ef73f252a257ecb6a2114e952560e2eb935fef",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "payout"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "upstream",
+        "n": 17,
+        "hash": "865212a6d9aabfd9616ba361bdce29b8cea9e01501072b94a221975e9d878acf",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "payout"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "upstream",
+        "n": 18,
+        "hash": "630f64cc46740dc43ef0d14705642267a0ab6d835e68bf43d650136981dbfc1c",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "payout"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "upstream",
+        "n": 19,
+        "hash": "7a61c0b610075f2057962ffb7423a09c76ed2fde2cfb228c93577ba395911564",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "payout"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "upstream",
+        "n": 20,
+        "hash": "6750434820630ee276970954c3bf0d2fb93131444311d133646d3ce3a0c5bda8",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "payout"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "pawl",
+        "n": 1,
+        "hash": "029e019326df8c81ee5d5db0cc186def99046ea9d08123ec052d7e50c1aca069",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "contract error code"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "pawl",
+        "n": 2,
+        "hash": "b2861e72f56dcf25c387c7d1783d7bce951ed7979aa54038a2c5a915a0cd175f",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "contract error code"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "pawl",
+        "n": 3,
+        "hash": "a19250d0661d686581c6f10aecf1c041765e7feba37899f21fc627c312ef97b8",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "contract error code"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "pawl",
+        "n": 4,
+        "hash": "0b3b6132ee6a656570ba10de7d417178e293e1ad820d5be1fd51d75b5c6caefc",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "contract error code"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "pawl",
+        "n": 5,
+        "hash": "141ce9566ad1e0ff859d07bcc6ec189343614ce1d47b5afb2775f709c6314053",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "contract error code"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "pawl",
+        "n": 6,
+        "hash": "485ae29ff551aaad633e629ebc62030eac61309465460e772cfd662c27f4b195",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "contract error code"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "pawl",
+        "n": 7,
+        "hash": "0674fb6e114089466803d7e4910d9a4587235b93b5d79aa7c82e55b2f68fc5e1",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "contract error code"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "pawl",
+        "n": 8,
+        "hash": "c4f0f58fd85e4cbd5c2970c5f8265ef5127d983a676b0d0f0b915f1270ba2310",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "contract error code"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "pawl",
+        "n": 9,
+        "hash": "cd8173219fe1bb6ed93a090209fa505db437d5fe71b24d9de1454b927a55f432",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "contract error code"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "pawl",
+        "n": 10,
+        "hash": "21a5773e5149e816517d49803c441126c1728e4e5d49cbac209aae52c841a5ad",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "contract error code"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "pawl",
+        "n": 11,
+        "hash": "2bf3b96ab68fd4da89d4d2c546f20668e6bc16152dbfa0353e1b7e000090fab3",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "contract error code"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "pawl",
+        "n": 12,
+        "hash": "a1aee7504b46b2b61818c4e9a68ca9c5f69be987ea09b31ac5f50883ee5f2c2c",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "contract error code"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "pawl",
+        "n": 13,
+        "hash": "aa49eba1ed6ad9cfe8c9dac0037480495f4d050ac377ae7c1aa32ec15819e4db",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "contract error code"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "pawl",
+        "n": 14,
+        "hash": "215100b8f473ce7277f8737d836598e28b6dd14bfed69d528a20219f49edb498",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "contract error code"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "pawl",
+        "n": 15,
+        "hash": "e9f68fa5efc835f35321b2eafbc85e668fd9f6f4a6f48ff095b2a447709bb377",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "contract error code"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "pawl",
+        "n": 16,
+        "hash": "63f3c9988379d47019d29a42b46521393d479a5c31b772ffb74ea6b78c28322b",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "contract error code"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "pawl",
+        "n": 17,
+        "hash": "4b169fe64ad37f8e2cc8c42c1cc7239fdd061ebe18cf8dc8edf8b5c9381b2694",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "contract error code"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "pawl",
+        "n": 18,
+        "hash": "69d2f717c520e830ec34e1729073cb8464fe09adbd6c62399c23f42843e4cebe",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "contract error code"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "pawl",
+        "n": 19,
+        "hash": "c7233b0e5c01419a8e7ee884de408d8d6d1bdaba3adde860b9a7d3b9dc32a252",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "contract error code"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "pawl",
+        "n": 20,
+        "hash": "c974e92f611406cd31d88402f776776a7fcf178943abd134b758d3c2b06eb5ab",
+        "ok": true,
+        "checked": [
+          "status",
+          "ledger",
+          "pool XLM change",
+          "pool LIAR change",
+          "contract error code"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "upstream",
+        "n": 0,
+        "hash": "CD62IVIKFEM64RPKGDLZQHL64OTFR62VEINYGB3ONNXXL2DUXVZYY2QP",
+        "ok": true,
+        "checked": [
+          "pool code (WASM hash) on chain"
+        ],
+        "problems": []
+      },
+      {
+        "copy": "pawl",
+        "n": 0,
+        "hash": "CCUDFWBZELZMSYNM2PDS6ZESQNEP55NYJKCNDKNUBETLQD4XZH7NPQB2",
         "ok": true,
         "checked": [
           "pool code (WASM hash) on chain"

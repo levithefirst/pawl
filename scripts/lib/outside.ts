@@ -25,6 +25,9 @@ import { addr, i128 } from "./scval.ts";
 
 export const OUTSIDE_DEPLOYMENTS_FILE = path.join(DATA_DIR, "outside-deployments.json");
 export const OUTSIDE_RESULTS_FILE = path.join(DATA_DIR, "outside-replay.json");
+/** The second pair of Phoenix copies, with a 10% spread cap (1,000 bps), and the 20 small phantom swaps. */
+export const OUTSIDE_CAPPED_DEPLOYMENTS_FILE = path.join(DATA_DIR, "outside-capped-deployments.json");
+export const OUTSIDE_CAPPED_RESULTS_FILE = path.join(DATA_DIR, "outside-capped-replay.json");
 export const OUTSIDE_WASM_DIR = path.join(ROOT, "examples", "phoenix-pool", ".work", "wasm");
 export const PHOENIX_REPO = "https://github.com/Phoenix-Protocol-Group/phoenix-contracts";
 export const PHOENIX_COMMIT = "aa9bfc000166e3ccdc30281b5181bbd8046fd35d";
@@ -137,6 +140,8 @@ export interface OutsideReplay {
   results: OutsideResult[];
   pools: Record<Copy, { xlmBefore: string; xlmAfter: string; liarBefore: string; liarAfter: string }>;
   summary: Record<Copy, { paid: number; refused: number; xlmLost: string; liarReceived: string }>;
+  /** Set for the capped run: the pools' max_allowed_spread_bps and each swap's max_spread_bps. */
+  spreadCapBps?: number;
 }
 
 export function saveJson(file: string, value: unknown): void {
@@ -162,8 +167,8 @@ export function struct(fields: Record<string, xdr.ScVal>): xdr.ScVal {
 }
 
 /** Phoenix's swap(sender, offer_asset, offer_amount, ask_asset_min_amount, max_spread_bps, deadline, max_allowed_fee_bps). */
-export function swapArgs(sender: string, offer: string, amount: bigint): xdr.ScVal[] {
-  return [addr(sender), addr(offer), i128(amount), none(), i64(10_000), none(), none()];
+export function swapArgs(sender: string, offer: string, amount: bigint, maxSpreadBps = 10_000): xdr.ScVal[] {
+  return [addr(sender), addr(offer), i128(amount), none(), i64(maxSpreadBps), none(), none()];
 }
 
 /** Contract ids compare as their 32 raw bytes (both are contract addresses). */
@@ -229,11 +234,12 @@ export async function sendRefusedSwap(i: {
   sink: string;
   claim: bigint;
   honestAmount: bigint;
+  maxSpreadBps?: number;
 }): Promise<TxOutcome> {
   const attackerPk = i.attacker.publicKey();
   const honestAcct = await server.getAccount(i.honest);
   const tmpl = new TransactionBuilder(honestAcct, { fee: INCLUSION_FEE, networkPassphrase: NETWORK_PASSPHRASE })
-    .addOperation(new Contract(i.poolId).call("swap", ...swapArgs(i.honest, i.liarId, i.honestAmount)))
+    .addOperation(new Contract(i.poolId).call("swap", ...swapArgs(i.honest, i.liarId, i.honestAmount, i.maxSpreadBps)))
     .setTimeout(60)
     .build();
   const sim = await server.simulateTransaction(tmpl);
@@ -261,7 +267,7 @@ export async function sendRefusedSwap(i: {
     .setResourceFee(BigInt(sim.minResourceFee) * 3n)
     .build();
 
-  const args = swapArgs(attackerPk, i.liarId, i.claim);
+  const args = swapArgs(attackerPk, i.liarId, i.claim, i.maxSpreadBps);
   const fn = (contract: string, name: string, a: xdr.ScVal[]): xdr.SorobanAuthorizedFunction =>
     xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
       new xdr.InvokeContractArgs({ contractAddress: Address.fromString(contract).toScAddress(), functionName: name, args: a }),

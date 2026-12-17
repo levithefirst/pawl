@@ -69,6 +69,7 @@ for your platform.
 | `examples/phoenix-pool/run.sh` | Clone Phoenix's contracts at the pinned commit, run the 7 attacks against its pool as published and with the Pawl guard patch, plus its own tests (Rust 1.81.0, upstream's pin). Leaves both pools' WASM in `.work/wasm/` |
 | `npm run outside -- setup` / `replay` / `verify` | The outside proof on testnet: deploy both Phoenix pool copies (needs `run.sh` first), send the 7 attacks at each, re-check the hashes. Writes `data/outside-deployments.json`, `data/outside-replay.json`. Separate from the Proof Line |
 | `npm run outside -- setup-capped` / `replay-capped` | A second Phoenix pair with the real 10% spread cap (`max_allowed_spread_bps` 1000) and 20 phantom swaps of 50 LIAR at each. Writes `data/outside-capped-deployments.json`, `data/outside-capped-replay.json`; `verify` checks it too. A run takes about 100 s (one swap per ledger) |
+| `node scripts/screenshots.cjs` | Retake the 20 plain pictures in `docs/screenshots` (390 and 1280, light and dark, before and after, live and recorded). Serve `npm run demo` (live, real testnet transactions) and `npm run demo:recorded` first |
 | `node scripts/annotated-screenshots.cjs` | Remake `docs/screenshots/annotated-*.png` from the recorded page (serve it with `npm run demo:recorded` first) |
 | `examples/soroswap-pair/run.sh` | Clone Soroswap core at the pinned commit, apply the patch, build and run the pair tests (Rust 1.76.0, pinned in that folder) |
 

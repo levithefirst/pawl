@@ -17,6 +17,7 @@ import cappedJson from "../../data/outside-capped-replay.json";
 import type { OutsideReplay, OutsideResult } from "../../scripts/lib/outside.ts";
 import { ICONS } from "./icons.ts";
 import { checkerSample, checkerVerdicts, extractSnippet } from "./extract.ts";
+import { mountTelemetry } from "./telemetry.ts";
 
 type Pool = "plain" | "pawl";
 type Ev = ProgressEvent;
@@ -58,8 +59,7 @@ function setupTheme(): void {
   const btn = $("theme-toggle");
   const current = (): "light" | "dark" => {
     const set = document.documentElement.getAttribute("data-theme");
-    if (set === "light" || set === "dark") return set;
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    return set === "light" ? "light" : "dark"; // dark is the default
   };
   const paint = (): void => {
     const t = current();
@@ -76,7 +76,6 @@ function setupTheme(): void {
     }
     paint();
   });
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paint);
   paint();
 }
 
@@ -553,6 +552,18 @@ function renderStatic(): void {
     setTimeout(() => ($("copy").textContent = "Copy"), 2000);
   });
 
+  for (const b of document.querySelectorAll<HTMLButtonElement>("button[data-copy]")) {
+    b.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(b.dataset.copy ?? "");
+        b.textContent = "Copied";
+      } catch {
+        b.textContent = "Select and copy";
+      }
+      setTimeout(() => (b.textContent = "Copy"), 2000);
+    });
+  }
+
   $("checker-sample").textContent = checkerSample(checkerText, "PhantomTransfer");
   $("checker-table").querySelector("tbody")!.innerHTML = checkerVerdicts(checkerText)
     .map((v) => `<tr><td>${v.name}</td><td class="mono">${v.verdict}</td><td class="mono">${v.exit}</td></tr>`)
@@ -640,6 +651,13 @@ showProof(recorded, "recorded");
 showVerdicts(recorded, lastRunLabel());
 showLimit(recorded.knownLimit, false);
 showOutside();
+mountTelemetry(cappedJson as unknown as OutsideReplay, {
+  plot: $("tele-plot"),
+  read: $("tele-read"),
+  cap: $("tele-cap"),
+  reduced: reducedMotion,
+  xlm: xlmFixed,
+});
 const runBtn = $("run");
 runBtn.addEventListener("click", () => void run());
 $("retry").addEventListener("click", () => void run());

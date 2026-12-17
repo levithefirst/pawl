@@ -413,3 +413,51 @@ holder in that window.
 GitHub proxy returned 403 ("Repository settings writes are not permitted
 through this proxy"). It has to be changed in the repository settings by hand.
 The repository stays private.
+
+## Gate 5 (17 Dec 2026)
+
+### Outside pool (G5.2)
+
+- `AquaToken/soroban-amm` (Apache-2.0) returns 404; `git clone` was refused
+  and `add_repo` said not found. AquaToken has no public repositories;
+  AquariusDeFi has 13, none an AMM. The Aquarius pool code is not public, so
+  none is used and nothing here is called Aquarius code.
+- `Nathanofzion/soroban-amm` (Apache-2.0, head `a40c6dca`, last push 18 Mar
+  2024) holds early Aquarius AMM code. Its volatile pool prices from the
+  claimed input but then panics unless the constant product invariant holds on
+  real balances, so it does not trust the claim. Not used.
+- Used instead: Phoenix `contracts/pool` at `aa9bfc0` (GPL-3.0). `do_swap`
+  prices from the claimed `offer_amount`, pays, then measures and books what
+  arrived. Patch: `examples/phoenix-pool/pawl-guard.patch` (+45/-27 in
+  `do_swap`, error codes 333 and 334). Phoenix's own 99 pool tests pass in
+  both copies; 4 Pawl tests added.
+- Upstream refusals were read in the code, not guessed: attack 5 is
+  `SpreadExceedsLimit` (#300, spread ratio over 100% for a claim larger than
+  the reserve); attack 6 traps in `Decimal::from_ratio` (spread * 10^18
+  overflows i128, overflow checks on); attack 7 traps in
+  `validate_int_parameters!`. On testnet each trap reads `VM call trapped:
+  UnreachableCodeReached` in the diagnostic events, not a storage error.
+- Testnet run 17 Dec 07:29 UTC, ledgers 6293779 to 6293781, 14.5 s: upstream
+  paid 4 of 7, lost 301.3721016 XLM for 90.0000001 LIAR; with the guard 0 of
+  7. Verify: 16 of 16. An earlier run the same morning (pools
+  CCGB4SZT... and CBBF2MWH...) gave the same outcomes; it was replaced only
+  to record the trap message in the data, from one clean run.
+
+### Setup time (G5.5)
+
+I did not reproduce the 217 s. On a 4 core container, from a fresh clone at
+another path with an empty `CARGO_HOME` and new keys: 74.6 s to 85.2 s, of
+which compiling the contracts was 31.5 s to 40.1 s and friendbot about 19 s.
+A fresh clone builds byte-identical WASM, so setup now deploys the committed
+`wasm/` (sha256 checked against a source hash; CI checks a fresh build is
+identical): 44.2 s to 45.5 s cold (4 runs), 24.2 s to 30.4 s warm (3 runs).
+A slower machine, a cold Rust install or slower friendbot would explain more
+than that, but I have not measured it.
+
+### Page and README (G5.1, G5.4, G5.6)
+
+- Hosted page checked read-only: https://pawl-rho.vercel.app answered 200.
+- Annotated screenshots are the real recorded page with callouts drawn on
+  top (`scripts/annotated-screenshots.cjs`).
+- The Phoenix repo appears as text, not a link: the e2e test allows no
+  github.com link while `REPO_PUBLIC` is false.

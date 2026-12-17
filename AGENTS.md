@@ -52,9 +52,11 @@ for your platform.
 | `npm run build:contracts` | `stellar contract build` (WASM to `target/wasm32v1-none/release`) |
 | `npm test` | Rust tests (`cargo test --workspace`) then JS tests |
 | `npm run typecheck` | `tsc` for scripts, CLI and page |
-| `npm run setup` | Fund keys with friendbot, deploy all contracts, seed the three pools (ordinary, Pawl, Pawl copy for the known limit). Writes `data/deployments.json`. Took 30 s to 62 s in my 8 runs (judges measured 27 s to 82 s); fresh keys and the first build on a fresh clone are the slow end |
+| `npm run setup` | Fund keys with friendbot, deploy all contracts, seed the three pools (ordinary, Pawl, Pawl copy for the known limit). Writes `data/deployments.json`. Deploys the prebuilt WASM in `wasm/` when the sources match its manifest (no Rust needed); `-- --build` builds from source. Measured 17 Dec 2026 (4 core container): fresh clone with new keys 44 s to 46 s (prebuilt), 75 s to 85 s with `--build` and an empty cargo cache; with existing keys 24 s to 30 s |
+| `npm run wasm:check` | Build the contracts and check the bytes equal `wasm/` (CI runs it) |
+| `npm run wasm:pin` | Build the contracts and rewrite `wasm/` and its manifest. Run after changing any contract or crate source |
 | `npm run replay` | Send the 7 attacks at both pools (14 transactions), print hashes and the Proof Line, plus one separate FullLiar transaction against the Pawl copy (the known limit, not in the Proof Line). Writes `data/replay-results.json`. A ledger closes about every 5 s, so a run takes 13 s to 18 s |
-| `npm run replay -- --verify` | Re-read the 14 transactions and the known limit transaction from the chain and check them. Writes `out/replay-verify.json` (gitignored), so the tree stays clean; add `--save` to update the committed `data/replay-verify.json` |
+| `npm run replay -- --verify` | Re-read the 14 transactions, the known limit transaction and the outside proof (14 more, plus both Phoenix pools' code) from the chain and check them. Writes `out/replay-verify.json` (gitignored), so the tree stays clean; add `--save` to update the committed `data/replay-verify.json` |
 | `npm run extend` | Extend every contract instance, WASM and LIAR storage entry to the network's maximum TTL, print the new expiry |
 | `npm run reset` | Re-seed all three pools to 1,000 LIAR and 1,000 XLM (clears the FullLiar phantom balance first) |
 | `npm run pawl-check -- <contract id>` | Probe a token. Exit 0 PASS, 2 SUSPECT, 3 UNKNOWN |
@@ -64,6 +66,9 @@ for your platform.
 | `npm run demo:recorded` | Static page only, plays back the recorded run (no keys, no server) on port 4173 |
 | `npm run check:dashes` | Fail on any em or en dash in tracked files |
 | `npm run build:web` | Static page in `web/dist`, works alone (recorded run, no `/api` calls) |
+| `examples/phoenix-pool/run.sh` | Clone Phoenix's contracts at the pinned commit, run the 7 attacks against its pool as published and with the Pawl guard patch, plus its own tests (Rust 1.81.0, upstream's pin). Leaves both pools' WASM in `.work/wasm/` |
+| `npm run outside -- setup` / `replay` / `verify` | The outside proof on testnet: deploy both Phoenix pool copies (needs `run.sh` first), send the 7 attacks at each, re-check the hashes. Writes `data/outside-deployments.json`, `data/outside-replay.json`. Separate from the Proof Line |
+| `node scripts/annotated-screenshots.cjs` | Remake `docs/screenshots/annotated-*.png` from the recorded page (serve it with `npm run demo:recorded` first) |
 | `examples/soroswap-pair/run.sh` | Clone Soroswap core at the pinned commit, apply the patch, build and run the pair tests (Rust 1.76.0, pinned in that folder) |
 
 The live demo needs `npm run setup` to have been run once (it reads `.env.testnet` and `data/deployments.json`). If the keys in `.env.testnet` do not match `data/deployments.json` (for example a fresh clone with the committed deployment), the server says so and the page offers the recorded run; `npm run setup` fixes it.
@@ -90,6 +95,8 @@ If anything has expired (testnet entries archive after their TTL, and SDF resets
 - `crates/attack_tests`: Rust tests for attacks, edge cases and the README snippet.
 - `scripts/`: setup, replay, reset, verify. `cli/`: `pawl-check`. `web/`: the demo page and its local server.
 - `examples/soroswap-pair`: the payout check patch for the Soroswap core pair, with `run.sh` and its own CI job.
+- `examples/phoenix-pool`: the outside proof, the Pawl guard patched into Phoenix's pool (GPL-3.0), with the attack tests, `run.sh` and its own CI job.
+- `wasm/`: the prebuilt contract WASM that setup deploys, with a sha256 manifest of the sources.
 - `data/`: real outputs from testnet runs. `docs/THEME.md`: the page design spec. `docs/NOTES.md`: log of decisions and gate outputs.
 
 ## Known limit

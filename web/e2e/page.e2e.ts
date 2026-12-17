@@ -226,5 +226,6 @@ test("next to the Proof Line, the balance() limit is called out of scope and lin
   assert.match((await page.textContent("#proof-scope")) ?? "", /lies in balance\(\)/);
   assert.equal(await page.getAttribute("#proof-scope a", "href"), "#limit-fullliar");
   assert.match((await page.textContent("#limit-fullliar")) ?? "", /also lies in balance\(\)/);
+  assert.match((await page.textContent("section[aria-labelledby='s3b']")) ?? "", /\+585 stroops/);
   await page.context().close();
 });

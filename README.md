@@ -6,7 +6,7 @@ I built a pool that counts its own money before and after every swap. If the num
 The hosted page replays real recorded testnet transactions, each linked to the explorer.  
 **Run it locally:** `npm run demo:recorded` plays the same recording with no setup. For a live run on testnet, `npm run setup` (44 s to 46 s from a fresh clone, 24 s to 30 s with existing keys, in my runs) and then `npm run demo`; a live run finishes in about 18 to 20 s.  
 **Proof:** 7 drain attempts replayed on testnet: the unguarded pool lost 99.9999999% of its test reserves, the guarded pool refused 7 of 7, 0 drained. `npm run replay` prints all 14 transaction hashes.  
-**Second proof, in a pool I did not write:** the same 7 attacks on testnet at Phoenix's open-source pool contract. As published it paid 4 of 7 (301.3721016 XLM out for 90.0000001 LIAR that arrived); with the Pawl guard patched in, 0 of 7. Kept apart from the Proof Line. Section 7.  
+**Second proof, in a pool I did not write:** the same 7 attacks on testnet at Phoenix's open-source pool contract. As published it paid 4 of 7 (301.3721016 XLM out for 90.0000001 LIAR that arrived); with the Pawl guard patched in, 0 of 7. Under Phoenix's real 10% spread cap, 20 small phantom swaps all paid (623.1105179 XLM out, 0 LIAR arrived); with the guard, 0 of 20. Kept apart from the Proof Line. Section 7.  
 **How to run:** git clone https://github.com/levithefirst/pawl && cd pawl && npm ci && npm run setup && npm run replay (Stellar testnet, accounts funded by the setup script).  
 **Real vs simplified:** this is a testnet replica of the bug type. It is not the Ultra or Aquarius contracts. Table below.  
 **What I do not claim:** a coin that also lies inside its own balance() call can fool the check. Details below.  
@@ -343,20 +343,44 @@ with 1,000 LIAR and 1,000 XLM (`npm run outside -- replay`):
 | 7 | Negative transfer | refused, a trap: its own input check | refused, the same input check |
 
 As published it paid 4 of 7 and lost 301.3721016 XLM for 90.0000001 LIAR that
-really arrived. With the guard it paid 0 of 7 and lost 0. `npm run outside --
-verify` (and `npm run replay -- --verify`) re-checks all 14 hashes and both
-pools' code on chain: 16 of 16 matched. The hashes are in
+really arrived. With the guard it paid 0 of 7 and lost 0.
+`npm run outside -- verify` (and `npm run replay -- --verify`) re-checks all
+14 hashes and both pools' code on chain: 16 of 16 matched. The hashes are in
 `data/outside-replay.json` and on the page.
 
-The spread limit does not stop the lie, it only caps one swap: in the
-example's Rust tests, 20 phantom swaps of 50 LIAR under a 10% spread cap all
-paid, and the published pool lost 623.1105179 XLM for 0 LIAR. With the guard,
-0 paid.
+- Phoenix as published paid on 4 of 7 attacks and refused 3 by its own checks.
+- Attack 7 (the Dec 6 negative-transfer method) is stopped by Phoenix's own
+  input check in both copies, so the main Proof Line (Pawl refusing it with
+  #103) is where Pawl's catch of that method is shown.
+- The two trap rows (6 and 7): the chain only shows a generic trap
+  (`UnreachableCodeReached`). The cause named in the table comes from the
+  example's Rust tests, not from the chain.
 
-The patch changes one function, `do_swap`: 45 lines added, 27 removed (most
-of them moved), plus 2 error codes. Phoenix's own 99 pool tests still pass in
-both copies. `examples/phoenix-pool/run.sh` rebuilds and tests both; CI runs it
-as its own job.
+**Under Phoenix's real 10% spread cap.** The copies above allow a 100% spread,
+so one big lie fits through. A real Phoenix pool caps the spread at 10%, so I
+deployed a second pair with `max_allowed_spread_bps` 1000 and sent 20 phantom
+swaps at each (50 LIAR claimed every time, `max_spread_bps` 1000, the coin
+moves nothing). Run of 17 Dec 2026, 09:13 UTC, ledgers 6295010 to 6295029
+(`npm run outside -- replay-capped`):
+
+| | Phoenix as published | Phoenix with the Pawl guard |
+|---|---|---|
+| Swaps paid | 20 of 20 (47.6190477 XLM for the first, 18.8444742 for the last) | 0 of 20, all refused #333 |
+| XLM the pool paid out | 623.1105179 | 0 |
+| LIAR claimed | 1,000 | 1,000 |
+| LIAR that really arrived | 0 | 0 |
+
+The spread cap only makes each lie smaller; it does not stop it. This is the
+same result as the example's Rust test. All 40 hashes are in
+`data/outside-capped-replay.json`, in
+[examples/phoenix-pool](examples/phoenix-pool/README.md#under-the-real-10-spread-cap)
+and on the page; verify re-checks them with both pools' code: 42 of 42 matched.
+
+The patch changes one function, `do_swap`: 41 lines added, 27 removed (most
+of them moved), plus 4 lines for the 2 error codes. Phoenix is fetched at the
+pinned commit and patched, not copied into this repository. Phoenix's own 99
+pool tests still pass in both copies. `examples/phoenix-pool/run.sh` rebuilds
+and tests both; CI runs it as its own job.
 
 ## 8. What it costs to add Pawl
 
@@ -365,8 +389,8 @@ as its own job.
   lines so `?` works. Only `swap` changes: `measured_transfer_in` for the coin
   in, `checked_transfer_out_received` for the coin out.
 - **In a pool I did not write.** Phoenix's pool, without the crate: one
-  function changes, `do_swap`, 45 lines added and 27 removed, plus 2 error
-  codes. Its own 99 tests still pass.
+  function changes, `do_swap`, 41 lines added and 27 removed, plus 4 lines
+  for the 2 error codes. Its own 99 tests still pass.
 - **Per swap, measured on testnet.** Minimum resource fee +585 stroops (+3.2%,
   0.0000585 XLM). CPU +1,137,797 instructions (+70.1%). One more ledger entry
   read. Memory +231,557 bytes (+9.4%, on the host cost model).

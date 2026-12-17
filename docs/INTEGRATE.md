@@ -70,7 +70,7 @@ and move nothing. This repo's `contracts/liar_token` does that per sender, and
 (see the end of this page).
 
 A worked example in a pool written by someone else, without the crate (the
-same checks written inline in one function, `do_swap`, +45 and -27 lines):
+same checks written inline in one function, `do_swap`, +41 and -27 lines, plus 4 lines for the two error codes):
 `examples/phoenix-pool/pawl-guard.patch`.
 
 ## Error codes, and what to do about each

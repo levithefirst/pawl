@@ -428,8 +428,8 @@ The repository stays private.
   real balances, so it does not trust the claim. Not used.
 - Used instead: Phoenix `contracts/pool` at `aa9bfc0` (GPL-3.0). `do_swap`
   prices from the claimed `offer_amount`, pays, then measures and books what
-  arrived. Patch: `examples/phoenix-pool/pawl-guard.patch` (+45/-27 in
-  `do_swap`, error codes 333 and 334). Phoenix's own 99 pool tests pass in
+  arrived. Patch: `examples/phoenix-pool/pawl-guard.patch` (+41/-27 in
+  `do_swap`, plus 4 lines for error codes 333 and 334). Phoenix's own 99 pool tests pass in
   both copies; 4 Pawl tests added.
 - Upstream refusals were read in the code, not guessed: attack 5 is
   `SpreadExceedsLimit` (#300, spread ratio over 100% for a claim larger than

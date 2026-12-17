@@ -119,7 +119,7 @@
           <h2 class="title" id="s3b">What it costs to add Pawl</h2>
           <ul class="prose cost">
             <li><b>Code.</b> One dependency line. In <code>swap</code>, the 7 lines that move coins become the 5 above (one is a comment). One <code>From&lt;PawlError&gt;</code> mapping of 11 lines so <code>?</code> works. Only <code>swap</code> changes: <code>measured_transfer_in</code> for the coin in, <code>checked_transfer_out_received</code> for the coin out.</li>
-            <li><b>In a pool I did not write.</b> Phoenix's pool, without the crate: one function changes, <code>do_swap</code>, 45 lines added and 27 removed (most of them moved), plus 2 error codes. Its own 99 tests still pass.</li>
+            <li><b>In a pool I did not write.</b> Phoenix's pool, without the crate: one function changes, <code>do_swap</code>, 41 lines added and 27 removed (most of them moved), plus 4 lines for the 2 error codes. Its own 99 tests still pass.</li>
             <li><b>Per swap, measured on testnet.</b> Minimum resource fee +585 stroops (+3.2%, 0.0000585 XLM). CPU +1,137,797 instructions (+70.1%). One more ledger entry read. Memory +231,557 bytes (+9.4%, on the host cost model).</li>
           </ul>
           <p class="caption prose">The same honest swap simulated on both pools at ledger 6286508. Details in <a data-repo href="https://github.com/levithefirst/pawl/blob/main/docs/COST.md">docs/COST.md</a>.</p>

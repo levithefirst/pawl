@@ -1,97 +1,75 @@
 # Pawl: theme and color system
 
-All ratios below were computed with Python using the WCAG 2.1 relative luminance formula on Sun 13 Dec 2026. Rule: every text pair is 4.5:1 or better (AA), most are 7:1 or better (AAA). Edges and focus rings are 3:1 or better. Nothing a visitor must read is decorative.
+This is the spec of the page as built on main (web/index.html and web/src/style.css). Contrast ratios below were computed with Python using the WCAG 2.1 relative luminance formula on Thu 17 Dec 2026, from the values in web/src/style.css. Rule: every text pair is 4.5:1 or better (AA), most are 6:1 or better.
 
-Look in one line: a calm bank-vault ledger, not an AI landing page. Cold slate neutrals, one steel blue for links and "verify", and three jobs for color that never overlap: refusal red means the pool said no, verified green means a number was re-checked on chain, amber means an honest limit. No purple, no neon, no gradient blobs, no glass cards.
+Look in one line: pure black, white type, hairlines and a lot of empty space. Color is kept for real data states only: refusal red means the pool paid or was drained, verified green means the pool refused or a number was re-checked on chain, amber means an honest limit, steel blue is for links. No purple, no gradient fills, no neon, no glass cards, no card behind the hero chart.
 
-## 1. Palette (token: light / dark: use)
---bg: #F6F8FA / #0A0E13: page
---surface: #FFFFFF / #111821: cards, the two pool panels
---surface-2: #EBEFF4 / #19222E: raised rows, code blocks, table stripes
---edge: #6F7D92 / #5B6B80: inputs, pool frames, focus ring (UI edge, 3:1)
---hairline: #D5DCE5 / #243040: decorative dividers only, never the only boundary of something clickable
---text: #0E1620 / #E8EDF3: body and headlines
---muted: #445063 / #A3B0C0: captions, helper text (still AAA)
---accent: #0A5C99 / #6CB8F5: links, verify button, hash links
---refuse: #B42318 / #FF7A70: drained pool, "Swap refused", attack button
---refuse-bg: #FDECEA / #2B1215: tint behind refusal text
---verified: #0A7142 / #42D790: guarded pool balance intact, "re-checked on chain"
---verified-bg: #E5F5EC / #0E2A1D: tint behind verified text
---warn: #7A4A00 / #F6B94A: "What I do not claim" notes
---warn-bg: #FFF3D6 / #2A2007: tint behind warnings
---on-fill: #FFFFFF / #0A0E13: label color on solid red, blue or green fills
+## 1. Palette (token: dark / light: use)
+Dark is the default. A visitor who saved the light theme (localStorage key `pawl-theme`) gets light.
 
-Brand mark colors (logo): ink #0E1620, paper #F6F8FA, steel blue #0A5C99 (light) or #6CB8F5 (dark).
+--bg: #000000 / #FFFFFF: page (also --surface)
+--surface-2: #0B0B0C / #F4F4F5: raised rows
+--code-bg: #0A0A0B / #F7F7F8: code panels
+--hairline: rgba(255,255,255,0.08) / rgba(0,0,0,0.08): section rules, table rows, card borders
+--hairline-2: rgba(255,255,255,0.16) / rgba(0,0,0,0.16): outlined buttons and code panels
+--edge: rgba(255,255,255,0.28) / rgba(0,0,0,0.32): the strongest border, used sparingly
+--text: #F4F4F5 / #09090B: headlines and body
+--muted: #A1A1AA / #52525B: captions, helper text, the hero subline
+--faint: #8A8A93 / #5F5F68: axis ticks and the least important notes
+--accent: #6CB8F5 / #0A5C99: links, hash links, focus ring
+--refuse: #FF7A70 / #B42318: a drained pool and the red line of the chart (XLM paid out)
+--verified: #42D790 / #0A7142: Refused 7 of 7, a refused swap, the guarded (green) line of the chart, Verified badges
+--warn: #F6B94A / #7A4A00: "What I do not claim" and the known limit
+--refuse-bg, --verified-bg: the same color at 8% (dark) or 6% (light) alpha, behind badges
+--cta-bg, --cta-text: #FFFFFF on #000000 (dark) / #09090B on #FFFFFF (light): the one pill button style, never a colored fill
 
-## 2. CSS custom properties (paste into :root)
-```css
-:root {
-  color-scheme: light dark;
-  --bg:#F6F8FA; --surface:#FFFFFF; --surface-2:#EBEFF4;
-  --edge:#6F7D92; --hairline:#D5DCE5;
-  --text:#0E1620; --muted:#445063; --accent:#0A5C99;
-  --refuse:#B42318; --refuse-bg:#FDECEA;
-  --verified:#0A7142; --verified-bg:#E5F5EC;
-  --warn:#7A4A00; --warn-bg:#FFF3D6; --on-fill:#FFFFFF;
-  --font-ui:"IBM Plex Sans", system-ui, sans-serif;
-  --font-mono:"IBM Plex Mono", ui-monospace, monospace;
-  --radius:10px; --radius-sm:6px;
-}
-:root[data-theme="dark"] {
-  --bg:#0A0E13; --surface:#111821; --surface-2:#19222E;
-  --edge:#5B6B80; --hairline:#243040;
-  --text:#E8EDF3; --muted:#A3B0C0; --accent:#6CB8F5;
-  --refuse:#FF7A70; --refuse-bg:#2B1215;
-  --verified:#42D790; --verified-bg:#0E2A1D;
-  --warn:#F6B94A; --warn-bg:#2A2007; --on-fill:#0A0E13;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg:#0A0E13; --surface:#111821; --surface-2:#19222E;
-    --edge:#5B6B80; --hairline:#243040;
-    --text:#E8EDF3; --muted:#A3B0C0; --accent:#6CB8F5;
-    --refuse:#FF7A70; --refuse-bg:#2B1215;
-    --verified:#42D790; --verified-bg:#0E2A1D;
-    --warn:#F6B94A; --warn-bg:#2A2007; --on-fill:#0A0E13;
-  }
-}
-:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
-@media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
-```
-Theme switch: a sun/moon icon button top right, default follows the system, choice saved in localStorage. Both themes must be screenshot-checked before every judging round.
+Logo: the Ratchet Catch mark (an open ring with three ratchet teeth and a blue catch wedge). Dark: ring #E8EDF3, wedge #6CB8F5. Light: ring #0F1B2B, wedge #0B5EA8. It is one SVG symbol filled from the tokens --logo-ring and --logo-wedge, so it follows the theme, and the favicon (web/public/favicon.svg) uses the same colors with prefers-color-scheme.
+
+## 2. Where the tokens live
+web/src/style.css, `:root, :root[data-theme="dark"]` for dark and `:root[data-theme="light"]` for light. The head script in web/index.html sets data-theme="light" only when the saved choice is light, so the page is dark with no saved choice, even on a light system. The toggle is a sun or moon icon button in the top right of the nav and saves the choice. Both themes must be screenshot-checked before every judging round.
 
 ## 3. Typography
-- IBM Plex Sans (400, 600) for headlines and body. IBM Plex Mono (400, 600) for every number, balance, transaction hash and code block. Two families only, self-hosted WOFF2 Latin subsets, font-display:swap, no CDN at runtime.
-- Scale (mobile first, 16px base): hero headline 32px/1.15 on phone, 52px/1.1 on desktop, weight 600, letter-spacing -0.01em. Section titles 24px. Body 17px/1.55. Captions 14px. Mono numbers 20px to 40px, font-variant-numeric: tabular-nums so balances do not jitter while they drain.
+- IBM Plex Sans (400, 600) for headlines and every line of body text. IBM Plex Mono (400, 600) only for numbers, axis ticks, balances, transaction hashes and code, with font-variant-numeric: tabular-nums so balances do not jitter while they drain. Two families only, self-hosted WOFF2 Latin subsets, font-display:swap, no CDN at runtime. No monospace body copy.
+- Scale (mobile first, 16px base): hero headline 44px on phone, 60px from 760px wide and 58px at 1024px and up, weight 600, line-height 1.02, letter-spacing -0.04em, three short lines. Hero subline 17px/1.55. Section titles are large and plain, body 16px to 17px, captions 14px.
 - Line length 60 to 70 characters. No all-caps blocks, no gradient text.
 
 ## 4. Contrast
-All pairs above were checked: light theme lowest text pair 5.39:1 (green on its tint), dark theme lowest 6.89:1 (red on its tint), UI edges 3.93:1 and 4.18:1 light, 3.56:1 and 3.28:1 dark. Re-check with a script in CI or NOTES.md if you change any color.
-Rules: never put red text on green or green on red; never use color alone (every red or green state also has a word and an icon: "Drained" with an X, "Refused" with a shield check); amber is only for honest-limit notes; hairlines are decoration, the visible boundary of anything interactive uses --edge.
+Text on the page background: dark text 19.11:1, muted 8.19:1, faint 6.14:1, accent 9.81:1, refuse 8.27:1, verified 11.35:1, warn 11.96:1. Light text 19.90:1, muted 7.73:1, faint 6.32:1, accent 6.99:1, refuse 6.57:1, verified 6.08:1, warn 7.48:1. Red on its tint 7.68:1 dark and 5.96:1 light, green on its tint 10.40:1 dark and 5.56:1 light. The pill button is 21.00:1 in dark and 19.90:1 in light. Logo ring on the page 17.84:1 dark and 17.33:1 light, wedge 9.81:1 dark and 6.60:1 light.
+Known gap: the --edge border is 2.26:1 against black and 2.24:1 against white, under the 3:1 that WCAG 1.4.11 asks of a control boundary. Every bordered control also carries a text label that passes AA, and axe reports no violations in either theme, but the border alone does not meet 3:1. Raise --edge if a bordered control without a label is ever added.
+Re-check with a script in CI or NOTES.md if you change any color.
+Rules: never put red text on green or green on red; never use color alone (every red or green state also has a word and an icon: "Drained" with an X, "Refused" with a shield check); amber is only for honest-limit notes; hairlines are decoration.
 
 ## 5. Five-second test: hero layout spec
-A visitor must be able to say "it is a trading pool that cancels the trade when a coin lies" within five seconds, with no wallet and no jargon. Phone first (390px wide).
-- Pill (small, above headline): "Free live demo. No wallet. No login."
-- Headline (H1): "This trading pool cancels the trade when a coin lies about what it sent."
-- Subline: "On 6 Dec 2026 a Stellar pool lost $119,600 to exactly that. Press the button and watch the same attack hit two pools."
-- One primary button (red fill, full width on phone): "Run the Dec 6 attack"
-- Secondary text link under it (accent): "See the 14 transaction links"
+A visitor must be able to say "it is a trading pool that cancels the trade when a coin lies" within five seconds, with no wallet and no jargon. Desktop first at 1440x900, one column on a phone (390px wide).
+- Nav (60px, sticky, hairline below): the logo and "Pawl", then five plain text links (Live proof, Phoenix, Checker, Guard, Limits); on the right the theme toggle and one pill button "Use Pawl". No status pills in the nav.
+- Hero, two columns from 1024px (5fr and 6fr, wide vertical space, one column on a phone). No eyebrow badge, no status dot, no monospace body text, no timestamp lines and no cards in the hero.
+- Left column, exactly three things:
+  1. Headline (H1): "Trust the balance, not the token's word." in three lines.
+  2. Subline: "Six Stellar pools lost about $119,600 on 6 Dec 2026 to a token that lied about what it sent. Pawl counts the pool's own balance and cancels the trade when the two disagree."
+  3. One pill button "Run the Dec 6 attack" (white on black in dark, near black in light, never red) and one quiet text link "See the 14 transaction links".
+- Right column, the chart with no card or border: a small logo icon and the title "Phoenix, 10% spread cap" with the line "XLM paid out across 20 phantom swaps on testnet", then a smooth curve on black. Phoenix as published climbs to 623.1105179 XLM over the 20 phantom swaps (red, with glowing nodes at swaps 1, 5, 10, 15 and 20, dashed drop lines and sparse mono labels). With the Pawl guard it stays flat at 0.0000000 XLM, 20 of 20 refused #333 (green). Every number is computed from data/outside-capped-replay.json when the page loads. The lines draw in once; prefers-reduced-motion shows the final state with no animation. The chart has a text description for screen readers.
 
-Layout, top to bottom: pill and sun/moon toggle; H1 (2 lines desktop, 4 lines phone); subline; button and link; two panels side by side, "ORDINARY POOL" and "PAWL POOL", each with Reserve (real starting number), a bar, and status "waiting" (phone: panels stack, Ordinary first, both visible without scrolling far past the button); then the Proof Line strip in mono, one sentence, exactly as replay prints it.
+Below the hero, the first section is Live proof (id live):
+- A line saying whether the page is live or the recorded run, with the "Replay the run" button, then the verdict line, the two verdict cards (Ordinary pool "Drained", Pawl pool "Refused 7 of 7"), the Proof Line as one sentence exactly as replay prints it, and the out of scope sentence linked to the known limit.
+- Then the two pool panels side by side (stacked on a phone, Ordinary first), each with Reserve (real starting number), a bar and a status "Waiting".
 
 Panel states after the button:
-- Ordinary pool: bar drains, number counts down in mono, panel tint --refuse-bg, status "Drained" with the real amount left and an X icon.
-- Pawl pool: bar does not move, panel tint --verified-bg, status "Refused 7 of 7." with the real amount left and a shield-check icon, plus a log line per attempt like "Swap refused: coin claimed 100, pool received 0" in mono, using real numbers.
+- Ordinary pool: bar drains, number counts down in mono, bar and status in --refuse, status "Drained" with the real amount left and an X icon.
+- Pawl pool: bar does not move, status "Refused 7 of 7." in --verified with the real amount left and a shield-check icon, plus a log line per attempt like "Swap refused: coin claimed 100, pool kept 0" using real numbers.
 - Each attempt row ends with a short hash link (accent) that opens the transaction on stellar.expert testnet.
-- Show each attempt optimistically (spinner then result); whole run under 20 seconds.
+- Show each attempt optimistically (spinner then result); whole run under 20 seconds. The page scrolls to Live proof when the run starts from the hero.
 
-Below the fold, in this order, one idea per section with a plain title:
-1. What happened on 6 Dec (3 line timeline: 12:42 UTC first drain, 13:22 UTC pause, 40 minutes, about $119.6K, 6 pools).
-2. What Pawl does (3 short steps with icons: count the pot before, take the coin, count the pot after, cancel if it does not add up).
-3. Add it to your pool in 5 lines (the snippet, copy button).
-4. Check a coin before you list it (the checker command and a real sample output).
-5. What I do not claim (amber panel: a coin that also lies about its own balance can fool the check, as full_liar_fools_balance_check proves; the replicas are not the real contracts).
-6. Proof (all 14 hashes in a mono table with Verified badges, repo link, npm run replay).
+Below Live proof, in this order, one idea per section with a plain title, hairline rules between sections and hairline framed tables and code panels:
+1. Every transaction (all 14 hashes in a table with Verified badges).
+2. What happened on 6 Dec (3 line timeline: 12:42 UTC first drain, 13:22 UTC pause, 40 minutes, about $119.6K, 6 pools).
+3. What Pawl does (3 short steps: count the pot before, take the coin, count the pot after, cancel if it does not add up).
+4. Second proof: a real pool I did not write (the Phoenix tables, 4 of 7 and the 20 swap table with the 10% cap).
+5. Check a token before you list it (the checker command and a real sample output).
+6. Add it to your pool in 5 lines (the snippet, Copy button).
+7. What it costs to add Pawl.
+8. What I do not claim (amber note: the replicas are not the real contracts, the checker is not a guarantee).
+9. What Pawl cannot catch (the known limit: a coin that also lies in balance(), with its testnet run).
+10. Use Pawl in your pool, and what's next.
 
 Copy rules: first person ("I built"), what the LP, the pool team and the judge get comes first, short sentences, no AI-sounding filler, no "leverage", "robust", "seamless", "next-gen". Use "coin" at the top of the page and "token" only below the fold. No em or en dashes.
 Accessibility: every status has text, icon and color; visible focus ring; run triggers with Enter and Space; prefers-reduced-motion turns the drain into an instant state change.

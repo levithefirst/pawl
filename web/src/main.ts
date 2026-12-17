@@ -12,6 +12,8 @@ import recordedJson from "../../data/replay-results.json";
 import verifyJson from "../../data/replay-verify.json";
 import poolPawlSource from "../../contracts/pool_pawl/src/lib.rs?raw";
 import checkerText from "../../data/pawl-check-results.txt?raw";
+import outsideJson from "../../data/outside-replay.json";
+import type { OutsideReplay, OutsideResult } from "../../scripts/lib/outside.ts";
 import { ICONS } from "./icons.ts";
 import { checkerSample, checkerVerdicts, extractSnippet } from "./extract.ts";
 
@@ -21,6 +23,7 @@ interface VerifyFile {
   resultsRunAt: string;
   verifiedAt: string;
   lines: { pool: string; n: number; hash: string; ok: boolean }[];
+  outside?: { matched: number; total: number; lines: { hash: string; ok: boolean }[] };
 }
 
 const recorded = recordedJson as unknown as ReplayResults;
@@ -550,6 +553,49 @@ function renderStatic(): void {
     .join("");
 }
 
+/* ---------- the outside proof (Phoenix pool copies) ---------- */
+
+function outsideCell(r: OutsideResult | undefined, verified: Map<string, boolean>): string {
+  if (!r) return "";
+  const v = verified.get(r.hash) === true ? ` <span class="badge ok">${ICONS.check}Verified</span>` : "";
+  const link = `<a class="mono" href="${r.link}" target="_blank" rel="noopener">${shortHash(r.hash)}</a>`;
+  if (r.status === "SUCCEEDED") {
+    return `<span class="res-ok">${ICONS.x} Paid ${coins(r.payout ?? "0")} XLM</span> for ${coins(r.poolLiarDelta)} LIAR that arrived. ${link}${v}`;
+  }
+  const why =
+    r.errorCode === 333
+      ? "Refused #333 by the Pawl guard"
+      : r.errorCode === 300
+        ? "Refused #300 by its own spread limit"
+        : r.n === 7
+          ? "Refused by its own input check (a trap)"
+          : "Refused by an overflow in its own spread math (a trap)";
+  return `<span class="res-fail">${ICONS.shield} ${why}</span>. ${link}${v}`;
+}
+
+function showOutside(): void {
+  const o = outsideJson as unknown as OutsideReplay;
+  const verified = new Map((verifyFile.outside?.lines ?? []).map((l) => [l.hash, l.ok]));
+  const rows = [...new Set(o.results.map((r) => r.n))].sort((a, b) => a - b);
+  $("outside-table").querySelector("tbody")!.innerHTML = rows
+    .map((n) => {
+      const up = o.results.find((r) => r.copy === "upstream" && r.n === n);
+      const pw = o.results.find((r) => r.copy === "pawl" && r.n === n);
+      return `<tr><td class="mono">${n}</td><td>${up?.name ?? ""}</td><td>${outsideCell(up, verified)}</td><td>${outsideCell(pw, verified)}</td></tr>`;
+    })
+    .join("");
+  const u = o.summary.upstream;
+  const p = o.summary.pawl;
+  $("outside-summary").textContent =
+    `Phoenix as published paid ${u.paid} of ${o.results.filter((r) => r.copy === "upstream").length} and lost ${coins(u.xlmLost)} XLM for ${coins(u.liarReceived)} LIAR that really arrived. ` +
+    `With the guard it paid ${p.paid} of ${o.results.filter((r) => r.copy === "pawl").length} and lost ${coins(p.xlmLost)} XLM.`;
+  const ledgers = [...new Set(o.results.map((r) => r.ledger))].sort((a, b) => a - b);
+  const checked = verifyFile.outside ? ` Re-checked by npm run replay -- --verify: ${verifyFile.outside.matched} of ${verifyFile.outside.total} match.` : "";
+  $("outside-source").innerHTML =
+    `Run of ${new Date(o.runAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}, ${o.runAt.slice(11, 16)} UTC, ledgers ${ledgers[0]} to ${ledgers[ledgers.length - 1]}, by <code>npm run outside -- replay</code>.${checked} ` +
+    `Contracts: <a href="${EXPLORER_CONTRACT}${o.contracts.upstream.id}">Phoenix as published</a>, <a href="${EXPLORER_CONTRACT}${o.contracts.pawl.id}">Phoenix with the guard</a>.`;
+}
+
 /* ---------- boot ---------- */
 
 setupTheme();
@@ -561,6 +607,7 @@ panels.pawl.reset(BigInt(recorded.pools.pawl.before.realXlm));
 showProof(recorded, "recorded");
 showVerdicts(recorded, lastRunLabel());
 showLimit(recorded.knownLimit, false);
+showOutside();
 const runBtn = $("run");
 runBtn.addEventListener("click", () => void run());
 $("retry").addEventListener("click", () => void run());

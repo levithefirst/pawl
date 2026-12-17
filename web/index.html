@@ -197,6 +197,20 @@
           <p class="prose">Run it yourself on testnet: <code>npm ci && npm run setup && npm run replay</code>, then <code>npm run replay -- --verify</code>. Code: <a data-repo href="https://github.com/levithefirst/pawl">github.com/levithefirst/pawl</a>.</p>
           <p class="caption" id="contracts"></p>
         </section>
+
+        <section class="block" id="outside" aria-labelledby="s10">
+          <h2 class="title" id="s10">Second proof: a real pool I did not write</h2>
+          <p class="prose">The same 7 attacks, on testnet, at two copies of Phoenix's open-source pool contract (<code>Phoenix-Protocol-Group/phoenix-contracts</code> on GitHub, GPL-3.0, commit <code>aa9bfc0</code>): as published, and with the Pawl guard added as a small patch. Phoenix is not the pool hit on 6 Dec, and I do not claim it has a bug: it prices the payout from the claimed amount, which only a coin that lies in <code>transfer</code> can use. This is separate from the Proof Line above.</p>
+          <p class="prose" id="outside-summary"></p>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Transactions of the outside proof">
+            <table class="data" id="outside-table">
+              <thead><tr><th>#</th><th>Attack</th><th>Phoenix as published</th><th>Phoenix with the Pawl guard</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="caption prose" id="outside-source"></p>
+          <p class="caption prose">The patch, the tests (Phoenix's own 99 still pass in both copies) and how to rebuild both: <a data-repo href="https://github.com/levithefirst/pawl/tree/main/examples/phoenix-pool">examples/phoenix-pool</a>.</p>
+        </section>
       </main>
 
       <footer>

@@ -220,6 +220,20 @@ for (const [w, h] of [
   }
 }
 
+test("the outside proof shows every recorded Phoenix transaction, apart from the Proof Line", async () => {
+  const outside = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "outside-replay.json"), "utf8")) as {
+    results: { hash: string; link: string }[];
+  };
+  const page = await open(1280, 900);
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.querySelectorAll("#outside-table tbody tr").length > 0);
+  assert.equal(await page.locator("#outside-table tbody tr").count(), 7);
+  const hrefs = await page.locator("#outside-table a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  assert.deepEqual(new Set(hrefs), new Set(outside.results.map((r) => r.link)));
+  assert.equal(await page.locator("#proof-table a[href*='/tx/']").count(), recorded.attacks.length);
+  await page.context().close();
+});
+
 test("next to the Proof Line, the balance() limit is called out of scope and linked", async () => {
   const page = await open(390, 844);
   await page.goto(base, { waitUntil: "domcontentloaded" });

@@ -1,0 +1,249 @@
+{
+  "runAt": "2026-12-17T07:29:21.219Z",
+  "durationMs": 14460,
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "source": {
+    "repo": "https://github.com/Phoenix-Protocol-Group/phoenix-contracts",
+    "commit": "aa9bfc000166e3ccdc30281b5181bbd8046fd35d",
+    "license": "GPL-3.0",
+    "example": "examples/phoenix-pool"
+  },
+  "contracts": {
+    "liar": {
+      "id": "CALIYVZT7LKLRE772UXLWZ7ORXONRILYTREVFJYTKPEITVPOHQQ4Z5AD",
+      "deployTx": "ebded412fcb56a3d4cd160a17015d2c3790ad5b395e8665f98e26fd25c63718f"
+    },
+    "xlm": {
+      "id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+    },
+    "upstream": {
+      "id": "CAEZZCIJT6IIGVVU2OIWAUSDCB3BRUCFGOW3SMQZ7WSLBGGTS32M7TLY",
+      "deployTx": "26ec3bd1624b292517654c04a21d7367aadd5daf1a597781a8c54cd64a2d285f",
+      "wasm": "df841eb678e5d576ec1e3ca59f2a00a7a1f642c8535c9f033e1492ddfc09337e"
+    },
+    "pawl": {
+      "id": "CA7KSZTJ72I7QIM5Z6C57N55HHRIUPHOYES6FQIMICZIL5BV7UAKVWOB",
+      "deployTx": "a19b20cbe6bdc87b668d26b48023bb7cd766971034bf0c97c5465b99fd082f64",
+      "wasm": "5b662e262a330c529b841773248781391ba94cb5f9d2c0ab5a9db247df414421"
+    }
+  },
+  "results": [
+    {
+      "copy": "upstream",
+      "n": 1,
+      "name": "Phantom deposit",
+      "claim": "1000000000",
+      "hash": "554015f95617fb0d82bacc0d5b7a6d0469af78cf5e0de3904ff1f0bff9529db6",
+      "ledger": 6293779,
+      "status": "SUCCEEDED",
+      "payout": "699745139",
+      "poolXlmDelta": "-699745139",
+      "poolLiarDelta": "0",
+      "link": "https://stellar.expert/explorer/testnet/tx/554015f95617fb0d82bacc0d5b7a6d0469af78cf5e0de3904ff1f0bff9529db6"
+    },
+    {
+      "copy": "upstream",
+      "n": 2,
+      "name": "Short deposit",
+      "claim": "1000000000",
+      "hash": "3f8cb96daf3b79473b79509980bba6894b1f27512f181909f75b305e5ad67172",
+      "ledger": 6293779,
+      "status": "SUCCEEDED",
+      "payout": "763941941",
+      "poolXlmDelta": "-763941941",
+      "poolLiarDelta": "1",
+      "link": "https://stellar.expert/explorer/testnet/tx/3f8cb96daf3b79473b79509980bba6894b1f27512f181909f75b305e5ad67172"
+    },
+    {
+      "copy": "upstream",
+      "n": 3,
+      "name": "Skim",
+      "claim": "1000000000",
+      "hash": "c2317dbed082583ca024d7c434f73e1095a968a26279502da40b7987abd15406",
+      "ledger": 6293779,
+      "status": "SUCCEEDED",
+      "payout": "909090910",
+      "poolXlmDelta": "-909090910",
+      "poolLiarDelta": "900000000",
+      "link": "https://stellar.expert/explorer/testnet/tx/c2317dbed082583ca024d7c434f73e1095a968a26279502da40b7987abd15406"
+    },
+    {
+      "copy": "upstream",
+      "n": 4,
+      "name": "Misdirected",
+      "claim": "1000000000",
+      "hash": "478bccd027e69e760c8ebab324b66a9e9e480cbd85a4bc291b1ceddbe926595c",
+      "ledger": 6293779,
+      "status": "SUCCEEDED",
+      "payout": "640943026",
+      "poolXlmDelta": "-640943026",
+      "poolLiarDelta": "0",
+      "link": "https://stellar.expert/explorer/testnet/tx/478bccd027e69e760c8ebab324b66a9e9e480cbd85a4bc291b1ceddbe926595c"
+    },
+    {
+      "copy": "upstream",
+      "n": 5,
+      "name": "Repeat drain",
+      "claim": "20000000000",
+      "hash": "0cc63f0fcc014b88816a9f3648262c100fb46d6c3feea4436e58e060f800017b",
+      "ledger": 6293780,
+      "status": "FAILED",
+      "errorCode": 300,
+      "errorName": "SpreadExceedsLimit (Phoenix's own spread limit)",
+      "poolXlmDelta": "0",
+      "poolLiarDelta": "0",
+      "link": "https://stellar.expert/explorer/testnet/tx/0cc63f0fcc014b88816a9f3648262c100fb46d6c3feea4436e58e060f800017b"
+    },
+    {
+      "copy": "upstream",
+      "n": 6,
+      "name": "Final sweep",
+      "claim": "100000000000000000000000000",
+      "hash": "15d87c71d61eeb016114ddd72a45fbeb0d68925d6eb6cd3f121de2117aa4143e",
+      "ledger": 6293781,
+      "status": "FAILED",
+      "trap": "VM call trapped: UnreachableCodeReached",
+      "poolXlmDelta": "0",
+      "poolLiarDelta": "0",
+      "link": "https://stellar.expert/explorer/testnet/tx/15d87c71d61eeb016114ddd72a45fbeb0d68925d6eb6cd3f121de2117aa4143e"
+    },
+    {
+      "copy": "upstream",
+      "n": 7,
+      "name": "The Dec 6 method: negative transfer",
+      "claim": "-1000000000",
+      "hash": "40dc009cb798929bccb25a524f1780daea73894900d50b8ab102ab2f439ed768",
+      "ledger": 6293779,
+      "status": "FAILED",
+      "trap": "VM call trapped: UnreachableCodeReached",
+      "poolXlmDelta": "0",
+      "poolLiarDelta": "0",
+      "link": "https://stellar.expert/explorer/testnet/tx/40dc009cb798929bccb25a524f1780daea73894900d50b8ab102ab2f439ed768"
+    },
+    {
+      "copy": "pawl",
+      "n": 1,
+      "name": "Phantom deposit",
+      "claim": "1000000000",
+      "hash": "4afe098966c013b6605b8e539c22113f3a3feb69be754ed88f02a5e66230bb2a",
+      "ledger": 6293779,
+      "status": "FAILED",
+      "errorCode": 333,
+      "errorName": "PawlShortTransfer (Pawl guard: less arrived than claimed)",
+      "poolXlmDelta": "0",
+      "poolLiarDelta": "0",
+      "link": "https://stellar.expert/explorer/testnet/tx/4afe098966c013b6605b8e539c22113f3a3feb69be754ed88f02a5e66230bb2a"
+    },
+    {
+      "copy": "pawl",
+      "n": 2,
+      "name": "Short deposit",
+      "claim": "1000000000",
+      "hash": "843d536e58121237b3f762580a4ff3237015ea4978e419d7466997e893cf08ae",
+      "ledger": 6293779,
+      "status": "FAILED",
+      "errorCode": 333,
+      "errorName": "PawlShortTransfer (Pawl guard: less arrived than claimed)",
+      "poolXlmDelta": "0",
+      "poolLiarDelta": "0",
+      "link": "https://stellar.expert/explorer/testnet/tx/843d536e58121237b3f762580a4ff3237015ea4978e419d7466997e893cf08ae"
+    },
+    {
+      "copy": "pawl",
+      "n": 3,
+      "name": "Skim",
+      "claim": "1000000000",
+      "hash": "abeb2e42a428fb81185323e6bf34570e300f32d8aa7fbb41289344da59412ec1",
+      "ledger": 6293779,
+      "status": "FAILED",
+      "errorCode": 333,
+      "errorName": "PawlShortTransfer (Pawl guard: less arrived than claimed)",
+      "poolXlmDelta": "0",
+      "poolLiarDelta": "0",
+      "link": "https://stellar.expert/explorer/testnet/tx/abeb2e42a428fb81185323e6bf34570e300f32d8aa7fbb41289344da59412ec1"
+    },
+    {
+      "copy": "pawl",
+      "n": 4,
+      "name": "Misdirected",
+      "claim": "1000000000",
+      "hash": "7a9d48b0ce50e20b8e6700546275dc9ca6fb3023521657452309251cd7089f84",
+      "ledger": 6293779,
+      "status": "FAILED",
+      "errorCode": 333,
+      "errorName": "PawlShortTransfer (Pawl guard: less arrived than claimed)",
+      "poolXlmDelta": "0",
+      "poolLiarDelta": "0",
+      "link": "https://stellar.expert/explorer/testnet/tx/7a9d48b0ce50e20b8e6700546275dc9ca6fb3023521657452309251cd7089f84"
+    },
+    {
+      "copy": "pawl",
+      "n": 5,
+      "name": "Repeat drain",
+      "claim": "20000000000",
+      "hash": "d8b009f3c8e3afbce24b84a1bcf19ecf248e40c955b5a1c5a1045cfe23bbfccd",
+      "ledger": 6293780,
+      "status": "FAILED",
+      "errorCode": 333,
+      "errorName": "PawlShortTransfer (Pawl guard: less arrived than claimed)",
+      "poolXlmDelta": "0",
+      "poolLiarDelta": "0",
+      "link": "https://stellar.expert/explorer/testnet/tx/d8b009f3c8e3afbce24b84a1bcf19ecf248e40c955b5a1c5a1045cfe23bbfccd"
+    },
+    {
+      "copy": "pawl",
+      "n": 6,
+      "name": "Final sweep",
+      "claim": "100000000000000000000000000",
+      "hash": "1351e046a6ddf2676b5dc34b2c7db6a1e5c733598168e4f92218b823dd8b6071",
+      "ledger": 6293781,
+      "status": "FAILED",
+      "errorCode": 333,
+      "errorName": "PawlShortTransfer (Pawl guard: less arrived than claimed)",
+      "poolXlmDelta": "0",
+      "poolLiarDelta": "0",
+      "link": "https://stellar.expert/explorer/testnet/tx/1351e046a6ddf2676b5dc34b2c7db6a1e5c733598168e4f92218b823dd8b6071"
+    },
+    {
+      "copy": "pawl",
+      "n": 7,
+      "name": "The Dec 6 method: negative transfer",
+      "claim": "-1000000000",
+      "hash": "f2f64c10eb8f58f7b828d38f98137ee0c7a038d44bc434a5f6a2f303d39ea2e7",
+      "ledger": 6293779,
+      "status": "FAILED",
+      "trap": "VM call trapped: UnreachableCodeReached",
+      "poolXlmDelta": "0",
+      "poolLiarDelta": "0",
+      "link": "https://stellar.expert/explorer/testnet/tx/f2f64c10eb8f58f7b828d38f98137ee0c7a038d44bc434a5f6a2f303d39ea2e7"
+    }
+  ],
+  "pools": {
+    "upstream": {
+      "xlmBefore": "10000000000",
+      "xlmAfter": "6986278984",
+      "liarBefore": "10000000000",
+      "liarAfter": "10900000001"
+    },
+    "pawl": {
+      "xlmBefore": "10000000000",
+      "xlmAfter": "10000000000",
+      "liarBefore": "10000000000",
+      "liarAfter": "10000000000"
+    }
+  },
+  "summary": {
+    "upstream": {
+      "paid": 4,
+      "refused": 3,
+      "xlmLost": "3013721016",
+      "liarReceived": "900000001"
+    },
+    "pawl": {
+      "paid": 0,
+      "refused": 7,
+      "xlmLost": "0",
+      "liarReceived": "0"
+    }
+  }
+}

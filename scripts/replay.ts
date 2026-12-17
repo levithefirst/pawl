@@ -13,6 +13,8 @@ import { loadDeployments } from "./lib/deployments.ts";
 import { loadAccounts } from "./lib/keys.ts";
 import { formatCoins } from "./lib/summary.ts";
 import { verifyKnownLimit, verifyResults } from "./lib/verify.ts";
+import { verifyOutside } from "./outside.ts";
+import { OUTSIDE_RESULTS_FILE, type OutsideReplay } from "./lib/outside.ts";
 
 const POOL_LABEL = { plain: "Ordinary pool", pawl: "Pawl pool    " } as const;
 
@@ -96,6 +98,20 @@ async function verify(): Promise<void> {
     console.log(`  ${limitLine.ok ? "OK  " : "FAIL"} limit FullLiar  ${limitLine.hash}  checked: ${limitLine.checked.join(", ")}`);
     for (const p of limitLine.problems) console.log(`         ${p}`);
   }
+  // The outside proof (Phoenix pool copies), separate from the 14 and the Proof Line.
+  let outside: { matched: number; total: number; lines: Awaited<ReturnType<typeof verifyOutside>> } | undefined;
+  if (fs.existsSync(OUTSIDE_RESULTS_FILE)) {
+    const o = JSON.parse(fs.readFileSync(OUTSIDE_RESULTS_FILE, "utf8")) as OutsideReplay;
+    const ol = await verifyOutside(o);
+    console.log(`\nOutside proof (Phoenix pool copies, separate from the ${lines.length}):`);
+    for (const l of ol) {
+      console.log(`  ${l.ok ? "OK  " : "FAIL"} ${l.copy.padEnd(8)} ${l.n === 0 ? "pool    " : `attack ${l.n}`}  ${l.hash}  checked: ${l.checked.join(", ")}`);
+      for (const p of l.problems) console.log(`         ${p}`);
+    }
+    const obad = ol.filter((l) => !l.ok).length;
+    console.log(`${ol.length - obad} of ${ol.length} outside checks match data/outside-replay.json.`);
+    outside = { matched: ol.length - obad, total: ol.length, lines: ol };
+  }
   // The committed record changes only with --save; otherwise write to out/ (gitignored).
   const target = process.argv.includes("--save") ? VERIFY_FILE : VERIFY_SCRATCH_FILE;
   fs.mkdirSync(path.dirname(target), { recursive: true });
@@ -110,13 +126,14 @@ async function verify(): Promise<void> {
         total: lines.length,
         lines,
         ...(limitLine ? { knownLimit: limitLine } : {}),
+        ...(outside ? { outside } : {}),
       },
       null,
       2,
     ) + "\n",
   );
   console.log(`Wrote ${path.relative(ROOT, target)}.${target === VERIFY_FILE ? "" : " (Add --save to update the committed data/replay-verify.json.)"}`);
-  if (bad > 0 || (limitLine && !limitLine.ok)) process.exit(1);
+  if (bad > 0 || (limitLine && !limitLine.ok) || (outside && outside.matched !== outside.total)) process.exit(1);
 }
 
 const main = process.argv.includes("--verify") ? verify : replay;

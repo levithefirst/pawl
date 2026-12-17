@@ -28,7 +28,8 @@
     "cost": "tsx scripts/cost.ts",
     "lint:rust": "cargo clippy --workspace --all-targets -- -D warnings",
     "wasm:pin": "tsx scripts/wasm.ts --pin",
-    "wasm:check": "tsx scripts/wasm.ts"
+    "wasm:check": "tsx scripts/wasm.ts",
+    "outside": "tsx scripts/outside.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.4.0"

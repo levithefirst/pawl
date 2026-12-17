@@ -79,6 +79,28 @@ test("Run stays disabled until mode detection finishes, then the page says live 
   await page.context().close();
 });
 
+test("a live run's time is measured on the page from the click to the last result", async () => {
+  const page = await open(1280, 900);
+  await asLiveServer(page);
+  await page.route("**/api/state", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ mode: "live", ready: true }) }));
+  // The fake server answers after 1.5 s; its own duration (1.0 s) is less than what a stopwatch sees.
+  const results = { ...recorded, durationMs: 1000 };
+  const body = [...recorded.attacks.map((a) => ({ type: "result", result: a })), { type: "done", results }].map((e) => JSON.stringify(e)).join("\n") + "\n";
+  await page.route("**/api/run", async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.fulfill({ status: 200, contentType: "application/x-ndjson", body });
+  });
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => !(document.getElementById("run") as HTMLButtonElement).disabled);
+  await page.click("#run");
+  await page.waitForFunction(() => /Finished in/.test(document.getElementById("run-status")?.textContent ?? ""), null, { timeout: 10000 });
+  const text = (await page.textContent("#run-status")) ?? "";
+  const m = /Finished in (\d+\.\d) s, timed on this page from your click to the last result\. The replay's own clock on the server, from its first transaction, read 1\.0 s\./.exec(text);
+  assert.ok(m, text);
+  assert.ok(Number(m[1]) >= 1.5, `page time ${m[1]} s should include the 1.5 s wait`);
+  await page.context().close();
+});
+
 test("static build with no server: recorded, no /api calls, no console errors, no npm run demo note", async () => {
   const page = await open(390, 844);
   const api: string[] = [];

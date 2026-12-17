@@ -123,8 +123,12 @@ export async function resetPools(d: Deployments, a: Accounts, log: (s: string) =
 
 /** Admin XLM below this triggers a refill from attacker winnings. */
 const ADMIN_LOW_WATER = 2_500n * 10_000_000n;
-/** What each attacker keeps for fees; Friendbot gave each 10,000 XLM. */
-const ATTACKER_KEEP = 10_000n * 10_000_000n;
+/**
+ * What each attacker keeps, for fees only: the attacks spend LIAR, never XLM.
+ * (Keeping the 10,000 Friendbot gave each one leaked: an account below that
+ * never sent its winnings back, and the admin ran dry after many demo runs.)
+ */
+const ATTACKER_KEEP = 100n * 10_000_000n;
 
 /**
  * The plain pool pays its XLM to the attacker accounts on every run. When
@@ -140,7 +144,9 @@ async function refillAdmin(
   const adminXlm = BigInt((await read(d.contracts.xlm.id, "balance", [addr(a.admin.publicKey())], d.accounts.admin)) as bigint);
   if (adminXlm >= ADMIN_LOW_WATER) return;
   // The plain pool's attackers, and the known limit account, which the fooled Pawl copy pays.
-  const plainAttackers = [...a.attackers.plain, a.limit];
+  // The Pawl pool's attackers are asked too: they are never paid, but hold
+  // Friendbot XLM the admin can use.
+  const plainAttackers = [...a.attackers.plain, a.limit, ...a.attackers.pawl];
   const held = await Promise.all(
     plainAttackers.map((kp) => read(d.contracts.xlm.id, "balance", [addr(kp.publicKey())], d.accounts.admin)),
   );
@@ -149,9 +155,10 @@ async function refillAdmin(
       const extra = BigInt(held[i] as bigint) - ATTACKER_KEEP;
       if (extra <= 0n) return;
       const o = await payXlm(kp, a.admin.publicKey(), extra);
-      const who = kp === a.limit ? "the known limit account" : `plain attacker ${i + 1}`;
-      txs.push({ label: `return winnings from ${who}`, hash: o.hash });
-      log(`  return winnings from ${who}: ${o.status} ${o.hash}`);
+      const who =
+        kp === a.limit ? "the known limit account" : i < a.attackers.plain.length ? `plain attacker ${i + 1}` : `pawl attacker ${i - a.attackers.plain.length}`;
+      txs.push({ label: `return spare XLM from ${who}`, hash: o.hash });
+      log(`  return spare XLM from ${who}: ${o.status} ${o.hash}`);
     }),
   );
 }

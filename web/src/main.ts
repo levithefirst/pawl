@@ -290,8 +290,12 @@ function finish(r: ReplayResults): void {
   showLimit(r.knownLimit, live);
   showProof(r, live ? "live" : "recorded");
   showVerdicts(r, live ? `This live run: ${runLabel(r)}.` : lastRunLabel());
+  // Timed on this page, from the click until the last result (the known limit
+  // run included) is on screen, so it matches a stopwatch. The replay's own
+  // clock runs on the server, starts at its first transaction and is named.
+  const clickToEnd = (performance.now() - playStart) / 1000;
   $("run-status").textContent = live
-    ? `Finished in ${(r.durationMs / 1000).toFixed(1)} s. Every row links to its transaction.`
+    ? `Finished in ${clickToEnd.toFixed(1)} s, timed on this page from your click to the last result. The replay's own clock on the server, from its first transaction, read ${(r.durationMs / 1000).toFixed(1)} s. Every row links to its transaction.`
     : `Played back in ${((performance.now() - playStart) / 1000).toFixed(1)} s. The real run took ${(r.durationMs / 1000).toFixed(1)} s. Every row links to its transaction.`;
 }
 

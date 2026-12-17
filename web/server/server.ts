@@ -22,6 +22,21 @@ import { atSeed, readPool, resetPools } from "../../scripts/lib/pools.ts";
 import { NeedsReset, runReplay, type ReplayResults } from "../../scripts/lib/replay-core.ts";
 import { verifyResults } from "../../scripts/lib/verify.ts";
 
+/** A readable message for anything thrown, including the plain objects some RPC errors are. */
+export function errorMessage(e: unknown): string {
+  if (e instanceof Error) return e.message;
+  if (typeof e === "object" && e !== null) {
+    const o = e as { message?: unknown; error?: unknown; status?: unknown };
+    if (typeof o.message === "string") return o.message;
+    try {
+      return JSON.stringify(e, (_k, v: unknown) => (typeof v === "bigint" ? v.toString() : v)).slice(0, 400);
+    } catch {
+      return Object.prototype.toString.call(e);
+    }
+  }
+  return String(e);
+}
+
 const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "dist");
 const PORT = Number(process.env.PAWL_DEMO_PORT ?? 8787);
 const MIME: Record<string, string> = {
@@ -46,7 +61,7 @@ let keysLoadProblem: string | undefined;
 try {
   a = loadAccounts();
 } catch (e) {
-  const why = (e instanceof Error ? e.message : String(e)).replace(/\s*Run `npm run setup`( first)?\.?$/, "");
+  const why = errorMessage(e).replace(/\s*Run `npm run setup`( first)?\.?$/, "");
   keysLoadProblem = `${why.replace(/\.$/, "")}. Run npm run setup to create the keys and deploy.`;
 }
 
@@ -84,7 +99,7 @@ function startReset(reason: string): void {
   log(`re-seeding pools (${reason})`);
   resetting = resetPools(d, keys())
     .then((r) => log(`pools ready (${r.txs.length} transactions)`))
-    .catch((e: unknown) => log(`reset failed: ${e instanceof Error ? e.message : String(e)}`))
+    .catch((e: unknown) => log(`reset failed: ${errorMessage(e)}`))
     .finally(() => {
       resetting = undefined;
     });
@@ -126,7 +141,7 @@ async function handleRun(res: http.ServerResponse): Promise<void> {
     log(`run done: ${results.summary.proofLine}`);
     startReset("after a run");
   } catch (e) {
-    const message = e instanceof Error ? e.message : String(e);
+    const message = errorMessage(e);
     log(`run failed: ${message}`);
     send({ type: "error", message });
     startReset("after a failed run");
@@ -213,7 +228,7 @@ const server = http.createServer((req, res) => {
   const url = req.url ?? "/";
   const done = (p: Promise<void>): void => {
     p.catch((e: unknown) => {
-      log(`request failed: ${e instanceof Error ? e.message : String(e)}`);
+      log(`request failed: ${errorMessage(e)}`);
       if (!res.headersSent) sendJson(res, 500, { error: "internal error, see the server log" });
       else res.end();
     });
@@ -230,7 +245,7 @@ const server = http.createServer((req, res) => {
           sendJson(res, 200, {
             mode: "live",
             ready: false,
-            reason: `could not read the pools from the testnet RPC (${e instanceof Error ? e.message : String(e)}).`,
+            reason: `could not read the pools from the testnet RPC (${errorMessage(e)}).`,
             running,
             network: "testnet",
           }),
@@ -259,6 +274,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((e: unknown) => {
-  console.error(e instanceof Error ? e.message : String(e));
+  console.error(errorMessage(e));
   process.exit(1);
 });

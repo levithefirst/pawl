@@ -4,7 +4,7 @@ I built a pool that counts its own money before and after every swap. If the num
 **Who it is for:** liquidity providers, teams that run Soroban pools, and anyone who lists new coins in one.  
 **Try it in 10 seconds:** open https://pawl-rho.vercel.app and press Run the Dec 6 attack. No wallet, no login.  
 The hosted page replays real recorded testnet transactions, each linked to the explorer.  
-**Run it locally:** `npm run demo:recorded` plays the same recording with no setup. For a live run on testnet, `npm run setup` (44 s to 49 s from a fresh clone, 24 s to 30 s with existing keys, in my runs and an outside QA run) and then `npm run demo`; a live run finishes in about 18 to 20 s.  
+**Run it locally:** `npm run demo:recorded` plays the same recording with no setup. For a live run on testnet, `npm run setup` (44 s to 49 s from a fresh clone, 24 s to 30 s with existing keys, in my runs and an outside QA run) and then `npm run demo`; a live run finishes in about 13 to 21 s.  
 **Proof:** 7 drain attempts replayed on testnet: the unguarded pool lost 99.9999999% of its test reserves, the guarded pool refused 7 of 7, 0 drained. `npm run replay` prints all 14 transaction hashes.  
 **Second proof, in a pool I did not write:** the same 7 attacks on testnet at Phoenix's open-source pool contract. As published it paid 4 of 7 (301.3721016 XLM out for 90.0000001 LIAR that arrived); with the Pawl guard patched in, 0 of 7. Under Phoenix's real 10% spread cap, 20 small phantom swaps all paid (623.1105179 XLM out, 0 LIAR arrived); with the guard, 0 of 20. Kept apart from the Proof Line. Section 7.  
 **How to run:** git clone https://github.com/levithefirst/pawl && cd pawl && npm ci && npm run setup && npm run replay (Stellar testnet, accounts funded by the setup script).  
@@ -57,9 +57,14 @@ Two ways to run the page:
   once. Measured on 16 Dec 2026, 8 runs in a row from a browser (Playwright),
   timed from the click: at 390 px the first refusal was on screen after 1.9 s
   to 9.4 s and the run finished after 17.7 s to 19.9 s (4 runs); at 1280 px,
-  8.4 s to 9.4 s and 18.7 s to 19.9 s (4 runs). The page's own "Finished in"
-  read 14.4 s to 17.6 s. A ledger closes about every 5 s, so the first refusal
-  depends on where in the ledger the press lands.
+  8.4 s to 9.4 s and 18.7 s to 19.9 s (4 runs). A ledger closes about every
+  5 s, so the first refusal depends on where in the ledger the press lands.
+  The page's "Finished in" is timed on the page, from the click to the last
+  result, so it matches a stopwatch: on 17 Dec 2026, 6 runs at 1280 px, a
+  Playwright stopwatch read 13.2 s to 20.7 s and the page 13.1 s to 20.6 s,
+  never more than 0.1 s apart. The page also names the replay's own clock on
+  the server (13.1 s to 15.3 s), which starts at the first transaction; the
+  difference is the server reading the pools first.
 - `npm run demo:recorded`: the page alone, no keys, no server, on port 4173. It
   plays back the run of 16 Dec 2026 19:14 UTC and says so on screen ("Recorded
   testnet run. No wallet. No login."). First refusal after 2.9 s, done in 6.4 s

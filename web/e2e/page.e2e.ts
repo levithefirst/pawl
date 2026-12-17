@@ -48,8 +48,16 @@ after(async () => {
   server?.close();
 });
 
-async function open(width: number, height: number, scheme: "light" | "dark" = "light"): Promise<Page> {
+/** The page is dark unless light is saved, so a theme is set the way a visitor would: by a saved choice. */
+async function open(width: number, height: number, scheme: "light" | "dark" = "dark"): Promise<Page> {
   const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: scheme });
+  await ctx.addInitScript((t) => {
+    try {
+      localStorage.setItem("pawl-theme", t);
+    } catch {
+      // ignore
+    }
+  }, scheme);
   return ctx.newPage();
 }
 
@@ -163,7 +171,7 @@ test("a live server that is not ready says why and offers the recorded run", asy
   await page.context().close();
 });
 
-test("on load both verdicts and the Proof Line show at once, labelled, and fit a 390x844 screen", async () => {
+test("on load both verdicts and the Proof Line show at once, labelled, in the Live proof section right after the hero", async () => {
   const page = await open(390, 844);
   const t0 = Date.now();
   await page.goto(base, { waitUntil: "domcontentloaded" });
@@ -174,12 +182,93 @@ test("on load both verdicts and the Proof Line show at once, labelled, and fit a
   assert.equal(await page.textContent("#proof-line"), recorded.summary.proofLine);
   assert.match((await page.textContent("#vcard-plain-word")) ?? "", /Drained/);
   assert.equal(await page.textContent("#vcard-pawl-word"), `Refused ${recorded.summary.pawlAttempts} of ${recorded.summary.pawlAttempts}`);
-  for (const id of ["#vcard-plain", "#vcard-pawl"]) {
-    const box = await page.locator(id).boundingBox();
-    assert.ok(box && box.y + box.height <= 844, `${id} visible without scrolling (bottom ${box ? box.y + box.height : "none"})`);
-  }
+  const placed = await page.evaluate(() => {
+    const live = document.getElementById("live")!;
+    return {
+      afterHero: document.querySelector(".hero")!.nextElementSibling === live,
+      inLive: ["vcard-plain", "vcard-pawl", "proof-line", "pool-plain", "pool-pawl", "run-status", "mode-note"].every((id) => live.contains(document.getElementById(id))),
+      inHero: !!document.querySelector(".hero .vcard, .hero .proof-line, .hero #mode-note"),
+    };
+  });
+  assert.deepEqual(placed, { afterHero: true, inLive: true, inHero: false });
   await page.context().close();
 });
+
+test("the hero: three things on the left, sans type, a white pill, and the chart from the 10% cap run", async () => {
+  const capped = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "outside-capped-replay.json"), "utf8")) as {
+    results: { copy: string; payout?: string }[];
+    summary: { upstream: { xlmLost: string }; pawl: { refused: number } };
+  };
+  const page = await open(1440, 900);
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#chart-plot svg");
+  const h = await page.evaluate(() => {
+    const copy = document.querySelector(".hero-copy")!;
+    const run = getComputedStyle(document.getElementById("run")!);
+    return {
+      kids: [...copy.children].map((e) => e.tagName.toLowerCase() + (e.className ? "." + e.className : "")),
+      h1: document.getElementById("h1")!.textContent,
+      fonts: ["#h1", ".sub", "#run", ".nav-links a"].map((sel) => getComputedStyle(document.querySelector(sel)!).fontFamily),
+      runBg: run.backgroundColor,
+      runColor: run.color,
+      bg: getComputedStyle(document.body).backgroundColor,
+      chartText: document.getElementById("chart-plot")!.textContent,
+      paths: document.querySelectorAll("#chart-plot path.line").length,
+    };
+  });
+  assert.deepEqual(h.kids, ["h1", "p.sub", "div.actions"]);
+  assert.equal(h.h1, "Trust the balance, not the token's word.");
+  for (const f of h.fonts) assert.match(f, /^"IBM Plex Sans"/);
+  assert.equal(h.bg, "rgb(0, 0, 0)");
+  assert.equal(h.runBg, "rgb(255, 255, 255)");
+  assert.equal(h.runColor, "rgb(0, 0, 0)");
+  assert.equal(h.paths, 2);
+  // The total on the chart is the recorded loss, and the sum of the 20 recorded payouts.
+  const sum = capped.results.filter((r) => r.copy === "upstream").reduce((t, r) => t + BigInt(r.payout ?? "0"), 0n);
+  assert.equal(sum.toString(), capped.summary.upstream.xlmLost);
+  assert.match(h.chartText ?? "", /623\.1105179 XLM/);
+  assert.match(h.chartText ?? "", /0\.0000000 XLM/);
+  assert.match(h.chartText ?? "", new RegExp(`${capped.summary.pawl.refused} of 20 refused #333`));
+  await page.context().close();
+});
+
+test("dark by default, a saved light theme wins, and the toggle saves the choice", async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });
+  const page = await ctx.newPage();
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(0, 0, 0)", "dark with no saved choice, even on a light system");
+  await page.click("#theme-toggle");
+  assert.equal(await page.evaluate(() => localStorage.getItem("pawl-theme")), "light");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(255, 255, 255)", "saved light is kept");
+  await ctx.close();
+});
+
+for (const [w, hgt] of [
+  [390, 844],
+  [1440, 900],
+] as const) {
+  for (const scheme of ["dark", "light"] as const) {
+    test(`no horizontal overflow at ${w}px ${scheme}`, async () => {
+      const page = await open(w, hgt, scheme);
+      await page.goto(base, { waitUntil: "domcontentloaded" });
+      await page.waitForSelector("#chart-plot svg");
+      const over = await page.evaluate(() => {
+        const W = document.documentElement.clientWidth;
+        const bad = [...document.querySelectorAll("body *")]
+          .filter((e) => {
+            const r = e.getBoundingClientRect();
+            return r.width > 0 && r.right > W + 1 && !e.closest(".table-scroll, pre, .skip");
+          })
+          .map((e) => `${e.tagName}#${e.id}.${String(e.className)}`);
+        return { scroll: document.documentElement.scrollWidth, W, bad: bad.slice(0, 5) };
+      });
+      assert.equal(over.scroll, over.W, JSON.stringify(over));
+      assert.deepEqual(over.bad, []);
+      await page.context().close();
+    });
+  }
+}
 
 test("the ordinary pool bar is not green before the run", async () => {
   for (const scheme of ["light", "dark"] as const) {

@@ -82,3 +82,24 @@ Probe:  CA2ANWZNK5YA6QRVBZCFUN24TUK7FDSD6TXT5U62OPEWCZS2OBYDVREC
 Verdict: PASS (matched on all 4 probes)
 A coin can behave on a probe and still lie later. This is a screen, not proof.
 exit 0
+
+# ULKW and VOLV with their admin as --holder, 2026-12-17
+
+=== CAT5LVARRSDJGFHYA6NKZ4JLXTBJTVRZQRCOEK72ENW6COGPZJFJUZMQ --holder GCPJFNZAARY3Z2AM7RVXDZDLPOEBT4QHTQXFOFKMZHLV7PPDKE2M67Q6
+pawl-check on Stellar testnet: CAT5LVARRSDJGFHYA6NKZ4JLXTBJTVRZQRCOEK72ENW6COGPZJFJUZMQ
+Kind:   custom WASM contract
+Holder: GCPJFNZAARY3Z2AM7RVXDZDLPOEBT4QHTQXFOFKMZHLV7PPDKE2M67Q6 (used only in simulation, nothing is signed)
+Probe:  CA2ANWZNK5YA6QRVBZCFUN24TUK7FDSD6TXT5U62OPEWCZS2OBYDVREC
+  probe: claimed -0.0000001 ULKW, the coin refused it (correct)
+Verdict: UNKNOWN (could not probe: holder balance is zero)
+A coin can behave on a probe and still lie later. This is a screen, not proof.
+exit 3
+=== CCN65IVRTYROTAJLNLWS2KPZTKH3MUZGPNLGZRCOHKAAZAW6OXXTOYDF --holder GCPJFNZAARY3Z2AM7RVXDZDLPOEBT4QHTQXFOFKMZHLV7PPDKE2M67Q6
+pawl-check on Stellar testnet: CCN65IVRTYROTAJLNLWS2KPZTKH3MUZGPNLGZRCOHKAAZAW6OXXTOYDF
+Kind:   custom WASM contract
+Holder: GCPJFNZAARY3Z2AM7RVXDZDLPOEBT4QHTQXFOFKMZHLV7PPDKE2M67Q6 (used only in simulation, nothing is signed)
+Probe:  CA2ANWZNK5YA6QRVBZCFUN24TUK7FDSD6TXT5U62OPEWCZS2OBYDVREC
+  probe: claimed -0.0000001 VOLV, the coin refused it (correct)
+Verdict: UNKNOWN (could not probe: holder balance is zero)
+A coin can behave on a probe and still lie later. This is a screen, not proof.
+exit 3

@@ -76,3 +76,73 @@ symbols are what each contract's `symbol()` returned; I do not know who deployed
 them, and a symbol says nothing about the issuer. Each was probed from one holder
 only, so a coin that lies for some senders only would not show here. PASS on a
 probe is a screen, not proof.
+
+## Scan of every third party token with a holder (17 Dec 2026)
+
+Full data: `data/pawl-check-testnet-scan.json` (every probe line, holder and
+WASM hash).
+
+Method: read every `transfer` and `mint` event the testnet RPC served from
+ledger 6283354 (61 pages of up to 1,000 events, the scan cap), keep contracts
+whose executable is WASM and that this repo's setup did not deploy, take the
+first G address recipient whose `balance()` was above 0, then run
+`pawl-check --holder`. 78 tokens had such a holder.
+
+53 of the 78 run Pawl's own `liar_token` WASM (current build
+`96f98c5e...` and two earlier builds whose code carries Pawl's mode names
+FullLiar, Misdirected and Phantom): copies of LIAR and the test fixtures that
+other runs of `npm run setup` and `npm run check:fixtures` deployed. They
+are not third party and are not counted below. Their verdicts match what each
+fixture is built to do (23 PASS, 30 SUSPECT, all FX2, FX3 and FX4).
+
+That leaves **25 third party tokens: 22 PASS, 3 UNKNOWN, 0 SUSPECT.**
+
+| Symbol | Contract | Verdict | Exit | What the probes saw |
+|---|---|---|---|---|
+| EURAUdev | `CDDD5WEJY43NC6VOTTM23QRLHIB5O3CRNFHXA6ALTYM6V7ENKPYIE3EW` | PASS | 0 | matched on all 4 probes |
+| GOLD | `CBMSF5QHOORSTRJPBNLCGMD3KWLAYFZR3GFRDBPSLYZUGZYYEMFAN6LW` | PASS | 0 | matched on all 4 probes |
+| DEMO | `CCUX7JEJBAUCTFWXY5LQ4FOVIXF2ZWBTPXXZQN5CTGMJ7A2LUHYU22MY` | PASS | 0 | matched on all 4 probes |
+| uUNQRWA-1 | `CB5FHC5LO3PVL6O5YRG7JNH3R7SLEXWTSTC7FDYQIBXDXA5ZUQOHBZXW` | PASS | 0 | matched on all 3 probes |
+| kvUSDC | `CDPA6UK4WBQREP3JQIPZPNTG7W7M7ICX3B3JMMUKSVSUAQJ3EZ6IWWHA` | PASS | 0 | matched on all 4 probes |
+| USDC | `CB3TLW74NBIOT3BUWOZ3TUM6RFDF6A4GVIRUQRQZABG5KPOUL4JJOV2F` | PASS | 0 | matched on all 4 probes |
+| STT | `CBCB2XI7VP2BMPT5AFPVZTWXGAAJN5AAAVZPAROPPCECBQNW4FUSTKB4` | PASS | 0 | matched on all 4 probes |
+| SXF | `CAP552KCTA6PBHLESSV6IQQASKTQW552KJ4IP74DB7RI2HIM5VU4NKQF` | PASS | 0 | matched on all 4 probes |
+| GOLD | `CAWAFVV3URQ5NMV4VLOT3EOZE7OPLLKAC4OS5COINL6GWTYDNPGGMQMK` | PASS | 0 | matched on all 4 probes |
+| tUSD | `CCMD63MVNIEZ6ORQ7OLGLJHGKZ73PREKUSWK7MI5UZ2QPPK75DQ7I34R` | PASS | 0 | matched on all 4 probes |
+| XTAR | `CCZGLAUBDKJSQK72QOZHVU7CUWKW45OZWYWCLL27AEK74U2OIBK6LXF2` | PASS | 0 | matched on all 2 probes |
+| uUNQRWA-1 | `CCF43O6HROSPZB7IMYFTF65O3LPTRJLN2W43PB7X7OO5N7SX5ZQ7MKKI` | PASS | 0 | matched on all 3 probes |
+| LWPHX | `CBQP4F36A7N4QAOEM6MAWBWU52WN6RBN2CIS5EO7H542CX2AFXP5VL4Y` | PASS | 0 | matched on all 2 probes |
+| LWTKN | `CDRNNF3OGJ3O3JH3BDGFZGXBZWMNQJYFWKVRLQVKSZ7ORHDZHVCUDO5C` | PASS | 0 | matched on all 4 probes |
+| STABLE | `CDS3FBMY3W4PWIMXG2SIF4BLZ7ZUZSTQCX4CTSVBSBKDBIJAME3NPMJM` | PASS | 0 | matched on all 4 probes |
+| XLM | `CCW4TSDZGDFIIXPYEQOIOFNF7JTRDF3NBSIE47TG2LVAK4NS64K3QBAB` | PASS | 0 | matched on all 4 probes |
+| WETH | `CAQIYP3KI73CPEGHXSU5TH6Q2BDHAORHUU5WDVST4TATCW47R7OZSS5L` | PASS | 0 | matched on all 4 probes |
+| mUSDC | `CCRP7ZYRIK3JFRMDECIDDWVVAU2G2MH6RIVHE2N3ILJMASLL7NDA2HKY` | PASS | 0 | matched on all 4 probes |
+| TT | `CCPXNENTJOZ7IQIKCNMTTORQEYBDMGM35ZOPQ3DZXZZSU5CNGFESQQS4` | PASS | 0 | matched on all 2 probes |
+| PILOT | `CDG2OT5S2RLDKXXW54TK4F4YQRXSQB2NZH77A74XUMCC2BPDKZG6KIT4` | PASS | 0 | matched on all 3 probes |
+| HPTF | `CDUEG7IFMPP25VUTUY4L7MAZ6Y2PE6K5HU6ZHB3T3BGXUBNMRTIRKDID` | UNKNOWN | 3 | could not probe: probe of 10000000: HostError: Error(Contract, #321); probe of 1: HostError: Error(Contract, #321) |
+| mUSDC | `CC4WET5LRCOGPCRXA6TQFKTMTZB67BYA73ARMZFTBPZ63RORWQJY2G4P` | PASS | 0 | matched on all 4 probes |
+| HPTF | `CDKPUFFD7VT6IGGR7RW6XU4ELNB76SEQO2ASLEIKTMTKEAWD4YC3AIS4` | UNKNOWN | 3 | could not probe: probe of 10000000: HostError: Error(Contract, #304); probe of 1: HostError: Error(Contract, #304) |
+| HPTF | `CDJNZNVE5URVFVHEXAEUCKPDWF72Z5MNU6YEWSR2BAILTYUF3RX4MRZ5` | UNKNOWN | 3 | could not probe: probe of 10000000: HostError: Error(Contract, #321); probe of 1: HostError: Error(Contract, #321) |
+| uUNQRWA-1 | `CBDYSEMEGYSALKV7NU5QZKFBOQ2YYT7JK46JPGS5LNIO7DHFOIXWEQP5` | PASS | 0 | matched on all 3 probes |
+
+Notes:
+
+- A symbol is whatever the contract's `symbol()` returns. The one called XLM
+  here is a custom WASM contract, not the native XLM asset contract. I do not
+  know who deployed these tokens.
+- "matched on all 2 (or 3) probes": the holder held too little for the 100
+  unit probe, so fewer probes ran; every probe that ran matched.
+- The three HPTF tokens refused the probe's transfer with their own contract
+  errors (#321, #304), so nothing could be measured. UNKNOWN means "not
+  checked", not "bad".
+- No third party token failed a probe, so there is no finding to report.
+- Each token was probed from one holder only. PASS is a screen, not proof.
+
+## ULKW and VOLV (17 Dec 2026)
+
+No transfer or mint event for either is in the RPC window. Both contracts store
+the same admin, `GCPJFNZAARY3Z2AM7RVXDZDLPOEBT4QHTQXFOFKMZHLV7PPDKE2M67Q6`.
+Probed with `--holder` set to that admin, both answered UNKNOWN ("holder
+balance is zero") after refusing the negative probe correctly. I found no
+funded holder, so they stay unprobed. Output in
+`data/pawl-check-real-tokens.txt`.

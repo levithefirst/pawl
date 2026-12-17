@@ -2,8 +2,11 @@
 On 6 Dec 2026 an attacker drained six Aquarius pools on Stellar for about $119.6K. The pools were paused 40 minutes after the first drain.  
 I built a pool that counts its own money before and after every swap. If the numbers do not match what the swap promised, the swap cancels in the same transaction, so nothing leaves.  
 **Who it is for:** liquidity providers, teams that run Soroban pools, and anyone who lists new coins in one.  
-**Try it in 10 seconds:** run npm run demo and press "Run the Dec 6 attack". No wallet, no login.  
+**Try it in 10 seconds:** open https://pawl-rho.vercel.app and press Run the Dec 6 attack. No wallet, no login.  
+The hosted page replays real recorded testnet transactions, each linked to the explorer.  
+**Run it locally:** `npm run demo:recorded` plays the same recording with no setup. For a live run on testnet, `npm run setup` (44 s to 46 s from a fresh clone, 24 s to 30 s with existing keys, in my runs) and then `npm run demo`; a live run finishes in about 18 to 20 s.  
 **Proof:** 7 drain attempts replayed on testnet: the unguarded pool lost 99.9999999% of its test reserves, the guarded pool refused 7 of 7, 0 drained. `npm run replay` prints all 14 transaction hashes.  
+**Second proof, in a pool I did not write:** the same 7 attacks on testnet at Phoenix's open-source pool contract. As published it paid 4 of 7 (301.3721016 XLM out for 90.0000001 LIAR that arrived); with the Pawl guard patched in, 0 of 7. Kept apart from the Proof Line. Section 7.  
 **How to run:** git clone https://github.com/levithefirst/pawl && cd pawl && npm ci && npm run setup && npm run replay (Stellar testnet, accounts funded by the setup script).  
 **Real vs simplified:** this is a testnet replica of the bug type. It is not the Ultra or Aquarius contracts. Table below.  
 **What I do not claim:** a coin that also lies inside its own balance() call can fool the check. Details below.  
@@ -12,6 +15,28 @@ I built a pool that counts its own money before and after every swap. If the num
 ## 1. Watch it
 
 Video: (link to be added)
+
+Four annotated screenshots of the page at 1280 px (the recorded run, numbered
+callouts drawn on top by `scripts/annotated-screenshots.cjs`):
+
+**Before.** (1) the button; (2) and (3) both pools start at 1,000 XLM.
+
+<img src="docs/screenshots/annotated-1-before.png" alt="Before the run: the Run the Dec 6 attack button, and both pools at 1,000 XLM, waiting" width="720">
+
+**During.** (4) the ordinary pool's reserve is already falling while its
+swaps land; (5) the Pawl pool refuses each swap in the same transaction.
+
+<img src="docs/screenshots/annotated-2-during.png" alt="During the run: the ordinary pool's reserve falling, the Pawl pool refusing each attack with error 100" width="720">
+
+**After.** (6) the ordinary pool is drained; (7) the Pawl pool refused 7 of 7;
+(8) next to the Proof Line, what is out of scope, linked to the limit.
+
+<img src="docs/screenshots/annotated-3-after.png" alt="After the run: ordinary pool drained to 0.0000001 XLM, Pawl pool refused 7 of 7, the Proof Line and the out of scope sentence" width="720">
+
+**The limit.** (9) a coin that also lies in `balance()` fools the guard;
+(10) the page shows that limit on testnet, apart from the Proof Line.
+
+<img src="docs/screenshots/annotated-4-limit.png" alt="The What Pawl cannot catch block: a token that also lies in balance(), and its testnet run" width="720">
 
 The page, recorded mode, 390 px wide, after pressing the button. The verdicts
 sit under the button on the first screen:
@@ -90,7 +115,7 @@ the pool ends empty every time.
 
 The replay also sends one transaction that is not an attack and is not in the
 Proof Line: a coin that lies in `balance()` too, against a second copy of the
-Pawl pool. It goes through. That is the known limit, shown in section 9.
+Pawl pool. It goes through. That is the known limit, shown in section 10.
 
 The ordinary pool went from 1,000 XLM to 0.0000001 XLM. The Pawl pool still held
 1,000 XLM and 1,000 LIAR. Every hash is in section 6 and in
@@ -99,7 +124,7 @@ The ordinary pool went from 1,000 XLM to 0.0000001 XLM. The Pawl pool still held
 Attack 7 is the method of the 6 Dec bug type: the coin treats a negative
 transfer as nothing to do and reports success, and the ordinary pool replica
 prices from the size of the claim. That sign slip is my choice for the replica,
-not code quoted from any real pool (section 9 has the hashes).
+not code quoted from any real pool (section 10 has the hashes).
 
 **Re-entry.** Pawl takes no lock. Soroban does not let a contract be re-entered
 while it is on the call stack: in soroban-env-host 30.0.1 both `call` and
@@ -181,12 +206,21 @@ Third party testnet tokens (16 Dec 2026, `data/pawl-check-real-tokens.txt`):
 | USDC, issuer GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5 | CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA | PASS (Stellar Asset Contract) | 0 |
 | EURC, issuer GB3Q6QDZYTHWT7E5PVS3W7FUT5GVAFC5KSZFFLPU25GO7VTC3NM2ZTVO | CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ | PASS (Stellar Asset Contract) | 0 |
 | XLM | CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC | PASS (Stellar Asset Contract) | 0 |
-| ULKW, a Soroswap testnet custom token | CAT5LVARRSDJGFHYA6NKZ4JLXTBJTVRZQRCOEK72ENW6COGPZJFJUZMQ | UNKNOWN: no funded holder found | 3 |
-| VOLV, a Soroswap testnet custom token | CCN65IVRTYROTAJLNLWS2KPZTKH3MUZGPNLGZRCOHKAAZAW6OXXTOYDF | UNKNOWN: no funded holder found | 3 |
+| ULKW, a Soroswap testnet custom token | CAT5LVARRSDJGFHYA6NKZ4JLXTBJTVRZQRCOEK72ENW6COGPZJFJUZMQ | UNKNOWN: no funded holder found; probed again on 17 Dec from its admin account, whose balance is zero | 3 |
+| VOLV, a Soroswap testnet custom token | CCN65IVRTYROTAJLNLWS2KPZTKH3MUZGPNLGZRCOHKAAZAW6OXXTOYDF | UNKNOWN: same as ULKW (same admin, balance zero) | 3 |
 | Custom WASM token with symbol kvUSDC | CDPA6UK4WBQREP3JQIPZPNTG7W7M7ICX3B3JMMUKSVSUAQJ3EZ6IWWHA | PASS with `--holder`: matched on all 4 probes | 0 |
 | Custom WASM token with symbol EURAUdev | CDDD5WEJY43NC6VOTTM23QRLHIB5O3CRNFHXA6ALTYM6V7ENKPYIE3EW | PASS with `--holder`: matched on all 4 probes | 0 |
 | Custom WASM token with symbol USDC (a different contract from the USDC Stellar Asset Contract above) | CB3TLW74NBIOT3BUWOZ3TUM6RFDF6A4GVIRUQRQZABG5KPOUL4JJOV2F | PASS with `--holder`: matched on all 4 probes | 0 |
 | Custom WASM token with symbol agUSD | CDYGJNT4QVRACCSYHVYPSPXE4UWGJM455WGAFXIJRBPI5IFB2TAAZSTG | PASS with `--holder`: matched on all 4 probes | 0 |
+
+A wider scan on 17 Dec 2026 probed every testnet token with a funded holder
+in the RPC's event window (from ledger 6283354; `data/pawl-check-testnet-scan.json`).
+78 tokens had a holder. 53 of them run this repo's own `liar_token` WASM
+(copies of LIAR and the test fixtures from other setup runs) and are left out.
+That leaves **25 third party tokens: 22 PASS, 3 UNKNOWN, 0 SUSPECT.** The 3
+UNKNOWN (symbol HPTF) refused the probe transfer with their own contract
+errors (#321, #304). Every token is listed in
+[docs/PAWL-CHECK.md](docs/PAWL-CHECK.md).
 
 UNKNOWN means "not checked", not "bad". More in [docs/PAWL-CHECK.md](docs/PAWL-CHECK.md).
 
@@ -203,10 +237,18 @@ and replay wait on the network more than on your machine.
    `stellar --version` should print `stellar 30.0.1`.
 2. `npm ci`
 3. `npm run setup`: makes throwaway testnet keys in `.env.testnet`, funds them
-   with friendbot, builds and deploys every contract, seeds the three pools
-   (ordinary, Pawl, and the Pawl copy for the known limit). It took 30.0 s to
-   62.1 s in my 8 runs on 16 Dec 2026 (the slow ones made fresh keys or built the
-   contracts from cold); judges measured 27 s to 82 s. My last run ended:
+   with friendbot, deploys every contract, seeds the three pools (ordinary,
+   Pawl, and the Pawl copy for the known limit). It deploys the committed WASM
+   in `wasm/` when the contract sources match its manifest (sha256 checked;
+   CI checks a fresh build gives the same bytes), so it compiles nothing and
+   needs no Rust. `npm run setup -- --build` builds from source instead.
+   Measured on 17 Dec 2026 on a 4 core container:
+   - fresh clone, new keys, prebuilt WASM: 44.2 s to 45.5 s (4 runs);
+   - fresh clone, new keys, empty cargo cache, `--build`: 74.6 s to 85.2 s
+     (3 runs), of which the build took 31.5 s to 40.1 s;
+   - again with the same keys (warm): 24.2 s to 30.4 s (3 runs).
+   Funding new keys with friendbot takes about 19 s of a cold run. `npm ci`
+   took 4.0 s to 10.2 s. My last run ended:
    ```
    All three pools seeded with 1,000 LIAR and 1,000 XLM. 45 setup transactions.
    Wrote data/deployments.json. Next: npm run replay
@@ -228,7 +270,8 @@ and replay wait on the network more than on your machine.
    ```
 5. `npm run replay -- --verify`: reads the 14 transactions back from the chain
    and checks status, ledger, payouts, reserves and error codes against the
-   file. Run on the committed file on 16 Dec 2026:
+   file. It also re-checks the known limit transaction and the 14 transactions
+   of the outside proof (section 7). Run on the committed file on 16 Dec 2026:
    ```
      OK   plain attack 1  f1116ada29aa8135b35550dda799c0d777d549f547c8891ae7c77f215e1d3924  checked: status, ledger, payout, reserve before and after, LIAR received
      OK   plain attack 2  35fb3cd6c3dfa0ee989df434bd850da24e0742eabd5461db46db67a35834e1ed  checked: status, ledger, payout, reserve before and after, LIAR received
@@ -270,7 +313,68 @@ and replay wait on the network more than on your machine.
    All 45 entries now live until ledger 9395374, about 14 Jun 2027 (estimated
    at 5 s per ledger).
 
-## 7. Cost
+## 7. Second proof: a real pool I did not write
+
+The same 7 attacks, on testnet, at two copies of Phoenix's open-source pool
+contract (`Phoenix-Protocol-Group/phoenix-contracts`, `contracts/pool`,
+GPL-3.0, commit `aa9bfc000166e3ccdc30281b5181bbd8046fd35d`): as published,
+and with the Pawl guard added as a small patch. Phoenix is not the pool hit on
+6 Dec, and I do not claim it has a bug. Its swap prices the payout from the
+claimed amount and books only what arrived, which only a coin that lies in
+`transfer` can use. This is separate from the Proof Line.
+
+Why Phoenix: the Aquarius AMM repository (`AquaToken/soroban-amm`) now returns
+404 and the Aquarius accounts have no public AMM code, so it could not be
+used. An older public copy of early Aquarius code checks its invariant against
+real balances, so it does not trust the claim. Details in
+[examples/phoenix-pool](examples/phoenix-pool/README.md).
+
+Run of 17 Dec 2026, 07:29 UTC, ledgers 6293779 to 6293781, both pools seeded
+with 1,000 LIAR and 1,000 XLM (`npm run outside -- replay`):
+
+| # | Attack | Phoenix as published | Phoenix with the Pawl guard |
+|---|---|---|---|
+| 1 | Phantom deposit | paid 69.9745139 XLM, 0 LIAR arrived | refused #333 |
+| 2 | Short deposit | paid 76.3941941 XLM, 0.0000001 LIAR arrived | refused #333 |
+| 3 | Skim | paid 90.909091 XLM, 90 LIAR arrived | refused #333 |
+| 4 | Misdirected | paid 64.0943026 XLM, 0 LIAR arrived | refused #333 |
+| 5 | Repeat drain | refused #300, its own spread limit | refused #333 |
+| 6 | Final sweep | refused, a trap: overflow in its own spread math | refused #333 |
+| 7 | Negative transfer | refused, a trap: its own input check | refused, the same input check |
+
+As published it paid 4 of 7 and lost 301.3721016 XLM for 90.0000001 LIAR that
+really arrived. With the guard it paid 0 of 7 and lost 0. `npm run outside --
+verify` (and `npm run replay -- --verify`) re-checks all 14 hashes and both
+pools' code on chain: 16 of 16 matched. The hashes are in
+`data/outside-replay.json` and on the page.
+
+The spread limit does not stop the lie, it only caps one swap: in the
+example's Rust tests, 20 phantom swaps of 50 LIAR under a 10% spread cap all
+paid, and the published pool lost 623.1105179 XLM for 0 LIAR. With the guard,
+0 paid.
+
+The patch changes one function, `do_swap`: 45 lines added, 27 removed (most
+of them moved), plus 2 error codes. Phoenix's own 99 pool tests still pass in
+both copies. `examples/phoenix-pool/run.sh` rebuilds and tests both; CI runs it
+as its own job.
+
+## 8. What it costs to add Pawl
+
+- **Code.** One dependency line. In `swap`, the 7 lines that move coins become
+  the 5 in section 4 (one is a comment). One `From<PawlError>` mapping of 11
+  lines so `?` works. Only `swap` changes: `measured_transfer_in` for the coin
+  in, `checked_transfer_out_received` for the coin out.
+- **In a pool I did not write.** Phoenix's pool, without the crate: one
+  function changes, `do_swap`, 45 lines added and 27 removed, plus 2 error
+  codes. Its own 99 tests still pass.
+- **Per swap, measured on testnet.** Minimum resource fee +585 stroops (+3.2%,
+  0.0000585 XLM). CPU +1,137,797 instructions (+70.1%). One more ledger entry
+  read. Memory +231,557 bytes (+9.4%, on the host cost model).
+
+The step by step guide, with what to do for each error code:
+[docs/INTEGRATE.md](docs/INTEGRATE.md).
+
+The measurement:
 
 The same honest swap (10 LIAR for XLM) simulated on both pools on testnet at
 ledger 6286508, with `npm run cost`:
@@ -289,7 +393,7 @@ host cost model with the real WASM builds the guard adds 231,557 bytes (+9.4%).
 The receiver check alone adds 103,245 CPU instructions and 19,033 bytes, so
 `pool_pawl` keeps it. Sources and method: [docs/COST.md](docs/COST.md).
 
-## 8. Real vs simplified
+## 9. Real vs simplified
 
 | Part | Real or simplified |
 |---|---|
@@ -304,7 +408,7 @@ The receiver check alone adds 103,245 CPU instructions and 19,033 bytes, so
 | Demo | Live mode sends real transactions. Recorded mode plays back a real run and says so on screen |
 | Checker | A real RPC probe. It cannot prove a coin honest |
 
-## 9. What I do not claim
+## 10. What I do not claim
 
 - **A coin that lies in `balance()` too fools the check.** The test
   `full_liar_fools_balance_check` measures it: the Pawl pool accepts a FullLiar
@@ -340,7 +444,7 @@ The receiver check alone adds 103,245 CPU instructions and 19,033 bytes, so
 - pawl-check is a probe, not a proof.
 - Testnet only. Not audited. Do not use it with real money.
 
-## 10. How it compares
+## 11. How it compares
 
 | | Pawl (this repo) | Emporia | use-assay/Assay |
 |---|---|---|---|
@@ -349,7 +453,7 @@ The receiver check alone adds 103,245 CPU instructions and 19,033 bytes, so
 | Needs someone to act | No, it cancels itself | No. It is autonomous: the model decides and KeeperHub executes | The integrating contract must call get_safety and act on the result |
 | What it cannot do | Catch a coin that also lies in balance() | Cancel a swap inside the pool; it moves a holder's position out | Judge anything except issuer powers such as freeze and clawback (inferred from its stated scope) |
 
-## 11. What's next
+## 12. What's next
 
 - Run the guard fuzz test (`guard_fuzz.rs`) much longer, and feed it the
   Soroswap pair as well as my test pool.
@@ -358,7 +462,7 @@ The receiver check alone adds 103,245 CPU instructions and 19,033 bytes, so
 - An independent security review. Until then this is a testnet demo, not for
   real money.
 
-## 12. Repo map
+## 13. Repo map
 
 | Path | What it is |
 |---|---|
@@ -368,12 +472,13 @@ The receiver check alone adds 103,245 CPU instructions and 19,033 bytes, so
 | `contracts/pool_plain`, `contracts/pool_pawl` | The same pool without and with the guard |
 | `contracts/pawl_probe` | Measures a transfer for pawl-check |
 | `crates/attack_tests` | Rust tests: attacks, edge cases, the guard alone, the guard fuzz test, forwarding receivers, cost, the README snippet |
-| `scripts/` | setup, replay, verify, reset, extend, cost |
+| `scripts/` | setup, replay, verify, reset, extend, cost, the outside proof (`outside.ts`), prebuilt WASM check |
+| `wasm/` | The prebuilt contract WASM setup deploys, with its sha256 manifest |
 | `cli/` | pawl-check |
 | `web/` | The demo page and its local run server |
 | `data/` | Real outputs of testnet runs |
 | `docs/` | NOTES (decisions and gate outputs), COST, INTEGRATE, PAWL-CHECK, THEME, screenshots |
-| `examples/` | The Soroswap core pair patch, its tests and `run.sh` (Rust 1.76.0, own CI job) |
+| `examples/` | The Soroswap core pair payout check patch (Rust 1.76.0) and the Phoenix pool guard patch (Rust 1.81.0), each with tests, `run.sh` and its own CI job |
 
 Every command and the rules for working in this repo are in
 [AGENTS.md](AGENTS.md).
@@ -384,7 +489,7 @@ Every command and the rules for working in this repo are in
 | `PAWL_DEMO_PORT` | `8787` | demo server (binds 127.0.0.1 only) |
 | `PAWL_ENV_FILE` | `.env.testnet` | path of the throwaway key file |
 
-## 13. Pinned versions
+## 14. Pinned versions
 
 | Tool | Version |
 |---|---|
@@ -400,7 +505,7 @@ Every command and the rules for working in this repo are in
 The page uses IBM Plex Sans and IBM Plex Mono, self hosted (SIL Open Font
 License).
 
-## 14. Built during Full Orbit
+## 15. Built during Full Orbit
 
 All of this was written during Stellar Hacks: Full Orbit. The first commit is
 `c881dc00fef096895e1caf9f9194b28dbe1433b5`, 16 Dec 2026 15:18:25 UTC

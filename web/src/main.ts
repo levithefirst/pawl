@@ -57,9 +57,8 @@ const POOL_NAME: Record<Pool, string> = { plain: "Ordinary pool", pawl: "Pawl po
 function setupTheme(): void {
   const btn = $("theme-toggle");
   const current = (): "light" | "dark" => {
-    const set = document.documentElement.getAttribute("data-theme");
-    if (set === "light" || set === "dark") return set;
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    // Dark unless light was chosen (and saved) on this device.
+    return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
   };
   const paint = (): void => {
     const t = current();
@@ -76,7 +75,6 @@ function setupTheme(): void {
     }
     paint();
   });
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paint);
   paint();
 }
 
@@ -391,6 +389,7 @@ async function detectMode(): Promise<void> {
   const btn = $("run") as HTMLButtonElement;
   btn.disabled = false;
   btn.dataset.mode = current.mode;
+  ($("replay") as HTMLButtonElement).disabled = false;
 }
 
 /** The server's error message, from a JSON {error} body or plain text. */
@@ -493,8 +492,13 @@ async function run(): Promise<void> {
   if (current.running) return;
   current.running = true;
   const btn = $("run") as HTMLButtonElement;
+  const again = $("replay") as HTMLButtonElement;
   btn.disabled = true;
+  again.disabled = true;
   btn.innerHTML = `<span class="spin" aria-hidden="true"></span>Running`;
+  // The pools animate in the Live proof section, just below the hero.
+  const live = $("live");
+  if (live.getBoundingClientRect().top > window.innerHeight * 0.5) live.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
   $("run-error").hidden = true;
   liveVerified = undefined;
   const start = BigInt(recorded.pools.plain.before.realXlm);
@@ -523,6 +527,7 @@ async function run(): Promise<void> {
   } finally {
     current.running = false;
     btn.disabled = false;
+    again.disabled = false;
     btn.textContent = "Run the Dec 6 attack";
   }
 }
@@ -628,6 +633,87 @@ function sourceLine(o: OutsideReplay, cmd: string, v: { matched: number; total: 
   );
 }
 
+/* ---------- hero chart: the 10% spread cap run, from data/outside-capped-replay.json ---------- */
+
+/** Smooth path through points (Catmull-Rom as cubic Bezier). */
+function smoothPath(pts: [number, number][]): string {
+  if (pts.length < 2) return "";
+  let d = `M${pts[0]![0].toFixed(1)},${pts[0]![1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] ?? pts[i]!;
+    const p1 = pts[i]!;
+    const p2 = pts[i + 1]!;
+    const p3 = pts[i + 2] ?? p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${c1[0]!.toFixed(1)},${c1[1]!.toFixed(1)} ${c2[0]!.toFixed(1)},${c2[1]!.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+
+function renderHeroChart(): void {
+  const c = cappedJson as unknown as OutsideReplay;
+  const rows = (copy: "upstream" | "pawl"): OutsideResult[] => c.results.filter((r) => r.copy === copy).sort((a, b) => a.n - b.n);
+  // XLM the pool paid out so far, after each swap (0 before the first).
+  const cumulative = (copy: "upstream" | "pawl"): bigint[] => {
+    const out: bigint[] = [0n];
+    for (const r of rows(copy)) out.push(out[out.length - 1]! + (r.status === "SUCCEEDED" ? BigInt(r.payout ?? "0") : 0n));
+    return out;
+  };
+  const paid = cumulative("upstream");
+  const safe = cumulative("pawl");
+  const n = paid.length - 1;
+  const lost = BigInt(c.summary.upstream.xlmLost);
+  if (paid[n] !== lost) throw new Error("chart total does not match the recorded loss");
+  const refused = c.summary.pawl.refused;
+
+  // Drawn at the plot's real width, so text in the SVG stays at its CSS size on any screen.
+  const W = Math.max(300, Math.round($("chart-plot").clientWidth || 720));
+  const H = Math.round(Math.min(520, Math.max(300, W * 0.72)));
+  const L = 44, R = W - 16, T = 64, B = H - 56;
+  const max = 700n * 10_000_000n;
+  const x = (i: number): number => L + ((R - L) * i) / n;
+  const y = (v: bigint): number => B - (Number(v) / Number(max)) * (B - T);
+  const pts = (vals: bigint[]): [number, number][] => vals.map((v, i) => [x(i), y(v)]);
+
+  const grid = [0, 200, 400, 600]
+    .map((v) => {
+      const yy = y(BigInt(v) * 10_000_000n).toFixed(1);
+      return `<line class="grid" x1="${L}" x2="${R}" y1="${yy}" y2="${yy}"/><text class="tick" x="${L - 10}" y="${yy}" dy="4" text-anchor="end">${v}</text>`;
+    })
+    .join("");
+  const keys = [1, 5, 10, 15, n];
+  const drops = keys.map((i) => `<line class="drop" x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="${y(paid[i]!).toFixed(1)}" y2="${B + 6}"/>`).join("");
+  const xTicks = keys.map((i) => `<text class="tick" x="${x(i).toFixed(1)}" y="${B + 24}" text-anchor="middle">${i}</text>`).join("");
+  const node = (cx: number, cy: number, kind: "paid" | "safe", delay: number): string =>
+    `<g class="fade" style="animation-delay:${delay}s"><circle class="halo-${kind}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="9"/><circle class="node node-${kind}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4"/></g>`;
+  const paidNodes = keys.map((i, k) => node(x(i), y(paid[i]!), "paid", 0.4 + k * 0.28)).join("");
+  const safeEnd = node(x(n), y(safe[n]!), "safe", 1.9);
+
+  const desc =
+    `Phoenix as published paid out ${xlmFixed(lost)} XLM over ${n} phantom swaps under a 10% spread cap. ` +
+    `With the Pawl guard it paid ${xlmFixed(safe[n]!)} XLM: ${refused} of ${n} refused with #333.`;
+  $("chart-plot").innerHTML =
+    `<svg viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="chart-svg-title chart-svg-desc" preserveAspectRatio="xMidYMid meet">` +
+    `<title id="chart-svg-title">XLM paid out across ${n} phantom swaps</title><desc id="chart-svg-desc">${desc}</desc>` +
+    grid +
+    drops +
+    `<text class="tick" x="${L - 10}" y="${T - 22}" text-anchor="end">XLM</text>` +
+    `<text class="tick" x="${R}" y="${B + 44}" text-anchor="end">swap</text>` +
+    xTicks +
+    `<path class="line line-safe draw draw-late" pathLength="1" d="${smoothPath(pts(safe))}"/>` +
+    `<path class="line line-paid draw" pathLength="1" d="${smoothPath(pts(paid))}"/>` +
+    paidNodes +
+    safeEnd +
+    `<g class="fade" style="animation-delay:1.9s">` +
+    `<text class="val val-paid" x="${x(n) - 14}" y="${(y(paid[n]!) - 18).toFixed(1)}" text-anchor="end">${xlmFixed(lost)} XLM</text>` +
+    `<text class="note" x="${x(n) - 14}" y="${(y(paid[n]!) - 36).toFixed(1)}" text-anchor="end">Paid ${c.summary.upstream.paid} of ${n}</text>` +
+    `<text class="val val-safe" x="${x(n) - 14}" y="${(y(safe[n]!) - 30).toFixed(1)}" text-anchor="end">${xlmFixed(safe[n]!)} XLM</text>` +
+    `<text class="note" x="${x(n) - 14}" y="${(y(safe[n]!) - 14).toFixed(1)}" text-anchor="end">${refused} of ${n} refused #333</text>` +
+    `</g></svg>`;
+  document.querySelector(".chart-icon")!.innerHTML = ICONS.shield;
+}
+
 /* ---------- boot ---------- */
 
 setupTheme();
@@ -640,7 +726,25 @@ showProof(recorded, "recorded");
 showVerdicts(recorded, lastRunLabel());
 showLimit(recorded.knownLimit, false);
 showOutside();
+renderHeroChart();
+{
+  // Redraw on width changes only (no animation replay on mobile scroll).
+  let lastW = $("chart-plot").clientWidth;
+  let t = 0;
+  window.addEventListener("resize", () => {
+    clearTimeout(t);
+    t = window.setTimeout(() => {
+      const w = $("chart-plot").clientWidth;
+      if (w !== lastW) {
+        lastW = w;
+        $("chart-plot").classList.add("still");
+        renderHeroChart();
+      }
+    }, 120);
+  });
+}
 const runBtn = $("run");
 runBtn.addEventListener("click", () => void run());
 $("retry").addEventListener("click", () => void run());
+$("replay").addEventListener("click", () => void run());
 void detectMode();

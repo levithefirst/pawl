@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -11,29 +11,70 @@
     <link rel="preload" href="/fonts/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/ibm-plex-mono-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
     <script>
-      // Apply a saved theme before first paint. With no saved choice the system setting wins.
+      // Dark by default. A saved light choice is applied before first paint.
       try {
-        var t = localStorage.getItem("pawl-theme");
-        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+        if (localStorage.getItem("pawl-theme") === "light") document.documentElement.setAttribute("data-theme", "light");
       } catch (e) {}
     </script>
   </head>
   <body>
-    <div class="wrap">
-      <header class="top">
-        <span class="pill" id="pill">Recorded testnet run. No wallet. No login.</span>
-        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch theme"></button>
-      </header>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="nav">
+      <div class="nav-in">
+        <div class="nav-left">
+          <a class="brand" href="#top" aria-label="Pawl, back to top"><img src="/favicon.svg" alt="" width="22" height="22" /><span>Pawl</span></a>
+          <span class="nav-rule" aria-hidden="true"></span>
+          <nav class="nav-links" aria-label="Sections">
+            <a href="#live">Live proof</a>
+            <a href="#outside">Phoenix</a>
+            <a href="#checker">Checker</a>
+            <a href="#guard">Guard</a>
+            <a href="#limits">Limits</a>
+          </nav>
+        </div>
+        <div class="nav-right">
+          <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch theme"></button>
+          <a class="btn-pill btn-pill-sm" href="#integrate">Use Pawl</a>
+        </div>
+      </div>
+    </header>
 
-      <main>
+    <div class="wrap" id="top">
+      <main id="main">
         <section class="hero" aria-labelledby="h1">
-          <h1 id="h1">This trading pool cancels the trade when a coin lies about what it sent.</h1>
-          <p class="sub">On 6 Dec 2026 six Stellar pools lost about $119,600 to exactly that. Press the button and watch the same kind of attack hit two pools.</p>
-          <div class="actions">
-            <button class="btn-attack" id="run" type="button" disabled aria-describedby="mode-note">Run the Dec 6 attack</button>
-            <a href="#proof" id="tx-count-link">See the 14 transaction links</a>
+          <div class="hero-copy">
+            <h1 id="h1"><span>Trust the</span> <span>balance, not the</span> <span>token's word.</span></h1>
+            <p class="sub">Six Stellar pools lost about $119,600 on 6 Dec 2026 to a token that lied about what it sent. Pawl counts the pool's own balance and cancels the trade when the two disagree.</p>
+            <div class="actions">
+              <button class="btn-pill" id="run" type="button" disabled aria-describedby="mode-note">Run the Dec 6 attack</button>
+              <a class="quiet-link" href="#proof" id="tx-count-link">See the 14 transaction links</a>
+            </div>
           </div>
-          <p class="mode-note" id="mode-note">Checking whether a live server is running. The button turns on when this is done.</p>
+          <figure class="chart" id="hero-chart" aria-labelledby="chart-title">
+            <figcaption class="chart-head">
+              <span class="chart-icon" aria-hidden="true"></span>
+              <span class="chart-titles">
+                <span class="chart-title" id="chart-title">Phoenix, 10% spread cap</span>
+                <span class="chart-sub">XLM paid out across 20 phantom swaps on testnet</span>
+              </span>
+            </figcaption>
+            <div class="chart-legend" aria-hidden="true">
+              <span class="lg lg-paid">Phoenix as published</span>
+              <span class="lg lg-safe">With the Pawl guard</span>
+            </div>
+            <div class="chart-plot" id="chart-plot"></div>
+          </figure>
+        </section>
+
+        <section class="block live" id="live" aria-labelledby="s0">
+          <div class="sec-head">
+            <h2 class="title" id="s0">Live proof</h2>
+            <p class="lede prose">The same lying coin sends 7 drain attempts at two pools on Stellar testnet. The ordinary pool trusts the coin. The Pawl pool counts its own balance.</p>
+          </div>
+          <div class="run-bar">
+            <p class="mode"><span class="mode-kind" id="pill">Recorded testnet run. No wallet. No login.</span> <span id="mode-note">Checking whether a live server is running. The button turns on when this is done.</span></p>
+            <button class="btn-plain" id="replay" type="button" disabled>Replay the run</button>
+          </div>
           <p class="run-status" id="run-status" role="status" aria-live="polite"></p>
           <div class="run-error" id="run-error" role="alert" hidden>
             <span id="run-error-text"></span>
@@ -53,11 +94,10 @@
                 <span class="vleft mono" id="vcard-pawl-left">&nbsp;</span>
               </div>
             </div>
-            <p class="proof-line mono" id="proof-line"></p>
+            <p class="proof-line" id="proof-line"></p>
             <p class="caption" id="proof-source"></p>
             <p class="caption" id="proof-scope">Out of scope for this count: a coin that also lies in <code>balance()</code>. <a href="#limit-fullliar">See that limit, with its own testnet run</a>.</p>
           </div>
-        </section>
 
         <section class="pools" aria-label="The two pools">
           <article class="pool" id="pool-plain" data-state="waiting" aria-labelledby="plain-name">
@@ -84,6 +124,20 @@
             <ol class="log" id="pawl-log" aria-label="Pawl pool attempts"></ol>
           </article>
         </section>
+        </section>
+
+        <section class="block" id="proof" aria-labelledby="s6">
+          <h2 class="title" id="s6">Every transaction</h2>
+          <p class="prose" id="proof-intro"></p>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="All transactions of the run">
+            <table class="data" id="proof-table">
+              <thead><tr><th>#</th><th>Attack</th><th>Pool</th><th>Result</th><th>Transaction</th><th>Re-checked</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="prose">Run it yourself on testnet: <code>npm ci && npm run setup && npm run replay</code>, then <code>npm run replay -- --verify</code>. Code: <a data-repo href="https://github.com/levithefirst/pawl">github.com/levithefirst/pawl</a>.</p>
+          <p class="caption" id="contracts"></p>
+        </section>
 
         <section class="block prose" aria-labelledby="s1">
           <h2 class="title" id="s1">What happened on 6 Dec</h2>
@@ -100,102 +154,10 @@
           <ul class="who prose">
             <li><b>If you put money in a pool:</b> a lying token cannot take it out. The trade is cancelled before anything leaves.</li>
             <li><b>If you run a pool:</b> it is five lines in your swap, and nobody has to watch an alert at 12:42.</li>
-            <li><b>If you are judging:</b> <span id="tx-count-judge">14</span> real testnet transactions below, and one command to make your own.</li>
+            <li><b>If you are judging:</b> <span id="tx-count-judge">14</span> real testnet transactions above, and one command to make your own.</li>
           </ul>
           <ol class="steps" id="steps"></ol>
           <p class="caption prose">Stellar undoes every change in a failed transaction, so a cancelled trade moves nothing. There is nothing to pause.</p>
-        </section>
-
-        <section class="block" aria-labelledby="s3">
-          <div class="code-head">
-            <h2 class="title" id="s3" style="margin:0">Add it to your pool in 5 lines</h2>
-            <button class="btn-plain" id="copy" type="button">Copy</button>
-          </div>
-          <pre class="code" id="snippet" tabindex="0" role="region" aria-label="The five guard lines from pool_pawl"></pre>
-          <p class="caption prose">Cut at build time from <code>contracts/pool_pawl/src/lib.rs</code>, the pool the demo runs. The guard is the <code>pawl_guard</code> crate. A test fails if this copy and the compiled code drift apart.</p>
-        </section>
-
-        <section class="block" aria-labelledby="s3b">
-          <h2 class="title" id="s3b">What it costs to add Pawl</h2>
-          <ul class="prose cost">
-            <li><b>Code.</b> One dependency line. In <code>swap</code>, the 7 lines that move coins become the 5 above (one is a comment). One <code>From&lt;PawlError&gt;</code> mapping of 11 lines so <code>?</code> works. Only <code>swap</code> changes: <code>measured_transfer_in</code> for the coin in, <code>checked_transfer_out_received</code> for the coin out.</li>
-            <li><b>In a pool I did not write.</b> Phoenix's pool, without the crate: one function changes, <code>do_swap</code>, +41/-27 (most of them moved) plus 4 lines for error codes 333 and 334. Its own 99 tests still pass.</li>
-            <li><b>Per swap, measured on testnet.</b> Minimum resource fee +585 stroops (+3.2%, 0.0000585 XLM). CPU +1,137,797 instructions (+70.1%). One more ledger entry read. Memory +231,557 bytes (+9.4%, on the host cost model).</li>
-          </ul>
-          <p class="caption prose">The same honest swap simulated on both pools at ledger 6286508. Details in <a data-repo href="https://github.com/levithefirst/pawl/blob/main/docs/COST.md">docs/COST.md</a>.</p>
-        </section>
-
-        <section class="block" aria-labelledby="s4">
-          <h2 class="title" id="s4">Check a token before you list it</h2>
-          <p class="prose">I built <code>pawl-check</code> for the team that lists a token. It simulates one small transfer and compares what the token says with what the balances show. Nothing is signed or sent.</p>
-          <pre class="code" tabindex="0" role="region" aria-label="pawl-check command">npm run pawl-check -- &lt;token contract id&gt;</pre>
-          <p class="caption">Real output for the PhantomTransfer test token on testnet:</p>
-          <pre class="code" id="checker-sample" tabindex="0" role="region" aria-label="pawl-check output for the PhantomTransfer test token"></pre>
-          <div class="table-scroll" style="margin-top:14px" tabindex="0" role="region" aria-label="pawl-check verdicts">
-            <table class="data" id="checker-table">
-              <thead><tr><th>Test token</th><th>Verdict</th><th>Exit code</th></tr></thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </section>
-
-        <section class="block" aria-labelledby="s5">
-          <div class="limits prose">
-            <h2 class="title" id="s5"><span data-icon="warn"></span>What I do not claim</h2>
-            <ul>
-              <li>The tokens and pools here are replicas of a bug type on Stellar testnet. They are not the real contracts from 6 Dec. Attack 7 replays the method from the 6 Dec post mortem: the token treats a negative transfer as nothing to do and reports success. How my ordinary pool turns that into a payout is my own replica, not the real pool's code.</li>
-              <li><code>pawl-check</code> marked my FullLiar test token SUSPECT only because it does not fake the sender's balance as well. It passed the attack token LIAR when it probed from an account set to behave, and flagged the same token from the attack 7 account. A token can behave on a probe and lie later.</li>
-              <li>Recorded mode plays the real run back faster than it happened. Live mode waits for each ledger.</li>
-              <li>The ordinary pool ends at 0.0000001 XLM, not 0. A constant product pool never pays out its last unit, so I print 99.9999999%, not 100%.</li>
-              <li>Simplified: one admin account provides all the liquidity, and there are no LP shares.</li>
-            </ul>
-          </div>
-        </section>
-
-        <section class="block" aria-labelledby="s7">
-          <div class="limits prose">
-            <h2 class="title" id="s7"><span data-icon="warn"></span>What Pawl cannot catch</h2>
-            <ul>
-              <li id="limit-fullliar"><b>A token that also lies in <code>balance()</code>.</b> The test <code>full_liar_fools_balance_check</code> shows the Pawl pool pays real XLM to such a token. The guard trusts the balance it reads.</li>
-              <li><b>Bugs in the pool's own math.</b> The guard checks coins in and out, not the price formula.</li>
-              <li><b>Bad prices.</b> A swap at a manipulated or stale price is still a swap that adds up.</li>
-              <li><b>A stolen or careless admin key.</b> An admin can still do whatever the pool lets an admin do.</li>
-              <li><b>Anything outside one swap.</b> It does not watch the network or send alerts.</li>
-            </ul>
-            <div class="limit-run">
-              <h3 class="limit-run-title">Watch this limit happen on testnet</h3>
-              <p id="limit-run-text">Each run also sends one swap from a coin that lies in <code>balance()</code> too, to a second copy of the Pawl pool. It is kept apart from the 7 attacks and is not counted in the Proof Line.</p>
-            </div>
-          </div>
-        </section>
-
-        <section class="block prose" aria-labelledby="s8">
-          <h2 class="title" id="s8">Use Pawl in your pool</h2>
-          <p>Add the <code>pawl_guard</code> crate, replace the lines that move coins in your swap with the five above, and map the guard's error codes into your pool's errors. Price from what arrived, never from the claim.</p>
-          <p>The guide lists every error code and what it means, the optional receiver check and its measured cost, and how to run <code>pawl-check</code> before you list a token: <a data-repo href="https://github.com/levithefirst/pawl/blob/main/docs/INTEGRATE.md">docs/INTEGRATE.md</a>.</p>
-        </section>
-
-        <section class="block prose" aria-labelledby="s9">
-          <h2 class="title" id="s9">What's next</h2>
-          <ul>
-            <li>Run the guard fuzz test much longer, and feed it the Soroswap pair as well as my test pool.</li>
-            <li>More <code>pawl-check</code> probes: the <code>transfer_from</code> path and repeated transfers.</li>
-            <li>Publish <code>pawl_guard</code> as a crate once someone other than me has reviewed it.</li>
-            <li>An independent security review. Until then this is a testnet demo, not for real money.</li>
-          </ul>
-        </section>
-
-        <section class="block" id="proof" aria-labelledby="s6">
-          <h2 class="title" id="s6">Proof</h2>
-          <p class="prose" id="proof-intro"></p>
-          <div class="table-scroll" tabindex="0" role="region" aria-label="All transactions of the run">
-            <table class="data" id="proof-table">
-              <thead><tr><th>#</th><th>Attack</th><th>Pool</th><th>Result</th><th>Transaction</th><th>Re-checked</th></tr></thead>
-              <tbody></tbody>
-            </table>
-          </div>
-          <p class="prose">Run it yourself on testnet: <code>npm ci && npm run setup && npm run replay</code>, then <code>npm run replay -- --verify</code>. Code: <a data-repo href="https://github.com/levithefirst/pawl">github.com/levithefirst/pawl</a>.</p>
-          <p class="caption" id="contracts"></p>
         </section>
 
         <section class="block" id="outside" aria-labelledby="s10">
@@ -226,10 +188,89 @@
           <p class="caption prose" id="capped-source"></p>
           <p class="caption prose">The patch, the tests (Phoenix's own 99 still pass in both copies) and how to rebuild both: <a data-repo href="https://github.com/levithefirst/pawl/tree/main/examples/phoenix-pool">examples/phoenix-pool</a>.</p>
         </section>
+
+        <section class="block" id="checker" aria-labelledby="s4">
+          <h2 class="title" id="s4">Check a token before you list it</h2>
+          <p class="prose">I built <code>pawl-check</code> for the team that lists a token. It simulates one small transfer and compares what the token says with what the balances show. Nothing is signed or sent.</p>
+          <pre class="code" tabindex="0" role="region" aria-label="pawl-check command">npm run pawl-check -- &lt;token contract id&gt;</pre>
+          <p class="caption">Real output for the PhantomTransfer test token on testnet:</p>
+          <pre class="code" id="checker-sample" tabindex="0" role="region" aria-label="pawl-check output for the PhantomTransfer test token"></pre>
+          <div class="table-scroll" style="margin-top:14px" tabindex="0" role="region" aria-label="pawl-check verdicts">
+            <table class="data" id="checker-table">
+              <thead><tr><th>Test token</th><th>Verdict</th><th>Exit code</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="block" id="guard" aria-labelledby="s3">
+          <div class="code-head">
+            <h2 class="title" id="s3" style="margin:0">Add it to your pool in 5 lines</h2>
+            <button class="btn-plain" id="copy" type="button">Copy</button>
+          </div>
+          <pre class="code" id="snippet" tabindex="0" role="region" aria-label="The five guard lines from pool_pawl"></pre>
+          <p class="caption prose">Cut at build time from <code>contracts/pool_pawl/src/lib.rs</code>, the pool the demo runs. The guard is the <code>pawl_guard</code> crate. A test fails if this copy and the compiled code drift apart.</p>
+        </section>
+
+        <section class="block" aria-labelledby="s3b">
+          <h2 class="title" id="s3b">What it costs to add Pawl</h2>
+          <ul class="prose cost">
+            <li><b>Code.</b> One dependency line. In <code>swap</code>, the 7 lines that move coins become the 5 above (one is a comment). One <code>From&lt;PawlError&gt;</code> mapping of 11 lines so <code>?</code> works. Only <code>swap</code> changes: <code>measured_transfer_in</code> for the coin in, <code>checked_transfer_out_received</code> for the coin out.</li>
+            <li><b>In a pool I did not write.</b> Phoenix's pool, without the crate: one function changes, <code>do_swap</code>, +41/-27 (most of them moved) plus 4 lines for error codes 333 and 334. Its own 99 tests still pass.</li>
+            <li><b>Per swap, measured on testnet.</b> Minimum resource fee +585 stroops (+3.2%, 0.0000585 XLM). CPU +1,137,797 instructions (+70.1%). One more ledger entry read. Memory +231,557 bytes (+9.4%, on the host cost model).</li>
+          </ul>
+          <p class="caption prose">The same honest swap simulated on both pools at ledger 6286508. Details in <a data-repo href="https://github.com/levithefirst/pawl/blob/main/docs/COST.md">docs/COST.md</a>.</p>
+        </section>
+
+        <section class="block" aria-labelledby="s5">
+          <div class="limits prose">
+            <h2 class="title" id="s5"><span data-icon="warn"></span>What I do not claim</h2>
+            <ul>
+              <li>The tokens and pools here are replicas of a bug type on Stellar testnet. They are not the real contracts from 6 Dec. Attack 7 replays the method from the 6 Dec post mortem: the token treats a negative transfer as nothing to do and reports success. How my ordinary pool turns that into a payout is my own replica, not the real pool's code.</li>
+              <li><code>pawl-check</code> marked my FullLiar test token SUSPECT only because it does not fake the sender's balance as well. It passed the attack token LIAR when it probed from an account set to behave, and flagged the same token from the attack 7 account. A token can behave on a probe and lie later.</li>
+              <li>Recorded mode plays the real run back faster than it happened. Live mode waits for each ledger.</li>
+              <li>The ordinary pool ends at 0.0000001 XLM, not 0. A constant product pool never pays out its last unit, so I print 99.9999999%, not 100%.</li>
+              <li>Simplified: one admin account provides all the liquidity, and there are no LP shares.</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="block" id="limits" aria-labelledby="s7">
+          <div class="limits prose">
+            <h2 class="title" id="s7"><span data-icon="warn"></span>What Pawl cannot catch</h2>
+            <ul>
+              <li id="limit-fullliar"><b>A token that also lies in <code>balance()</code>.</b> The test <code>full_liar_fools_balance_check</code> shows the Pawl pool pays real XLM to such a token. The guard trusts the balance it reads.</li>
+              <li><b>Bugs in the pool's own math.</b> The guard checks coins in and out, not the price formula.</li>
+              <li><b>Bad prices.</b> A swap at a manipulated or stale price is still a swap that adds up.</li>
+              <li><b>A stolen or careless admin key.</b> An admin can still do whatever the pool lets an admin do.</li>
+              <li><b>Anything outside one swap.</b> It does not watch the network or send alerts.</li>
+            </ul>
+            <div class="limit-run">
+              <h3 class="limit-run-title">Watch this limit happen on testnet</h3>
+              <p id="limit-run-text">Each run also sends one swap from a coin that lies in <code>balance()</code> too, to a second copy of the Pawl pool. It is kept apart from the 7 attacks and is not counted in the Proof Line.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="block prose" id="integrate" aria-labelledby="s8">
+          <h2 class="title" id="s8">Use Pawl in your pool</h2>
+          <p>Add the <code>pawl_guard</code> crate, replace the lines that move coins in your swap with the five above, and map the guard's error codes into your pool's errors. Price from what arrived, never from the claim.</p>
+          <p>The guide lists every error code and what it means, the optional receiver check and its measured cost, and how to run <code>pawl-check</code> before you list a token: <a data-repo href="https://github.com/levithefirst/pawl/blob/main/docs/INTEGRATE.md">docs/INTEGRATE.md</a>.</p>
+        </section>
+
+        <section class="block prose" aria-labelledby="s9">
+          <h2 class="title" id="s9">What's next</h2>
+          <ul>
+            <li>Run the guard fuzz test much longer, and feed it the Soroswap pair as well as my test pool.</li>
+            <li>More <code>pawl-check</code> probes: the <code>transfer_from</code> path and repeated transfers.</li>
+            <li>Publish <code>pawl_guard</code> as a crate once someone other than me has reviewed it.</li>
+            <li>An independent security review. Until then this is a testnet demo, not for real money.</li>
+          </ul>
+        </section>
       </main>
 
       <footer>
-        Stellar testnet only. No real money is involved. Fonts: IBM Plex Sans and IBM Plex Mono (SIL Open Font License 1.1), served from this site.
+        <span class="foot-brand">Pawl</span> by levithefirst. Stellar testnet only. No real money is involved. Fonts: IBM Plex Sans and IBM Plex Mono (SIL Open Font License 1.1), served from this site.
       </footer>
     </div>
     <script type="module" src="/src/main.ts"></script>

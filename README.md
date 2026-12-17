@@ -510,3 +510,14 @@ License).
 All of this was written during Stellar Hacks: Full Orbit. The first commit is
 `c881dc00fef096895e1caf9f9194b28dbe1433b5`, 16 Dec 2026 15:18:25 UTC
 ("Scaffold Cargo workspace and add checked constant product math crate").
+
+## 16. License
+
+Pawl is MIT licensed: see [LICENSE](LICENSE) (copyright 2026 levithefirst),
+the same as `Cargo.toml` and `package.json`.
+
+`examples/phoenix-pool` holds patches to Phoenix's contracts and tests that
+run against them. Those patches change GPL-3.0 code and keep Phoenix's
+license, GPL-3.0 (a copy is in `examples/phoenix-pool/LICENSE-phoenix-contracts`).
+`examples/soroswap-pair` holds a patch to Soroswap core, which keeps its
+Apache-2.0 license (`examples/soroswap-pair/LICENSE-soroswap-core`).

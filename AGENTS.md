@@ -99,7 +99,7 @@ If anything has expired (testnet entries archive after their TTL, and SDF resets
 - `examples/soroswap-pair`: the payout check patch for the Soroswap core pair, with `run.sh` and its own CI job.
 - `examples/phoenix-pool`: the outside proof, the Pawl guard patched into Phoenix's pool (GPL-3.0), with the attack tests, `run.sh` and its own CI job.
 - `wasm/`: the prebuilt contract WASM that setup deploys, with a sha256 manifest of the sources.
-- `data/`: real outputs from testnet runs. `docs/THEME.md`: the page design spec. `docs/NOTES.md`: log of decisions and gate outputs.
+- `data/`: real outputs from testnet runs. `docs/THEME.md`: the page design spec.
 
 ## Known limit
 

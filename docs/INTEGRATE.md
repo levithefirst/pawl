@@ -16,11 +16,10 @@ pinned to a commit of this repo (the guard has not changed since this one):
 pawl_guard = { git = "https://github.com/levithefirst/pawl", rev = "e6ac64491c541fdb5404c203931d7f615bde02aa" }
 ```
 
-This works once the repo is public; while it is private, cargo cannot fetch
-it. Pin a commit (`rev`) or a tag (`tag`), never a branch, so the guard you
+Cargo fetches it from the public repository. Pin a commit (`rev`) or a tag (`tag`), never a branch, so the guard you
 tested is the guard you ship. I checked this form by building a small
 Soroban contract with `stellar contract build` against the same commit (from a
-local clone, as the repo is private). Your contract needs
+local clone, because the repo was private then). Your contract needs
 `soroban-sdk = "=30.0.0"`, the version the guard is built with, and
 `overflow-checks = true` in `[profile.release]`, which the Stellar CLI asks
 for anyway.
@@ -109,6 +108,11 @@ shows. That decides which coins it fits:
   guard measures against that (the measured amount is still what prices the
   swap). Do not loosen the check by a tolerance: a lie smaller than the
   tolerance would then be paid every time.
+- **Rebasing or elastic supply coins are untested.** The guard compares
+  balances it reads inside one transaction, so a rebase that lands in another
+  transaction does not enter the comparison. A coin that moves balances as a
+  side effect of `transfer` is read like a fee or a lie. No test here covers
+  such a coin, so do not list one without your own test and a `pawl-check` run.
 - **A coin that also lies in `balance()` (FullLiar) is out of scope.** It can
   make both readings agree with its claim, so no check that asks the coin can
   catch it. See "What the guard cannot catch" and the checklist below.

@@ -2,7 +2,7 @@
 On 6 Dec 2026 an attacker drained six Aquarius pools on Stellar for about $119.6K. The pools were paused 40 minutes after the first drain.  
 I built a pool that counts its own money before and after every swap. If the numbers do not match what the swap promised, the swap cancels in the same transaction, so nothing leaves.  
 **Who it is for:** liquidity providers, teams that run Soroban pools, and anyone who lists new coins in one.  
-**Try it in 10 seconds:** open https://getpawl.vercel.app and press Run the Dec 6 attack. No wallet, no login.  
+**Try it in 10 seconds:** open https://getpawl.vercel.app and press Run the Dec 6 attack. No wallet, no login. The hosted page plays back the recorded testnet run in about 6.5 s; a live run on testnet (`npm run demo`) takes about 13 to 21 s.  
 The hosted page replays real recorded testnet transactions, each linked to the explorer.  
 **Run it locally:** `npm run demo:recorded` plays the same recording with no setup. For a live run on testnet, `npm run setup` (44 s to 49 s from a fresh clone, 24 s to 30 s with existing keys, in my runs and an outside QA run) and then `npm run demo`; a live run finishes in about 13 to 21 s.  
 **Proof:** 7 drain attempts replayed on testnet: the unguarded pool lost 99.9999999% of its test reserves, the guarded pool refused 7 of 7, 0 drained. `npm run replay` prints all 14 transaction hashes.  
@@ -11,6 +11,51 @@ The hosted page replays real recorded testnet transactions, each linked to the e
 **Real vs simplified:** this is a testnet replica of the bug type. It is not the Ultra or Aquarius contracts. Table below.  
 **What I do not claim:** a coin that also lies inside its own balance() call can fool the check. Details below.  
 **Not an existing build:** Pawl cancels the swap inside the pool, in the same transaction. It does not move funds out afterwards like Emporia, an autonomous circuit breaker that exits a holder's position.
+
+## Proof on chain
+
+Every number in this repository comes from `data/*.json`, written by real runs
+on Stellar testnet.
+
+- **180 transactions** are recorded in `data/*.json`, and `npm run replay --
+  --verify` reads every one of them back from Horizon testnet. Last checked on
+  18 Dec 2026: 180 of 180 found. 143 succeeded and 37 failed on chain by
+  design: those 37 are refused swaps (7 in the Proof Line, 10 in the Phoenix
+  outside proof and 20 under the 10% spread cap), where the contract error rolls
+  the whole swap back.
+- 69 of the 180 are attack and swap transactions (the 14 of the Proof Line, the
+  1 known limit swap, 14 at the Phoenix copies and 40 under the 10% spread
+  cap). The other 111 are setup: WASM uploads, contract deploys, minting,
+  seeding and mode switches.
+- The count is computed from the files, not typed: a `hash`, `deployTx` or
+  `uploadTx` field in the six proof files, with WASM hashes left out because
+  they are not transactions. A test (`scripts/lib/recorded-txs.test.ts`) fails
+  if `data/replay-verify.json` is out of date with them.
+- Check it yourself: `npm ci && npm run replay -- --verify` (read only, no keys
+  needed once the data files are there). It prints the per run checks, then
+  `180 of 180 found`. Add `--save` to update `data/replay-verify.json`.
+
+## Threat model and limits
+
+- **What Pawl defends against:** a token that lies about how much it moved. It
+  claims more than arrived (phantom or short deposit, skim), sends the coin
+  somewhere else, or claims a negative amount. The pool reads its own balance
+  before and after the transfer, prices from what really arrived, checks the
+  payout and the receiver, and on a mismatch fails with a contract error in
+  the same transaction, so the whole swap rolls back and nothing leaves.
+- **What it trusts:** the coin's `balance()` for the pool and the receiver, the
+  pool's own price math, and the admin key. If any of those is wrong, Pawl does
+  not know.
+- **What it cannot catch:** a coin that also lies inside `balance()` (tested
+  and run on testnet, section 10), bugs in the pool's own math, bad or
+  manipulated prices, a stolen or careless admin key, and anything outside one
+  swap. It does not watch the network or send alerts.
+- **Which tokens it fits:** honest standard tokens and Stellar Asset Contracts
+  pass; fee-on-transfer coins are refused by design with #100; rebasing coins
+  are untested (see [docs/INTEGRATE.md](docs/INTEGRATE.md)); a coin that also
+  lies in `balance()` is out of scope.
+- **Status:** testnet replicas of a bug type, not audited, not for real money.
+  `pawl-check` is a probe, not a proof.
 
 ## 1. Watch it
 
@@ -21,9 +66,9 @@ run, numbered callouts drawn on top by `scripts/annotated-screenshots.cjs`):
 
 **Before.** (1) the Run the Dec 6 attack button in the hero, left of the
 Phoenix chart; (2) and (3) in the Live proof section below it, both pools start
-at 1,000 XLM, waiting.
+at 1,000 XLM, waiting. Between the two, the How it's built strip names the stack.
 
-<img src="docs/screenshots/annotated-1-before.png" alt="Before the run: the hero with the headline, the Run the Dec 6 attack button and the Phoenix chart, then Live proof with both pools at 1,000 XLM, waiting" width="720">
+<img src="docs/screenshots/annotated-1-before.png" alt="Before the run: the hero with the headline, the Run the Dec 6 attack button and the Phoenix chart, the How it's built strip, then Live proof with both pools at 1,000 XLM, waiting" width="720">
 
 **During.** (4) the ordinary pool's reserve is already falling while its
 swaps land; (5) the Pawl pool refuses each swap in the same transaction.
@@ -143,7 +188,6 @@ while it is on the call stack: in soroban-env-host 30.0.1 both `call` and
 `try_call` use `ContractReentryMode::Prohibited`. Stellar's write-up says the
 same: "Don't allow contract re-entry, which is what Soroban does!"
 (https://stellar.org/blog/developers/sorobans-technical-design-decisions-learnings-from-ethereum).
-Details in [docs/NOTES.md](docs/NOTES.md).
 
 ## 4. The 5 lines
 
@@ -285,7 +329,9 @@ and replay wait on the network more than on your machine.
 5. `npm run replay -- --verify`: reads the 14 transactions back from the chain
    and checks status, ledger, payouts, reserves and error codes against the
    file. It also re-checks the known limit transaction and the 14 transactions
-   of the outside proof (section 7). Run on the committed file on 16 Dec 2026:
+   of the outside proof (section 7), and finally reads every transaction hash
+   recorded in `data/` back from Horizon (180 of 180, see Proof on chain). Run
+   on the committed file on 16 Dec 2026:
    ```
      OK   plain attack 1  f1116ada29aa8135b35550dda799c0d777d549f547c8891ae7c77f215e1d3924  checked: status, ledger, payout, reserve before and after, LIAR received
      OK   plain attack 2  35fb3cd6c3dfa0ee989df434bd850da24e0742eabd5461db46db67a35834e1ed  checked: status, ledger, payout, reserve before and after, LIAR received
@@ -515,7 +561,7 @@ The receiver check alone adds 103,245 CPU instructions and 19,033 bytes, so
 | `cli/` | pawl-check |
 | `web/` | The demo page and its local run server |
 | `data/` | Real outputs of testnet runs |
-| `docs/` | NOTES (decisions and gate outputs), COST, INTEGRATE, PAWL-CHECK, THEME, screenshots |
+| `docs/` | COST, INTEGRATE, PAWL-CHECK, THEME, screenshots |
 | `examples/` | The Soroswap core pair payout check patch (Rust 1.76.0) and the Phoenix pool guard patch (Rust 1.81.0), each with tests, `run.sh` and its own CI job |
 
 Every command and the rules for working in this repo are in

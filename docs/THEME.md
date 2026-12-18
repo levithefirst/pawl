@@ -36,7 +36,7 @@ web/src/style.css, `:root, :root[data-theme="dark"]` for dark and `:root[data-th
 ## 4. Contrast
 Text on the page background: dark text 19.11:1, muted 8.19:1, faint 6.14:1, accent 9.81:1, refuse 8.27:1, verified 11.35:1, warn 11.96:1. Light text 19.90:1, muted 7.73:1, faint 6.32:1, accent 6.99:1, refuse 6.57:1, verified 6.08:1, warn 7.48:1. Red on its tint 7.68:1 dark and 5.96:1 light, green on its tint 10.40:1 dark and 5.56:1 light. The pill button is 21.00:1 in dark and 19.90:1 in light. Logo ring on the page 17.84:1 dark and 17.33:1 light, wedge 9.81:1 dark and 6.60:1 light.
 Known gap: the --edge border is 2.26:1 against black and 2.24:1 against white, under the 3:1 that WCAG 1.4.11 asks of a control boundary. Every bordered control also carries a text label that passes AA, and axe reports no violations in either theme, but the border alone does not meet 3:1. Raise --edge if a bordered control without a label is ever added.
-Re-check with a script in CI or NOTES.md if you change any color.
+Re-check with a script if you change any color.
 Rules: never put red text on green or green on red; never use color alone (every red or green state also has a word and an icon: "Drained" with an X, "Refused" with a shield check); amber is only for honest-limit notes; hairlines are decoration.
 
 ## 5. Five-second test: hero layout spec

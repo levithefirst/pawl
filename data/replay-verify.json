@@ -1,6 +1,6 @@
 {
   "resultsRunAt": "2026-12-16T19:14:46.201Z",
-  "verifiedAt": "2026-12-17T09:13:37.330Z",
+  "verifiedAt": "2026-12-18T18:50:25.530Z",
   "rpcUrl": "https://soroban-testnet.stellar.org",
   "matched": 14,
   "total": 14,
@@ -1012,5 +1012,14 @@
         "problems": []
       }
     ]
+  },
+  "allRecorded": {
+    "total": 180,
+    "found": 180,
+    "succeeded": 143,
+    "failedOnChain": 37,
+    "expectedFailed": 37,
+    "missing": [],
+    "checkedAt": "2026-12-18T18:50:25.530Z"
   }
 }

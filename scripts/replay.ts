@@ -1,7 +1,9 @@
 /**
  * npm run replay            run the seven attacks against both pools on testnet
  * npm run replay -- --verify re-check every recorded hash against the chain
- *                               (add --save to update data/replay-verify.json)
+ *                               (add --save to update data/replay-verify.json).
+ *                               It also re-reads every transaction hash recorded in data/
+ *                               from Horizon and prints the total.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -14,6 +16,7 @@ import { loadAccounts } from "./lib/keys.ts";
 import { formatCoins } from "./lib/summary.ts";
 import { verifyKnownLimit, verifyResults } from "./lib/verify.ts";
 import { verifyOutside } from "./outside.ts";
+import { allRecordedOk, verifyAllRecorded } from "./lib/recorded-txs.ts";
 import { OUTSIDE_CAPPED_RESULTS_FILE, OUTSIDE_RESULTS_FILE, type OutsideReplay } from "./lib/outside.ts";
 
 const POOL_LABEL = { plain: "Ordinary pool", pawl: "Pawl pool    " } as const;
@@ -116,6 +119,13 @@ async function verify(): Promise<void> {
   };
   const outside = await checkOutside(OUTSIDE_RESULTS_FILE, `Outside proof (Phoenix pool copies, separate from the ${lines.length})`, "attack");
   const outsideCapped = await checkOutside(OUTSIDE_CAPPED_RESULTS_FILE, "Outside proof under a 10% spread cap (20 phantom swaps at each Phoenix copy)", "swap");
+  // Every transaction hash in the proof files, one by one against Horizon.
+  const allRecorded = await verifyAllRecorded();
+  console.log(`\nAll recorded transactions (every hash in the proof files in data/, read from Horizon testnet):`);
+  console.log(
+    `${allRecorded.found} of ${allRecorded.total} found; ${allRecorded.succeeded} succeeded, ${allRecorded.failedOnChain} failed on chain by design (${allRecorded.expectedFailed} refused swaps are recorded as FAILED).`,
+  );
+  for (const h of allRecorded.missing) console.log(`  FAIL not found on Horizon: ${h}`);
   // The committed record changes only with --save; otherwise write to out/ (gitignored).
   const target = process.argv.includes("--save") ? VERIFY_FILE : VERIFY_SCRATCH_FILE;
   fs.mkdirSync(path.dirname(target), { recursive: true });
@@ -132,13 +142,14 @@ async function verify(): Promise<void> {
         ...(limitLine ? { knownLimit: limitLine } : {}),
         ...(outside ? { outside } : {}),
         ...(outsideCapped ? { outsideCapped } : {}),
+        allRecorded,
       },
       null,
       2,
     ) + "\n",
   );
   console.log(`Wrote ${path.relative(ROOT, target)}.${target === VERIFY_FILE ? "" : " (Add --save to update the committed data/replay-verify.json.)"}`);
-  if (bad > 0 || (limitLine && !limitLine.ok) || (outside && outside.matched !== outside.total) || (outsideCapped && outsideCapped.matched !== outsideCapped.total)) process.exit(1);
+  if (!allRecordedOk(allRecorded) || bad > 0 || (limitLine && !limitLine.ok) || (outside && outside.matched !== outside.total) || (outsideCapped && outsideCapped.matched !== outsideCapped.total)) process.exit(1);
 }
 
 const main = process.argv.includes("--verify") ? verify : replay;

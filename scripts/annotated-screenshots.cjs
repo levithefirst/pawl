@@ -51,7 +51,7 @@ async function shotBetween(page, file, topSel, bottomSel, pad = 50) {
   await page.waitForTimeout(2600); // the hero chart finishes drawing
   // 1. before: the button is in the hero, the pools are in Live proof right below it.
   await annotate(page, [
-    { n: 1, sel: '#run', text: 'Press to replay the 7 attacks', below: true },
+    { n: 1, sel: '#run', text: 'Press to replay the 7 attacks', rightOf: '#run' },
     { n: 2, sel: '#pool-plain', text: 'Ordinary pool: 1,000 XLM', below: true },
     { n: 3, sel: '#pool-pawl', text: 'Pawl pool: the same, plus the guard', below: true },
   ]);

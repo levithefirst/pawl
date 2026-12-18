@@ -14,7 +14,7 @@ The hosted page replays real recorded testnet transactions, each linked to the e
 
 ## 1. Watch it
 
-Video: (link to be added)
+Video: https://youtu.be/ffYErOgxHWE (1:18 demo)
 
 Four annotated screenshots of the page at 1280 px (dark theme, the recorded
 run, numbered callouts drawn on top by `scripts/annotated-screenshots.cjs`):
@@ -79,9 +79,9 @@ Two ways to run the page:
 
 `npm run build:web` writes a static `web/dist` that works on its own from any
 folder or host: it plays back the recorded run, makes no `/api` calls and
-never mentions the local server. While the repository is private, one switch
-(`REPO_PUBLIC` in `web/site.config.ts`) replaces the GitHub links with a note.
-The e2e tests check all three.
+never mentions the local server. One switch
+(`REPO_PUBLIC` in `web/site.config.ts`) is set to `true`, so the GitHub links
+are live on the hosted page. The e2e tests check all three.
 
 ## 2. What happened on 6 Dec
 

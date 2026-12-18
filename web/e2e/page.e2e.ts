@@ -139,15 +139,16 @@ test("static build with no server: recorded, no /api calls, no console errors, n
   await page.context().close();
 });
 
-test("while REPO_PUBLIC is false the built page has no GitHub links, and the switch turns them back on", async () => {
+test("now that REPO_PUBLIC is true the built page has the live GitHub links, and the switch can still turn them off", async () => {
   const html = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
-  assert.equal(REPO_PUBLIC, false);
-  assert.doesNotMatch(html, /href="https:\/\/github\.com/);
-  assert.match(html, /<span class="repo-path">docs\/INTEGRATE\.md<\/span> \(in the repository, which is private for now\)/);
+  assert.equal(REPO_PUBLIC, true);
+  assert.match(html, /<a href="https:\/\/github\.com\/levithefirst\/pawl\/blob\/main\/docs\/INTEGRATE\.md">docs\/INTEGRATE\.md<\/a>/);
+  assert.doesNotMatch(html, /data-repo/);
+  assert.doesNotMatch(html, /private for now/);
   const src = fs.readFileSync(path.join(ROOT, "web", "index.html"), "utf8");
-  const on = rewriteRepoLinks(src, true);
-  assert.match(on, /<a href="https:\/\/github\.com\/levithefirst\/pawl\/blob\/main\/docs\/INTEGRATE\.md">docs\/INTEGRATE\.md<\/a>/);
-  assert.doesNotMatch(on, /data-repo/);
+  const off = rewriteRepoLinks(src, false);
+  assert.doesNotMatch(off, /href="https:\/\/github\.com/);
+  assert.match(off, /<span class="repo-path">docs\/INTEGRATE\.md<\/span> \(in the repository, which is private for now\)/);
 });
 
 test("the built page works from any folder: every asset path is relative", async () => {

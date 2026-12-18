@@ -6,7 +6,7 @@
  * every `<a data-repo ...>` in index.html into plain text with a short note.
  * Set it to true when the repository goes public and rebuild.
  */
-export const REPO_PUBLIC = false;
+export const REPO_PUBLIC = true;
 
 /** What a private repository link becomes, after its own text. */
 export const PRIVATE_NOTE = " (in the repository, which is private for now)";

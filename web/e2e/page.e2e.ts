@@ -11,6 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Browser, type Page } from "playwright";
 import { REPO_PUBLIC, rewriteRepoLinks } from "../site.config.ts";
+import { recordedTransactions } from "../../scripts/lib/recorded-txs.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DIST = path.join(ROOT, "web", "dist");
@@ -186,7 +187,8 @@ test("on load both verdicts and the Proof Line show at once, labelled, in the Li
   const placed = await page.evaluate(() => {
     const live = document.getElementById("live")!;
     return {
-      afterHero: document.querySelector(".hero")!.nextElementSibling === live,
+      // The compact "How it's built" strip sits between the hero and Live proof.
+      afterHero: document.querySelector(".hero")!.nextElementSibling === document.getElementById("built") && document.getElementById("built")!.nextElementSibling === live,
       inLive: ["vcard-plain", "vcard-pawl", "proof-line", "pool-plain", "pool-pawl", "run-status", "mode-note"].every((id) => live.contains(document.getElementById(id))),
       inHero: !!document.querySelector(".hero .vcard, .hero .proof-line, .hero #mode-note"),
     };
@@ -232,6 +234,105 @@ test("the hero: three things on the left, sans type, a white pill, and the chart
   assert.match(h.chartText ?? "", new RegExp(`${capped.summary.pawl.refused} of 20 refused #333`));
   await page.context().close();
 });
+
+test("the hero lead is one sentence, and a Watch 1:18 demo link points at the video", async () => {
+  const page = await open(1440, 900);
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  const h = await page.evaluate(() => {
+    const demo = document.getElementById("demo-link") as HTMLAnchorElement;
+    return { sub: document.querySelector(".sub")!.textContent, demo: demo.textContent, href: demo.href, rel: demo.rel, inHero: !!document.querySelector(".hero .actions #demo-link") };
+  });
+  assert.equal(h.sub, "On 6 Dec 2026 six Stellar pools lost about $119,600 to a token that lied about what it sent.");
+  assert.equal(h.sub!.match(/\./g)!.length, 1);
+  assert.equal(h.demo, "Watch 1:18 demo");
+  assert.equal(h.href, "https://youtu.be/ffYErOgxHWE");
+  assert.match(h.rel, /noopener/);
+  assert.equal(h.inHero, true);
+  await page.context().close();
+});
+
+test("How it's built names the real stack, and the names match the repo", async () => {
+  const cargo = fs.readFileSync(path.join(ROOT, "Cargo.toml"), "utf8");
+  assert.match(cargo, /soroban-sdk = "=30\.0\.0"/);
+  assert.match(fs.readFileSync(path.join(ROOT, "AGENTS.md"), "utf8"), /wasm32v1-none/);
+  assert.match(fs.readFileSync(path.join(ROOT, "crates", "pawl_guard", "src", "lib.rs"), "utf8"), /token::Client::new/);
+  const page = await open(1440, 900);
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  const items = await page.$$eval("#built .stack-list li", (els) => els.map((e) => e.textContent!.trim()));
+  assert.deepEqual(items, [
+    "Rust",
+    "soroban-sdk 30.0.0",
+    "wasm32v1-none",
+    "Soroban token::Client balance check around the transfer",
+    "Contract error and atomic rollback",
+    "Stellar Soroban testnet RPC",
+  ]);
+  const fits = (await page.textContent("#fits")) ?? "";
+  assert.match(fits, /Which tokens it fits/);
+  assert.match(fits, /Fee-on-transfer/);
+  assert.match(fits, /rebasing/);
+  await page.context().close();
+});
+
+test("the on chain total on the page is the count computed from the data files", async () => {
+  const verify = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "replay-verify.json"), "utf8")) as { allRecorded: { total: number; found: number; succeeded: number; failedOnChain: number } };
+  const counted = recordedTransactions().hashes.length;
+  assert.equal(verify.allRecorded.total, counted);
+  const page = await open(1280, 800);
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  const text = (await page.textContent("#chain-total")) ?? "";
+  const a = verify.allRecorded;
+  assert.match(text, new RegExp(`^On chain: ${a.found} of ${counted} transactions recorded in this repository were re-read from Stellar testnet on `));
+  assert.match(text, new RegExp(`${a.succeeded} succeeded and ${a.failedOnChain} refused swaps failed on chain by design`));
+  assert.match(text, /npm run replay -- --verify$/);
+  assert.equal(await page.evaluate(() => document.getElementById("live")!.contains(document.getElementById("chain-total"))), true);
+  await page.context().close();
+});
+
+test("one canonical address, https://getpawl.vercel.app, and no stale one", async () => {
+  const html = fs.readFileSync(path.join(ROOT, "web", "dist", "index.html"), "utf8");
+  assert.match(html, /<link rel="canonical" href="https:\/\/getpawl\.vercel\.app\/"/);
+  assert.match(html, /<meta property="og:url" content="https:\/\/getpawl\.vercel\.app\/"/);
+  for (const f of ["web/dist/index.html", "README.md", "AGENTS.md", "docs/INTEGRATE.md", "docs/THEME.md"]) {
+    assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), "utf8"), /pawl-rho/, `${f} has the old address`);
+  }
+  assert.match(fs.readFileSync(path.join(ROOT, "README.md"), "utf8"), /https:\/\/getpawl\.vercel\.app/);
+});
+
+test("the built site ships security headers for Vercel", () => {
+  const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, "web", "dist", "vercel.json"), "utf8")) as { headers: { source: string; headers: { key: string; value: string }[] }[] };
+  const all = Object.fromEntries(cfg.headers.filter((h) => h.source === "/(.*)").flatMap((h) => h.headers.map((x) => [x.key, x.value])));
+  assert.equal(all["X-Content-Type-Options"], "nosniff");
+  assert.equal(all["X-Frame-Options"], "DENY");
+  assert.equal(all["Referrer-Policy"], "strict-origin-when-cross-origin");
+});
+
+for (const [w, hgt] of [
+  [390, 844],
+  [1280, 800],
+] as const) {
+  for (const scheme of ["dark", "light"] as const) {
+    test(`the Phoenix chart ends inside the first screen at ${w}x${hgt} ${scheme}, with no console errors or failed requests`, async () => {
+      const page = await open(w, hgt, scheme);
+      const problems: string[] = [];
+      page.on("console", (m) => m.type() === "error" && problems.push(`console: ${m.text()}`));
+      page.on("pageerror", (e) => problems.push(`pageerror: ${String(e)}`));
+      page.on("requestfailed", (r) => problems.push(`failed: ${r.url()}`));
+      page.on("response", (r) => r.status() >= 400 && problems.push(`${r.status()}: ${r.url()}`));
+      await page.goto(base, { waitUntil: "networkidle" });
+      await page.waitForSelector("#chart-plot svg");
+      const m = await page.evaluate(() => {
+        const svg = document.querySelector("#chart-plot svg")!.getBoundingClientRect();
+        const lowest = Math.max(...[...document.querySelectorAll("#chart-plot text")].map((e) => e.getBoundingClientRect().bottom));
+        return { top: svg.top, bottom: svg.bottom, lowest, vh: window.innerHeight, over: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      });
+      assert.ok(m.top >= 0 && m.bottom <= m.vh && m.lowest <= m.vh, `chart not inside the first screen: ${JSON.stringify(m)}`);
+      assert.equal(m.over, 0);
+      assert.deepEqual(problems, []);
+      await page.context().close();
+    });
+  }
+}
 
 test("dark by default, a saved light theme wins, and the toggle saves the choice", async () => {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });

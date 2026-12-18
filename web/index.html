@@ -7,6 +7,11 @@
     <meta name="pawl-server" content="none" />
     <title>Pawl: a trading pool that cancels the trade when a coin lies</title>
     <meta name="description" content="A Stellar testnet demo: the same lying coin attack hits an ordinary pool and a Pawl pool. The ordinary pool is drained, the Pawl pool refuses." />
+    <link rel="canonical" href="https://getpawl.vercel.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://getpawl.vercel.app/" />
+    <meta property="og:title" content="Pawl: a trading pool that cancels the trade when a coin lies" />
+    <meta property="og:description" content="A Stellar testnet demo: the same lying coin attack hits an ordinary pool and a Pawl pool. The ordinary pool is drained, the Pawl pool refuses." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/fonts/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/ibm-plex-mono-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
@@ -45,10 +50,13 @@
         <section class="hero" aria-labelledby="h1">
           <div class="hero-copy">
             <h1 id="h1"><span>Trust the</span> <span>balance, not the</span> <span>token's word.</span></h1>
-            <p class="sub">Six Stellar pools lost about $119,600 on 6 Dec 2026 to a token that lied about what it sent. Pawl counts the pool's own balance and cancels the trade when the two disagree.</p>
+            <p class="sub">On 6 Dec 2026 six Stellar pools lost about $119,600 to a token that lied about what it sent.</p>
             <div class="actions">
               <button class="btn-pill" id="run" type="button" disabled aria-describedby="mode-note">Run the Dec 6 attack</button>
-              <a class="quiet-link" href="#proof" id="tx-count-link">See the 14 transaction links</a>
+              <div class="action-links">
+                <a class="quiet-link" href="#proof" id="tx-count-link">See the 14 transaction links</a>
+                <a class="quiet-link" id="demo-link" href="https://youtu.be/ffYErOgxHWE" target="_blank" rel="noopener noreferrer">Watch 1:18 demo</a>
+              </div>
             </div>
           </div>
           <figure class="chart" id="hero-chart" aria-labelledby="chart-title">
@@ -65,6 +73,19 @@
             </div>
             <div class="chart-plot" id="chart-plot"></div>
           </figure>
+        </section>
+
+        <section class="stack" id="built" aria-labelledby="s-stack">
+          <h2 class="stack-title" id="s-stack">How it's built</h2>
+          <ul class="stack-list">
+            <li>Rust</li>
+            <li><code>soroban-sdk 30.0.0</code></li>
+            <li><code>wasm32v1-none</code></li>
+            <li>Soroban <code>token::Client</code> balance check around the transfer</li>
+            <li>Contract error and atomic rollback</li>
+            <li>Stellar Soroban testnet RPC</li>
+          </ul>
+          <p class="caption" id="fits"><strong>Which tokens it fits:</strong> honest standard tokens and Stellar Asset Contracts. Fee-on-transfer coins are refused by design (#100), rebasing coins are untested, and a coin that also lies in <code>balance()</code> is out of scope.</p>
         </section>
 
         <section class="block live" id="live" aria-labelledby="s0">
@@ -97,6 +118,7 @@
             </div>
             <p class="proof-line" id="proof-line"></p>
             <p class="caption" id="proof-source"></p>
+            <p class="caption" id="chain-total"></p>
             <p class="caption" id="proof-scope">Out of scope for this count: a coin that also lies in <code>balance()</code>. <a href="#limit-fullliar">See that limit, with its own testnet run</a>.</p>
           </div>
 

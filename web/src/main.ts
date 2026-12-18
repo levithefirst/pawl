@@ -669,8 +669,10 @@ function renderHeroChart(): void {
 
   // Drawn at the plot's real width, so text in the SVG stays at its CSS size on any screen.
   const W = Math.max(300, Math.round($("chart-plot").clientWidth || 720));
-  const H = Math.round(Math.min(520, Math.max(300, W * 0.72)));
-  const L = 44, R = W - 16, T = 64, B = H - 56;
+  // On a phone the chart is shorter, so the whole hero fits the first screen.
+  const narrow = W < 520;
+  const H = narrow ? Math.round(Math.min(300, Math.max(230, W * 0.64))) : Math.round(Math.min(520, Math.max(300, W * 0.72)));
+  const L = 44, R = W - 16, T = narrow ? 44 : 64, B = H - (narrow ? 48 : 56);
   const max = 700n * 10_000_000n;
   const x = (i: number): number => L + ((R - L) * i) / n;
   const y = (v: bigint): number => B - (Number(v) / Number(max)) * (B - T);
@@ -714,11 +716,25 @@ function renderHeroChart(): void {
   document.querySelector(".chart-icon")!.innerHTML = '<svg aria-hidden="true" focusable="false"><use href="#pawl-mark"/></svg>';
 }
 
+/**
+ * The total of recorded transactions, as `npm run replay -- --verify` last
+ * counted it from the data files and Horizon (data/replay-verify.json).
+ */
+function showChainTotal(): void {
+  const a = (verifyFile as { allRecorded?: { total: number; found: number; succeeded: number; failedOnChain: number; checkedAt: string } }).allRecorded;
+  if (!a) return;
+  const date = new Date(a.checkedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  $("chain-total").textContent =
+    `On chain: ${a.found} of ${a.total} transactions recorded in this repository were re-read from Stellar testnet on ${date}. ` +
+    `${a.succeeded} succeeded and ${a.failedOnChain} refused swaps failed on chain by design. Check it: npm run replay -- --verify`;
+}
+
 /* ---------- boot ---------- */
 
 setupTheme();
 renderStatic();
 $("tx-count-link").textContent = `See the ${recorded.attacks.length} transaction links`;
+showChainTotal();
 $("tx-count-judge").textContent = String(recorded.attacks.length);
 panels.plain.reset(BigInt(recorded.pools.plain.before.realXlm));
 panels.pawl.reset(BigInt(recorded.pools.pawl.before.realXlm));

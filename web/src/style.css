@@ -97,20 +97,31 @@ code { font-size:0.9em; }
 .quiet-link:hover { color:var(--text); text-decoration:underline; }
 
 /* ---------- hero ---------- */
-.hero { display:grid; grid-template-columns:minmax(0,1fr); gap:56px; padding:64px 0 72px; }
+.hero { display:grid; grid-template-columns:minmax(0,1fr); gap:28px; padding:28px 0 32px; }
 .hero-copy { display:flex; flex-direction:column; justify-content:center; }
 h1 {
-  font-size:44px; line-height:1.02; font-weight:600; letter-spacing:-0.04em;
-  margin:0 0 24px; color:var(--text); max-width:12ch;
+  font-size:38px; line-height:1.02; font-weight:600; letter-spacing:-0.04em;
+  margin:0 0 16px; color:var(--text); max-width:12ch;
 }
-.sub { margin:0 0 32px; max-width:46ch; font-size:17px; line-height:1.55; color:var(--muted); }
-.actions { display:flex; flex-wrap:wrap; align-items:center; gap:14px 24px; }
+.sub { margin:0 0 20px; max-width:46ch; font-size:16px; line-height:1.5; color:var(--muted); }
+.actions { display:flex; flex-direction:column; align-items:flex-start; gap:12px; }
+.action-links { display:flex; flex-wrap:wrap; gap:6px 20px; }
+.actions .quiet-link { font-size:14px; }
+
+/* How it's built: one compact strip under the hero */
+.stack { border-top:1px solid var(--hairline); padding:28px 0 8px; }
+.stack-title { font-size:13px; font-weight:600; letter-spacing:0.02em; color:var(--muted); margin:0 0 12px; }
+.stack-list { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:8px; }
+.stack-list li { border:1px solid var(--hairline-2); border-radius:999px; padding:6px 14px; font-size:14px; color:var(--text); }
+.stack-list code { font-size:13px; }
+.stack .caption { margin-top:14px; max-width:78ch; }
+.stack .caption strong { color:var(--text); font-weight:600; }
 
 /* the floating chart */
 .chart { margin:0; min-width:0; }
-.chart-head { display:flex; align-items:center; gap:14px; margin:0 0 18px; }
+.chart-head { display:flex; align-items:center; gap:12px; margin:0 0 10px; }
 .chart-icon {
-  width:40px; height:40px; flex:none; border:1px dashed var(--hairline-2); border-radius:10px;
+  width:36px; height:36px; flex:none; border:1px dashed var(--hairline-2); border-radius:10px;
   display:inline-flex; align-items:center; justify-content:center; color:var(--muted);
 }
 .chart-icon svg { width:22px; height:22px; }
@@ -253,7 +264,13 @@ footer { margin-top:96px; padding:28px 0 48px; border-top:1px solid var(--hairli
 
 @media (min-width:760px) {
   .wrap, .nav-in { padding:0 32px; }
-  h1 { font-size:60px; }
+  .hero { gap:56px; padding:64px 0 72px; }
+  h1 { font-size:60px; margin-bottom:24px; }
+  .sub { font-size:17px; margin-bottom:32px; }
+  .actions { gap:18px; }
+  .actions .quiet-link { font-size:15px; }
+  .chart-head { gap:14px; margin-bottom:18px; }
+  .chart-icon { width:40px; height:40px; }
   .pools { grid-template-columns:1fr 1fr; gap:20px; }
   .reserve .num { font-size:36px; }
   .who, .steps { grid-template-columns:repeat(3, 1fr); }

@@ -143,6 +143,7 @@ const tokens = reports.map((r) => ({
   sampledTransfers: seen.get(r.coin)!.events,
   foundOn: [seen.get(r.coin)!.events > 0 && "transfer events", listed.has(r.coin) && "Soroswap token list", pooled.has(r.coin) && "Aquarius pool", shares.has(r.coin) && "Aquarius pool share"].filter(Boolean),
   ...(r.holder ? { holder: r.holder } : {}),
+  ...(r.receiver ? { receiver: r.receiver } : {}),
   verdict: r.outcome.verdict,
   reason: r.outcome.reason,
   mismatches: r.outcome.mismatches,

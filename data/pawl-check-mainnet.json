@@ -1,9 +1,9 @@
 {
   "kind": "pawl-check mainnet scan",
   "network": "mainnet",
-  "scannedAt": "2026-12-24T12:13:19.046Z",
+  "scannedAt": "2026-12-24T12:24:31.831Z",
   "readOnly": "RPC reads and simulations only. Nothing was signed or sent on mainnet.",
-  "method": "Transfer events in 60 samples of up to 1,000 events, evenly spaced over ledgers 66043819 to 66164356, plus every contract on the Soroswap mainnet token list and every token and share token on the Aquarius pool list. Every custom WASM contract that exports transfer and balance (one per different WASM for pool share tokens), then the busiest Stellar Asset Contracts, 50 in all. Each checked with pawl-check through the public router CBZV3HBP672BV7FF3ZILVT4CNPW3N5V2WTJ2LAGOAYW5R7L2D5SLUDFZ.",
+  "method": "Transfer events in 60 samples of up to 1,000 events, evenly spaced over ledgers 66043956 to 66164493, plus every contract on the Soroswap mainnet token list and every token and share token on the Aquarius pool list. Every custom WASM contract that exports transfer and balance (one per different WASM for pool share tokens), then the busiest Stellar Asset Contracts, 50 in all. Each checked with pawl-check through the public router CBZV3HBP672BV7FF3ZILVT4CNPW3N5V2WTJ2LAGOAYW5R7L2D5SLUDFZ.",
   "sources": {
     "rpc": [
       "https://mainnet.sorobanrpc.com",
@@ -15,10 +15,10 @@
   },
   "sampled": {
     "events": 60000,
-    "contracts": 1622,
+    "contracts": 1595,
     "wasmTokens": 350,
-    "differentWasm": 16,
-    "stellarAssetContracts": 327
+    "differentWasm": 17,
+    "stellarAssetContracts": 316
   },
   "summary": {
     "tokens": 50,
@@ -41,12 +41,12 @@
       "kind": "wasm",
       "wasmHash": "f11078394fd06b3992b4274611a7c47809707bdce61254cffa6dd40fcaad364f",
       "exports": 36,
-      "sampledTransfers": 57,
+      "sampledTransfers": 49,
       "foundOn": [
         "transfer events",
         "Aquarius pool"
       ],
-      "holder": "GCJJNGO4ZLLGKBFDPSTEI7NCGA2CWEWRU4D3JZKLXZLH6BKWM23G7ZRK",
+      "holder": "GAB44IZCT4C7AUT7KZE575H7EZI253EPSOHFHUEW7Q4NMI5FK3JGWYHY",
       "verdict": "PASS",
       "reason": "matched on all 2 probes",
       "mismatches": [],
@@ -63,18 +63,42 @@
       "kind": "wasm",
       "wasmHash": "f11078394fd06b3992b4274611a7c47809707bdce61254cffa6dd40fcaad364f",
       "exports": 36,
-      "sampledTransfers": 49,
+      "sampledTransfers": 36,
       "foundOn": [
         "transfer events",
         "Aquarius pool"
       ],
-      "holder": "GCR6BOWCM73L2BHXU32W4ZEAZK33IH3LNC5H4YUFT5KENAW44AXRH52Z",
+      "holder": "GCRTHNJHYCV4F4JOAIMUE2ALYPE3C7Q53XTSUVGYJ4UXYIKWZAK7FWPG",
       "verdict": "PASS",
       "reason": "matched on all 2 probes",
       "mismatches": [],
       "probes": [
         "probe: claimed 0.00000001 xSolvBTC, sender down 0.00000001 xSolvBTC, receiver up 0.00000001 xSolvBTC, event 0.00000001 xSolvBTC",
         "probe: claimed -0.00000001 xSolvBTC, the coin refused it (correct)"
+      ],
+      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
+    },
+    {
+      "contract": "CBOOCGZSVRSZFRE4U2NWR2B4RXYVJWRCBTGOUD2JPI2TDJPWMTJX7FZP",
+      "symbol": "eurSAFO",
+      "decimals": 5,
+      "kind": "wasm",
+      "wasmHash": "83bf0a7fbe1502271f2e14d2a5a46c9cde1aa213be97616bd7c6b102b342692f",
+      "exports": 23,
+      "sampledTransfers": 5,
+      "foundOn": [
+        "transfer events"
+      ],
+      "holder": "GA7JDX4CSLKEK256RRY4KOPZWM7H2VBWXMWZHWX3NK7SNGEQQVSPEIGO",
+      "receiver": "GDTUSOGSFXKC7HK7K2QDKRURAX5FUIXSXL7YCQXSHT4PGFVRTBPSMVE2",
+      "verdict": "PASS",
+      "reason": "matched on all 4 probes",
+      "mismatches": [],
+      "probes": [
+        "probe: claimed 1 eurSAFO, sender down 1 eurSAFO, receiver up 1 eurSAFO, event 1 eurSAFO",
+        "probe: claimed 0.00001 eurSAFO, sender down 0.00001 eurSAFO, receiver up 0.00001 eurSAFO, event 0.00001 eurSAFO",
+        "probe: claimed 100 eurSAFO, sender down 100 eurSAFO, receiver up 100 eurSAFO, event 100 eurSAFO",
+        "probe: claimed -0.00001 eurSAFO, the coin refused it (correct)"
       ],
       "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
     },
@@ -89,37 +113,13 @@
       "foundOn": [
         "transfer events"
       ],
-      "holder": "CAHCUKBPTW5DR5RNXOHCTJD5U76A6EEZXYZAQFRQEEQRXQ3CRUZ6Z3MO",
+      "holder": "GCYSGRXUID6P5DVVQ2WX4R5XGBWTENY3YLGQIYAWDF6TKQ3XI33PCMAL",
       "verdict": "PASS",
-      "reason": "matched on all 4 probes",
+      "reason": "matched on all 3 probes",
       "mismatches": [],
       "probes": [
         "probe: claimed 1 CPAL, sender down 1 CPAL, receiver up 1 CPAL, event 1 CPAL",
         "probe: claimed 0.0000001 CPAL, sender down 0.0000001 CPAL, receiver up 0.0000001 CPAL, event 0.0000001 CPAL",
-        "probe: claimed 100 CPAL, sender down 100 CPAL, receiver up 100 CPAL, event 100 CPAL",
-        "probe: claimed -0.0000001 CPAL, the coin refused it (correct)"
-      ],
-      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
-    },
-    {
-      "contract": "CDQMIKIHKA5UY3FQJ2UDTLNX3GOPD3GPNZWSPTOBVOHEUMQJQXOPC7Y3",
-      "symbol": "CPAL",
-      "decimals": 7,
-      "kind": "wasm",
-      "wasmHash": "d735c3395f59510172cf5cf838823a1389b97cfec6bf24e580e9bd77d2b3e687",
-      "exports": 29,
-      "sampledTransfers": 1,
-      "foundOn": [
-        "transfer events"
-      ],
-      "holder": "CAHCUKBPTW5DR5RNXOHCTJD5U76A6EEZXYZAQFRQEEQRXQ3CRUZ6Z3MO",
-      "verdict": "PASS",
-      "reason": "matched on all 4 probes",
-      "mismatches": [],
-      "probes": [
-        "probe: claimed 1 CPAL, sender down 1 CPAL, receiver up 1 CPAL, event 1 CPAL",
-        "probe: claimed 0.0000001 CPAL, sender down 0.0000001 CPAL, receiver up 0.0000001 CPAL, event 0.0000001 CPAL",
-        "probe: claimed 100 CPAL, sender down 100 CPAL, receiver up 100 CPAL, event 100 CPAL",
         "probe: claimed -0.0000001 CPAL, the coin refused it (correct)"
       ],
       "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
@@ -586,7 +586,7 @@
       "decimals": 7,
       "kind": "sac",
       "exports": null,
-      "sampledTransfers": 16796,
+      "sampledTransfers": 14569,
       "foundOn": [
         "transfer events",
         "Aquarius pool"
@@ -603,7 +603,7 @@
       "decimals": 7,
       "kind": "sac",
       "exports": null,
-      "sampledTransfers": 6163,
+      "sampledTransfers": 6000,
       "foundOn": [
         "transfer events",
         "Soroswap token list",
@@ -621,7 +621,7 @@
       "decimals": 7,
       "kind": "sac",
       "exports": null,
-      "sampledTransfers": 1327,
+      "sampledTransfers": 1285,
       "foundOn": [
         "transfer events",
         "Soroswap token list",
@@ -639,25 +639,7 @@
       "decimals": 7,
       "kind": "sac",
       "exports": null,
-      "sampledTransfers": 1132,
-      "foundOn": [
-        "transfer events",
-        "Soroswap token list",
-        "Aquarius pool"
-      ],
-      "verdict": "PASS",
-      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
-      "mismatches": [],
-      "probes": [],
-      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
-    },
-    {
-      "contract": "CAESLMGW5LYTIEJI7FJHK6SFSWRELLNVX5Q4WR4UZEALMTRWQDBKDPAG",
-      "symbol": "VELO",
-      "decimals": 7,
-      "kind": "sac",
-      "exports": null,
-      "sampledTransfers": 983,
+      "sampledTransfers": 1254,
       "foundOn": [
         "transfer events",
         "Soroswap token list",
@@ -675,7 +657,7 @@
       "decimals": 7,
       "kind": "sac",
       "exports": null,
-      "sampledTransfers": 878,
+      "sampledTransfers": 1220,
       "foundOn": [
         "transfer events",
         "Soroswap token list",
@@ -688,12 +670,30 @@
       "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
     },
     {
-      "contract": "CAU7TR4L52CSCYOLOPXPJJ7T6EMEXTEE4XKRH2ASY23EFYEMU5WUFYP2",
-      "symbol": "ACT",
+      "contract": "CAESLMGW5LYTIEJI7FJHK6SFSWRELLNVX5Q4WR4UZEALMTRWQDBKDPAG",
+      "symbol": "VELO",
       "decimals": 7,
       "kind": "sac",
       "exports": null,
-      "sampledTransfers": 809,
+      "sampledTransfers": 1131,
+      "foundOn": [
+        "transfer events",
+        "Soroswap token list",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CBHBD77PWZ3AXPQVYVDBHDKEMVNOR26UZUZHWCB6QC7J5SETQPRUQAS4",
+      "symbol": "SSLX",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 893,
       "foundOn": [
         "transfer events",
         "Soroswap token list",
@@ -711,25 +711,7 @@
       "decimals": 7,
       "kind": "sac",
       "exports": null,
-      "sampledTransfers": 795,
-      "foundOn": [
-        "transfer events",
-        "Soroswap token list",
-        "Aquarius pool"
-      ],
-      "verdict": "PASS",
-      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
-      "mismatches": [],
-      "probes": [],
-      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
-    },
-    {
-      "contract": "CDOFW7HNKLUZRLFZST4EW7V3AV4JI5IHMT6BPXXSY2IEFZ4NE5TWU2P4",
-      "symbol": "yUSDC",
-      "decimals": 7,
-      "kind": "sac",
-      "exports": null,
-      "sampledTransfers": 558,
+      "sampledTransfers": 816,
       "foundOn": [
         "transfer events",
         "Soroswap token list",
@@ -747,7 +729,7 @@
       "decimals": 7,
       "kind": "sac",
       "exports": null,
-      "sampledTransfers": 419,
+      "sampledTransfers": 472,
       "foundOn": [
         "transfer events",
         "Aquarius pool"
@@ -759,28 +741,12 @@
       "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
     },
     {
-      "contract": "CBSYK5KDSEQCPFLVWXIUUIAWINGNQMJIGZURJBR4BVNITPYA2JRTGRPF",
-      "symbol": "LDEX",
+      "contract": "CDOFW7HNKLUZRLFZST4EW7V3AV4JI5IHMT6BPXXSY2IEFZ4NE5TWU2P4",
+      "symbol": "yUSDC",
       "decimals": 7,
       "kind": "sac",
       "exports": null,
-      "sampledTransfers": 411,
-      "foundOn": [
-        "transfer events"
-      ],
-      "verdict": "PASS",
-      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
-      "mismatches": [],
-      "probes": [],
-      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
-    },
-    {
-      "contract": "CBHBD77PWZ3AXPQVYVDBHDKEMVNOR26UZUZHWCB6QC7J5SETQPRUQAS4",
-      "symbol": "SSLX",
-      "decimals": 7,
-      "kind": "sac",
-      "exports": null,
-      "sampledTransfers": 351,
+      "sampledTransfers": 467,
       "foundOn": [
         "transfer events",
         "Soroswap token list",
@@ -798,7 +764,7 @@
       "decimals": 7,
       "kind": "sac",
       "exports": null,
-      "sampledTransfers": 348,
+      "sampledTransfers": 333,
       "foundOn": [
         "transfer events",
         "Aquarius pool"
@@ -810,30 +776,12 @@
       "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
     },
     {
-      "contract": "CBEM2CAIYLM3HBOPU5HLQL7V5BUAKM3N77DYQKX4FNHTQLQUUD2ZFBOX",
-      "symbol": "LIBRE",
+      "contract": "CCJVS6IVXAAXWCMFVK6QLWHZHR4RTVRSEZRQ53GOAEDN3VY2BLPVY72J",
+      "symbol": "SCOP",
       "decimals": 7,
       "kind": "sac",
       "exports": null,
-      "sampledTransfers": 291,
-      "foundOn": [
-        "transfer events",
-        "Soroswap token list",
-        "Aquarius pool"
-      ],
-      "verdict": "PASS",
-      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
-      "mismatches": [],
-      "probes": [],
-      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
-    },
-    {
-      "contract": "CDCKFBZYF2AQCSM3JOF2ZM27O3Y6AJAI4OTCQKAFNZ3FHBYUTFOKICIY",
-      "symbol": "XTAR",
-      "decimals": 7,
-      "kind": "sac",
-      "exports": null,
-      "sampledTransfers": 288,
+      "sampledTransfers": 325,
       "foundOn": [
         "transfer events",
         "Soroswap token list",
@@ -851,7 +799,7 @@
       "decimals": 7,
       "kind": "sac",
       "exports": null,
-      "sampledTransfers": 266,
+      "sampledTransfers": 316,
       "foundOn": [
         "transfer events",
         "Soroswap token list",
@@ -869,7 +817,7 @@
       "decimals": 7,
       "kind": "sac",
       "exports": null,
-      "sampledTransfers": 264,
+      "sampledTransfers": 286,
       "foundOn": [
         "transfer events",
         "Soroswap token list",
@@ -882,32 +830,16 @@
       "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
     },
     {
-      "contract": "CB23WRDQWGSP6YPMY4UV5C4OW5CBTXKYN3XEATG7KJEZCXMJBYEHOUOV",
-      "symbol": "KALE",
+      "contract": "CAU7TR4L52CSCYOLOPXPJJ7T6EMEXTEE4XKRH2ASY23EFYEMU5WUFYP2",
+      "symbol": "ACT",
       "decimals": 7,
       "kind": "sac",
       "exports": null,
-      "sampledTransfers": 253,
+      "sampledTransfers": 189,
       "foundOn": [
         "transfer events",
         "Soroswap token list",
         "Aquarius pool"
-      ],
-      "verdict": "PASS",
-      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
-      "mismatches": [],
-      "probes": [],
-      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
-    },
-    {
-      "contract": "CAWY2NJVGFNRLA4OSGEKKJSS2JN5RHC4WXFQYPVTJ3QXSOR3AHCSLFBL",
-      "symbol": "DicInu",
-      "decimals": 7,
-      "kind": "sac",
-      "exports": null,
-      "sampledTransfers": 221,
-      "foundOn": [
-        "transfer events"
       ],
       "verdict": "PASS",
       "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
@@ -921,7 +853,7 @@
       "decimals": 7,
       "kind": "sac",
       "exports": null,
-      "sampledTransfers": 203,
+      "sampledTransfers": 180,
       "foundOn": [
         "transfer events"
       ],
@@ -932,12 +864,29 @@
       "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
     },
     {
-      "contract": "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR",
-      "symbol": "USTRY",
+      "contract": "CCSR7WYLNXMMVKHN6RXO2EMNYCYKNRQ3DHUTZSMUP7XBV4LQDKML4EQI",
+      "symbol": "TKG",
       "decimals": 7,
       "kind": "sac",
       "exports": null,
-      "sampledTransfers": 184,
+      "sampledTransfers": 177,
+      "foundOn": [
+        "transfer events",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CBEM2CAIYLM3HBOPU5HLQL7V5BUAKM3N77DYQKX4FNHTQLQUUD2ZFBOX",
+      "symbol": "LIBRE",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 175,
       "foundOn": [
         "transfer events",
         "Soroswap token list",
@@ -950,12 +899,12 @@
       "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
     },
     {
-      "contract": "CD2GNQFE3GRUY5LRE5WT26OQIUBUQ5YKRVDRQ3FWCW7A7NZAPPFIHFAY",
-      "symbol": "TZS",
+      "contract": "CAZXEGGIF4PM6PLLVOQIYCMCOFQ3KDIHHMXHLTGOHJL7W7JKIUAC7K24",
+      "symbol": "BASH",
       "decimals": 7,
       "kind": "sac",
       "exports": null,
-      "sampledTransfers": 178,
+      "sampledTransfers": 134,
       "foundOn": [
         "transfer events"
       ],
@@ -971,7 +920,7 @@
       "decimals": 7,
       "kind": "sac",
       "exports": null,
-      "sampledTransfers": 150,
+      "sampledTransfers": 128,
       "foundOn": [
         "transfer events"
       ],
@@ -982,16 +931,68 @@
       "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
     },
     {
-      "contract": "CCJVS6IVXAAXWCMFVK6QLWHZHR4RTVRSEZRQ53GOAEDN3VY2BLPVY72J",
-      "symbol": "SCOP",
+      "contract": "CB3YA656OYIHU57657I5KGSBRHE5I3OZU4VFC22PYAOANFZHEWNYGAGP",
+      "symbol": "USDY",
       "decimals": 7,
       "kind": "sac",
       "exports": null,
-      "sampledTransfers": 148,
+      "sampledTransfers": 125,
       "foundOn": [
         "transfer events",
         "Soroswap token list",
         "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR",
+      "symbol": "USTRY",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 125,
+      "foundOn": [
+        "transfer events",
+        "Soroswap token list",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CCEIVLOFQHALNB2ZVQJW55OYKEL7GG52JIGLUGHLRTEAFMISNSMOM5XW",
+      "symbol": "xLMNR",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 123,
+      "foundOn": [
+        "transfer events",
+        "Soroswap token list",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CAIDUWYDM25GBIQVQQ5C7EFVLL2AKX35L6265ZOW2UKINZ6X6IYPDLZ4",
+      "symbol": "Apay",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 110,
+      "foundOn": [
+        "transfer events"
       ],
       "verdict": "PASS",
       "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
@@ -1005,7 +1006,7 @@
       "decimals": 7,
       "kind": "sac",
       "exports": null,
-      "sampledTransfers": 115,
+      "sampledTransfers": 103,
       "foundOn": [
         "transfer events"
       ],

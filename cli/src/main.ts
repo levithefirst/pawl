@@ -51,11 +51,12 @@ function parseArgs(argv: string[]): Args {
   return { ...out, coin };
 }
 
-function defaultProbe(): string | undefined {
+/** From this repo's own testnet deployment: the probe contract, and the holder of a checker test coin. */
+function ownDeployment(coin: string): { probe?: string; holder?: string } {
   const f = path.join(ROOT, "data", "deployments.json");
-  if (!fs.existsSync(f)) return undefined;
-  const d = JSON.parse(fs.readFileSync(f, "utf8")) as { contracts?: { probe?: { id?: string } } };
-  return d.contracts?.probe?.id;
+  if (!fs.existsSync(f)) return {};
+  const d = JSON.parse(fs.readFileSync(f, "utf8")) as { contracts?: { probe?: { id?: string } }; checkerFixtures?: Record<string, { id: string; holder: string }> };
+  return { probe: d.contracts?.probe?.id, holder: Object.values(d.checkerFixtures ?? {}).find((x) => x.id === coin)?.holder };
 }
 
 async function main(): Promise<void> {
@@ -68,8 +69,9 @@ async function main(): Promise<void> {
   say(`pawl-check on Stellar ${a.network}: ${a.coin}`);
   let r: TokenReport | undefined;
   let reason = "";
+  const own = a.network === "testnet" ? ownDeployment(a.coin) : {};
   try {
-    r = await probeToken({ ...a, probe: a.probe ?? defaultProbe(), say });
+    r = await probeToken({ ...a, probe: a.probe ?? own.probe, holder: a.holder ?? own.holder, say });
   } catch (e) {
     reason = e instanceof Error ? e.message : String(e);
   }

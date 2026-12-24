@@ -43,6 +43,8 @@ export interface ProbeOptions {
   rpcUrl?: string;
   /** Probe from this address instead of looking one up. */
   holder?: string;
+  /** An address the coin can move to, tried when a fresh random receiver is refused. */
+  receiver?: string;
   /** Testnet: the deployed `pawl_probe` contract id. */
   probe?: string;
   say?: (line: string) => void;
@@ -58,6 +60,8 @@ export interface TokenReport {
   symbol: string;
   decimals: number;
   holder?: string;
+  /** Set when the coin refused a fresh receiver and this one was used. */
+  receiver?: string;
   input: CheckInput;
   outcome: CheckOutcome;
 }
@@ -160,11 +164,12 @@ export class Prober {
       }
     };
     // One request reads at most 10,000 ledgers, so older history is read as parallel windows.
-    const windows = [[1_000, 10_000], [20_000, 30_000, 45_000, 60_000, 75_000, 90_000, 105_000, 120_000]];
-    for (const w of windows) {
-      await Promise.all(w.map((back) => read(h.latestLedger - back)));
-      if (found.size > 0) break;
-    }
+    // All start at once; the older ones are only waited for if the newest are empty.
+    const all = (w: number[]): Promise<void[]> => Promise.all(w.map((back) => read(h.latestLedger - back)));
+    const newest = all([1_000, 10_000]);
+    const older = all([20_000, 30_000, 45_000, 60_000, 75_000, 90_000, 105_000, 120_000]);
+    await newest;
+    if (found.size === 0) await older;
     return [...found];
   }
 
@@ -243,14 +248,7 @@ export async function probeToken(o: ProbeOptions): Promise<TokenReport> {
   const unknown = (reason: string): TokenReport => end({ kind: "unreachable", reason });
 
   if (!StrKey.isValidContract(o.coin)) return unknown(`not a contract id: ${o.coin}`);
-  const [net, execs] = await Promise.all([p.server.getNetwork(), p.executables([o.coin])]);
-  if (net.passphrase !== p.net.passphrase) return unknown(`refusing: ${p.rpcUrl} is not Stellar ${o.network}`);
-
-  const exec = execs.get(o.coin);
-  // 1. Stellar Asset Contract or custom WASM? Read the instance from the ledger.
-  if (!exec) return unknown(`no contract with this id on ${o.network}`);
-  report.kind = exec.kind;
-  say(`Kind:   ${exec.kind === "sac" ? "Stellar Asset Contract" : "custom WASM contract"}`);
+  // Everything that needs no earlier answer starts now, so a probe is about three round trips.
   const meta = (async (): Promise<void> => {
     try {
       const [d, s] = await Promise.all([p.simulate(SIM_SOURCE, o.coin, "decimals", []), p.simulate(SIM_SOURCE, o.coin, "symbol", [])]);
@@ -260,6 +258,22 @@ export async function probeToken(o: ProbeOptions): Promise<TokenReport> {
       // metadata is optional for the probe
     }
   })();
+  const balanceOf = async (h: string): Promise<{ h: string; b: bigint } | undefined> => {
+    try {
+      return { h, b: BigInt(scValToNative((await p.simulate(SIM_SOURCE, o.coin, "balance", [addr(h)])).result!.retval) as bigint) };
+    } catch {
+      return undefined;
+    }
+  };
+  const named = o.holder ? balanceOf(o.holder) : undefined;
+  const [net, execs] = await Promise.all([p.server.getNetwork(), p.executables([o.coin])]);
+  if (net.passphrase !== p.net.passphrase) return unknown(`refusing: ${p.rpcUrl} is not Stellar ${o.network}`);
+
+  const exec = execs.get(o.coin);
+  // 1. Stellar Asset Contract or custom WASM? Read the instance from the ledger.
+  if (!exec) return unknown(`no contract with this id on ${o.network}`);
+  report.kind = exec.kind;
+  say(`Kind:   ${exec.kind === "sac" ? "Stellar Asset Contract" : "custom WASM contract"}`);
   if (exec.kind === "sac") {
     report.surface = { transfer: true, balance: true, exports: undefined };
     await meta;
@@ -287,15 +301,7 @@ export async function probeToken(o: ProbeOptions): Promise<TokenReport> {
   const found = await recipients;
   // Accounts first, then contracts that hold the coin (common for LP and vault shares).
   const candidates = [...found.filter((h) => h.startsWith("G")).slice(0, 10), ...found.filter((h) => h.startsWith("C")).slice(0, 5)];
-  const held = await Promise.all(
-    candidates.map(async (h) => {
-      try {
-        return { h, b: BigInt(scValToNative((await p.simulate(SIM_SOURCE, o.coin, "balance", [addr(h)])).result!.retval) as bigint) };
-      } catch {
-        return undefined;
-      }
-    }),
-  );
+  const held = named ? [await named] : await Promise.all(candidates.map(balanceOf));
   await meta;
   const ok = held.filter((x): x is { h: string; b: bigint } => x !== undefined);
   // The biggest account balance; a contract holder only if no account holds any.
@@ -314,14 +320,16 @@ export async function probeToken(o: ProbeOptions): Promise<TokenReport> {
   // holders refuses that, so then an address that already received it is tried.
   const unit = 10n ** BigInt(report.decimals);
   const amounts = [...new Set([unit, 1n, 100n * unit])].filter((x) => x <= chosen.b);
-  const known = found.find((h) => h !== holder);
+  const known = o.receiver ?? found.find((h) => h !== holder);
   const tryAmount = async (amount: bigint): Promise<ProbeResult | string> => {
     try {
       return await p.measure(o.coin, holder, Keypair.random().publicKey(), amount, o.probe);
     } catch (e) {
       if (known && e instanceof SimulationFailed) {
         try {
-          return await p.measure(o.coin, holder, known, amount, o.probe);
+          const r = await p.measure(o.coin, holder, known, amount, o.probe);
+          report.receiver = known;
+          return r;
         } catch {
           // report the first error
         }

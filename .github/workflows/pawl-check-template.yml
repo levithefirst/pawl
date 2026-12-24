@@ -1,0 +1,94 @@
+# A listing gate for any Soroban DEX repository. It never runs by itself here:
+# another workflow calls it, or someone starts it by hand.
+#
+# Add this one file to your repository as .github/workflows/listing-gate.yml:
+#
+#   name: listing-gate
+#   on: pull_request
+#   permissions:
+#     contents: read
+#   jobs:
+#     pawl-check:
+#       uses: levithefirst/pawl/.github/workflows/pawl-check-template.yml@v0.1.0
+#       with:
+#         token-file: tokens.txt
+#
+# tokens.txt has one token per line: the contract id, then, if you know one, an
+# address that holds it (the probe is simulated from it). # starts a comment.
+#
+# Read only: public RPC reads and simulations. No key, no secret, nothing sent.
+name: pawl-check-template
+
+on:
+  workflow_call:
+    inputs:
+      token-file:
+        description: File in the calling repository, one token per line
+        type: string
+        default: ""
+      tokens:
+        description: Tokens given inline instead, in the same format
+        type: string
+        default: ""
+      network:
+        description: mainnet or testnet
+        type: string
+        default: mainnet
+      allow-unknown:
+        description: Pass when a token could not be probed (UNKNOWN). SUSPECT always fails.
+        type: boolean
+        default: false
+      pawl-ref:
+        description: Pawl version to run
+        type: string
+        default: v0.1.0
+  workflow_dispatch:
+    inputs:
+      tokens:
+        description: One or more token contract ids
+        type: string
+        required: true
+      network:
+        description: mainnet or testnet
+        type: string
+        default: mainnet
+      allow-unknown:
+        type: boolean
+        default: false
+      pawl-ref:
+        type: string
+        default: v0.1.0
+
+permissions:
+  contents: read
+
+jobs:
+  pawl-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: caller
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: levithefirst/pawl
+          ref: ${{ inputs.pawl-ref }}
+          path: pawl
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.12"
+          cache: npm
+          cache-dependency-path: pawl/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: pawl
+      - name: Probe every token
+        working-directory: pawl
+        env:
+          TOKENS: ${{ inputs.tokens }}
+          TOKEN_FILE: ${{ inputs.token-file }}
+          NETWORK: ${{ inputs.network }}
+          ALLOW_UNKNOWN: ${{ inputs.allow-unknown }}
+        run: ./scripts/listing-gate.sh

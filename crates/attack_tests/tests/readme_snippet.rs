@@ -55,3 +55,13 @@ fn readme_contains_the_snippet_verbatim() {
         Err(_) => eprintln!("README.md not written yet; snippet check skipped"),
     }
 }
+
+#[test]
+fn judges_page_contains_the_snippet_verbatim() {
+    let judges = include_str!("../../../JUDGES.md");
+    assert!(
+        judges.contains(&snippet()),
+        "JUDGES.md must contain the guard snippet exactly:\n{}",
+        snippet()
+    );
+}

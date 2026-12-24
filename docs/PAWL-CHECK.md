@@ -1,18 +1,30 @@
 # pawl-check
 
 ```sh
-npm run pawl-check -- <coin contract id> [--holder <G address>] [--rpc <url>] [--json]
+npm run pawl-check -- <coin contract id> [--network testnet|mainnet] [--holder <address>] [--rpc <url>] [--json]
 ```
 
-pawl-check simulates transfers of a coin on Stellar testnet. It signs and sends
-nothing. For a custom (WASM) coin it finds an account that holds the coin (or
-uses `--holder`), then simulates the probe contract `pawl_probe` moving 1 unit,
-the smallest unit, and 100 units from that account. For each it compares four
-numbers: the amount claimed, how much the sender's balance fell, how much the
-probe's balance rose, and the amount in the coin's transfer event. Last it
-simulates a transfer of minus the smallest unit, which a correct coin must
-refuse. A Stellar Asset Contract (XLM or a classic asset) is built into the
-protocol, so it passes by kind without a probe.
+pawl-check simulates transfers of a coin on Stellar testnet or mainnet. It signs
+and sends nothing. The [web page](https://getpawl.vercel.app/#checker) runs the
+same code (`cli/src/probe.ts`) in the browser.
+
+For a custom (WASM) coin it finds an account that holds the coin (or uses
+`--holder`), then simulates that account moving 1 unit, the smallest unit, and
+100 units, as far as its balance allows. For each it compares four numbers: the
+amount claimed, how much the sender's balance fell, how much the receiver's
+balance rose, and the amount in the coin's transfer event. Last it simulates a
+transfer of minus the smallest unit, which a correct coin must refuse. A Stellar
+Asset Contract (XLM or a classic asset) is built into the protocol, so it passes
+by kind without a probe.
+
+How the balances are read before and after inside one simulation:
+
+- **Testnet:** through my own small contract, `contracts/pawl_probe`.
+- **Mainnet:** I deployed nothing there. The simulation goes through a public
+  router contract,
+  `CBZV3HBP672BV7FF3ZILVT4CNPW3N5V2WTJ2LAGOAYW5R7L2D5SLUDFZ`, that runs a list
+  of calls in one go: balances, transfer, balances. If a coin refuses a fresh
+  receiver, the probe uses an address that has received it before.
 
 | Verdict | Exit code | Meaning |
 |---|---|---|
@@ -23,6 +35,24 @@ protocol, so it passes by kind without a probe.
 **A coin can behave on a probe and still lie later. This is a screen, not proof.**
 For example a coin can lie only for some senders, only above some amount, or
 only after some date, and a FullLiar coin lies in `balance()` too.
+
+## 50 mainnet tokens (`npm run scan:mainnet`, 24 Dec 2026)
+
+Full output: `data/pawl-check-mainnet.json`. Candidates came from 60,000 transfer
+events (60 samples over ledgers 66043956 to 66164493), Soroswap's mainnet token
+list and Aquarius's pool list. All custom contracts that export `transfer` and
+`balance` were taken, with one per different WASM for pool share tokens, then the
+busiest Stellar Asset Contracts up to 50.
+
+| Kind | Tokens | PASS | UNKNOWN | SUSPECT |
+|---|---|---|---|---|
+| Custom WASM | 25 | 21 | 4 | 0 |
+| Stellar Asset Contract | 25 | 25 | 0 | 0 |
+
+The 4 UNKNOWN (JQQQ, HITZ, HYB, TFW_001) had no holder I could find. A symbol is
+only what the contract returns, and two different contracts can use the same one.
+0 SUSPECT is not a clean bill for mainnet: a coin listed in a pool today is
+usually one that behaves today.
 
 ## The test coins (`npm run check:fixtures`, 16 Dec 2026)
 

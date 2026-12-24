@@ -50,6 +50,7 @@ for your platform.
 | `npm run replay` | Send the 7 attacks at both pools (14 transactions), print hashes and the Proof Line, plus one separate FullLiar transaction against the Pawl copy (the known limit, not in the Proof Line). Writes `data/replay-results.json`. A ledger closes about every 5 s, so a run takes 13 s to 18 s |
 | `npm run replay -- --verify` | Re-read the 14 transactions, the known limit transaction and the outside proof (14 more, plus both Phoenix pools' code) and the 10% spread cap run (40 more, plus both pools' code) from the chain and check them. Writes `out/replay-verify.json` (gitignored), so the tree stays clean; add `--save` to update the committed `data/replay-verify.json`. Ends with `VERIFY OK (180/180)`, or `VERIFY FAILED` and exit code 1 on any missing transaction or mismatch |
 | `npm run scan:mainnet` | Run pawl-check on 50 real mainnet tokens, read only (public RPC reads and simulations, no key). Writes `data/pawl-check-mainnet.json`. About 80 s |
+| `scripts/listing-gate.sh` | Run pawl-check on a list of tokens (`TOKENS` or `TOKEN_FILE`) and fail unless all pass. `.github/workflows/pawl-check-template.yml` runs it for other repositories |
 | `npm run extend` | Extend every contract instance, WASM and LIAR storage entry to the network's maximum TTL, print the new expiry |
 | `npm run reset` | Re-seed all three pools to 1,000 LIAR and 1,000 XLM (clears the FullLiar phantom balance first) |
 | `npm run pawl-check -- <contract id>` | Probe a token on testnet, or on mainnet with `--network mainnet` (read only). Exit 0 PASS, 2 SUSPECT, 3 UNKNOWN |
@@ -59,7 +60,7 @@ for your platform.
 | `npm run demo:recorded` | Static page only, plays back the recorded run (no keys, no server) on port 4173 |
 | `npm run check:dashes` | Fail on any em or en dash in tracked files |
 | `npm run build:web` | Static page in `web/dist`, works alone (recorded run, no `/api` calls) |
-| `examples/phoenix-pool/run.sh` | Clone Phoenix's contracts at the pinned commit, run the 7 attacks against its pool as published and with the Pawl guard patch, plus its own tests (Rust 1.81.0, upstream's pin). Leaves both pools' WASM in `.work/wasm/` |
+| `examples/phoenix-pool/run.sh` | Clone Phoenix's contracts at the pinned commit, run the 7 attacks against its pool as published, with the check inline and with the `pawl_guard` crate, plus its own tests (Rust 1.81.0, upstream's pin). Leaves each copy's WASM in `.work/wasm/` |
 | `npm run outside -- setup` / `replay` / `verify` | The outside proof on testnet: deploy both Phoenix pool copies (needs `run.sh` first), send the 7 attacks at each, re-check the hashes. Writes `data/outside-deployments.json`, `data/outside-replay.json`. Separate from the Proof Line |
 | `npm run outside -- setup-capped` / `replay-capped` | A second Phoenix pair with the real 10% spread cap (`max_allowed_spread_bps` 1000) and 20 phantom swaps of 50 LIAR at each. Writes `data/outside-capped-deployments.json`, `data/outside-capped-replay.json`; `verify` checks it too. A run takes about 100 s (one swap per ledger) |
 | `node scripts/screenshots.cjs` | Retake the 20 plain pictures in `docs/screenshots` (390 and 1280, light and dark, before and after, live and recorded). Serve `npm run demo` (live, real testnet transactions) and `npm run demo:recorded` first |

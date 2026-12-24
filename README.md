@@ -1,25 +1,33 @@
-# Pawl: a trading pool that cancels the swap when a coin lies about what it sent
-On 6 Dec 2026 an attacker drained six Aquarius pools on Stellar for about $119.6K. The pools were paused 40 minutes after the first drain.  
-I built a pool that counts its own money before and after every swap. If the numbers do not match what the swap promised, the swap cancels in the same transaction, so nothing leaves.  
-**Who it is for:** liquidity providers, teams that run Soroban pools, and anyone who lists new coins in one.  
-**Try it in 10 seconds:** open https://getpawl.vercel.app and press Run the Dec 6 attack. No wallet, no login. The hosted page plays back the recorded testnet run in about 6.5 s; a live run on testnet (`npm run demo`) takes about 13 to 21 s.  
-The hosted page replays real recorded testnet transactions, each linked to the explorer.  
-**Run it locally:** `npm run demo:recorded` plays the same recording with no setup. For a live run on testnet, `npm run setup` (44 s to 49 s from a fresh clone, 24 s to 30 s with existing keys, in my runs and an outside QA run) and then `npm run demo`; a live run finishes in about 13 to 21 s.  
-**Proof:** 7 drain attempts replayed on testnet: the unguarded pool lost 99.9999999% of its test reserves, the guarded pool refused 7 of 7, 0 drained. `npm run replay` prints all 14 transaction hashes.  
-**Second proof, in a pool I did not write:** the same 7 attacks on testnet at Phoenix's open-source pool contract. As published it paid 4 of 7 (301.3721016 XLM out for 90.0000001 LIAR that arrived); with the Pawl guard patched in, 0 of 7. Under Phoenix's real 10% spread cap, 20 small phantom swaps all paid (623.1105179 XLM out, 0 LIAR arrived); with the guard, 0 of 20. Kept apart from the Proof Line. Section 7.  
-**How to run:** git clone https://github.com/levithefirst/pawl && cd pawl && npm ci && npm run setup && npm run replay (Stellar testnet, accounts funded by the setup script).  
-**Real vs simplified:** this is a testnet replica of the bug type. It is not the Ultra or Aquarius contracts. Table below.  
-**What I do not claim:** a coin that also lies inside its own balance() call can fool the check. Details below.  
+# Pawl: a drop-in 5-line swap guard for Soroban pools, and a live token probe
+
+Two tools that stop Aquarius-style phantom deposit drains:
+
+- **`pawl_guard`**, a small crate a pool calls in 5 lines. It reads the pool's
+  own balance before and after each transfer. If a token lied about what it
+  sent, the swap cancels in the same transaction and nothing leaves.
+- **`pawl-check`**, a read only probe that tests a token before you list it: on
+  the [web page](https://getpawl.vercel.app/#checker), in a terminal, or as a
+  [CI gate](#ci-gate). Testnet and mainnet. It signs nothing.
+
+**Why:** on 6 Dec 2026 an attacker drained six Aquarius pools on Stellar for about $119.6K with deposits that never arrived. The pools were paused 40 minutes after the first drain.  
+**Try it in 10 seconds:** open https://getpawl.vercel.app and press Run the Dec 6 attack. No wallet, no login. It plays back the recorded testnet run in about 6.5 s, each transaction linked to the explorer.  
+**Judging?** [JUDGES.md](JUDGES.md), or https://getpawl.vercel.app/judges: two minutes, step by step.  
+**Proof:** 7 drain attempts replayed on testnet: the unguarded pool lost 99.9999999% of its test reserves, the guarded pool refused 7 of 7, 0 drained.  
+**In DEXs I did not write:** the same crate file is patched into Soroswap's pair and Phoenix's pool, and both refuse a phantom deposit. [Table](#the-same-crate-in-two-dexs). On testnet, Phoenix's pool as published paid 4 of the same 7 attacks (301.3721016 XLM out for 90.0000001 LIAR that arrived); guarded, 0 of 7. Section 7.  
+**On mainnet:** pawl-check read 50 real tokens on 24 Dec 2026: 46 PASS, 4 UNKNOWN, 0 SUSPECT. Section 5.  
+**Run it locally:** `npm run demo:recorded` plays the recording with no setup. For a live run on testnet: git clone https://github.com/levithefirst/pawl && cd pawl && npm ci && npm run setup && npm run replay, then `npm run demo` (about 13 to 21 s a run; accounts are funded by the setup script).  
+**Real vs simplified:** this is a testnet replica of the bug type. It is not the Ultra or Aquarius contracts. Table in section 9.  
+**What I do not claim:** a coin that also lies inside its own balance() call can fool the check. Section 10.  
 **Not an existing build:** Pawl cancels the swap inside the pool, in the same transaction. It does not move funds out afterwards like Emporia, an autonomous circuit breaker that exits a holder's position.
 
 ## Proof on chain
 
-Every number in this repository comes from `data/*.json`, written by real runs
-on Stellar testnet.
+Every number in this repository comes from a real run. The transactions are all
+on Stellar testnet. Mainnet is only read.
 
 - **180 transactions** are recorded in `data/*.json`, and `npm run replay --
   --verify` reads every one of them back from Horizon testnet. Last checked on
-  18 Dec 2026: 180 of 180 found. 143 succeeded and 37 failed on chain by
+  24 Dec 2026: 180 of 180 found. 143 succeeded and 37 failed on chain by
   design: those 37 are refused swaps (7 in the Proof Line, 10 in the Phoenix
   outside proof and 20 under the 10% spread cap), where the contract error rolls
   the whole swap back.
@@ -32,8 +40,10 @@ on Stellar testnet.
   they are not transactions. A test (`scripts/lib/recorded-txs.test.ts`) fails
   if `data/replay-verify.json` is out of date with them.
 - Check it yourself: `npm ci && npm run replay -- --verify` (read only, no keys
-  needed once the data files are there). It prints the per run checks, then
-  `180 of 180 found`. Add `--save` to update `data/replay-verify.json`.
+  needed). It ends with `VERIFY OK (180/180)`, or with `VERIFY FAILED` and exit
+  code 1 if a transaction is missing or does not match its record. Or press
+  Verify live on Horizon on https://getpawl.vercel.app/judges and your own
+  browser does the same lookup. In the terminal, add `--save` to update `data/replay-verify.json`.
 
 ## Threat model and limits
 
@@ -205,25 +215,87 @@ pool_core::commit(&env, &user, &coin_in, &side, amount_in, got, amount_out)?;
 ```
 
 To add it to your own pool, with the diff and every error code:
-[docs/INTEGRATE.md](docs/INTEGRATE.md). A patch that adds the payout check to
-the Soroswap core pair (Apache 2.0, pinned commit) is in
-[examples/soroswap-pair](examples/soroswap-pair). It builds with Rust 1.76.0
-(pinned in that folder only) and its own CI job runs the pair's tests: 51
-passed, Soroswap's 47 plus 4 of mine (an honest swap still works; ShortTransfer
-and NegativeTransfer coins are refused by the pair's own balance design; a coin
-that burns the payout on arrival is refused by the patch). I make no claim that
-Soroswap has a bug.
+[docs/INTEGRATE.md](docs/INTEGRATE.md).
+
+### The same crate in two DEXs
+
+`pawl_guard` is patched, byte for byte the same file (each `run.sh` compares
+it), into two open-source DEXs at pinned commits. Each patch applies with
+`git apply`, and CI runs both projects' own pool tests plus mine.
+
+| | Soroswap pair | Phoenix pool |
+|---|---|---|
+| Built with | soroban-sdk 20.2.0, Rust 1.76.0 | soroban-sdk 22.0.7, Rust 1.81.0 |
+| Where the lines go | A new entry point, `swap_exact_in`, and the payouts of `swap` | Inside the existing `do_swap` |
+| Phantom deposit | refused, #119 | refused, #100 |
+| Fee on transfer, 10% | refused, #119 | refused, #100 |
+| Honest swap | goes through | goes through |
+| Tests, theirs and mine | 47 and 9, all pass | 99 and 4, all pass |
+| Before the patch | `swap` already refuses a short deposit, because it reads its own balance. The guard adds the payout check | It prices from the claimed amount, so 4 of my 7 attacks were paid |
+| Patch | [pawl-guard-crate.patch](examples/soroswap-pair/pawl-guard-crate.patch) | [pawl-guard-crate.patch](examples/phoenix-pool/pawl-guard-crate.patch) |
+
+The guard calls are the same in both. The pricing and booking lines between
+them are each pool's own, and so are the error numbers. I make no claim that
+Soroswap or Phoenix has a bug, and neither project has reviewed or adopted
+these patches.
 
 ## 5. pawl-check
 
-`pawl-check` screens a coin before you list it. It simulates small transfers on
-testnet into a probe contract and compares the claim, the sender's balance, the
+`pawl-check` screens a coin before you list it, on testnet or mainnet. It
+simulates small transfers and compares the claim, the sender's balance, the
 receiver's balance and the transfer event, then checks that a negative transfer
 is refused. It signs nothing.
 
 ```sh
 npm run pawl-check -- CBYW54ASIOHA3ST22JACXGBFYXTI2DTXGHAYLA7MRFGZZWZ37HJ54JFG
+npm run pawl-check -- CBIJBDNZNF4X35BJ4FFZWCDBSCKOP5NB4PLG4SNENRMLAPYG4P5FM6VN --network mainnet
 ```
+
+The [web page](https://getpawl.vercel.app/#checker) runs the same code in your
+browser against public RPC servers.
+
+<img src="docs/screenshots/token-probe.png" alt="The token probe on the page: my lying test token is SUSPECT, it claims 1 and neither balance moved" width="720">
+
+### 50 mainnet tokens
+
+`npm run scan:mainnet` on 24 Dec 2026 checked every custom token contract it
+could find (one per different WASM for pool share tokens) and then the busiest
+Stellar Asset Contracts, 50 in all. It read 60,000 transfer events, Soroswap's
+token list and Aquarius's pool list.
+
+| Kind | Tokens | PASS | UNKNOWN | SUSPECT |
+|---|---|---|---|---|
+| Custom WASM | 25 | 21 | 4 | 0 |
+| Stellar Asset Contract | 25 | 25 | 0 | 0 |
+
+The 4 UNKNOWN (JQQQ, HITZ, HYB, TFW_001) had no holder I could find to simulate
+from, so they were not checked. A Stellar Asset Contract passes by kind, with no
+probe. Every token and probe: [data/pawl-check-mainnet.json](data/pawl-check-mainnet.json).
+
+### CI gate
+
+Add one file to a DEX repository and a pull request that lists a token fails
+unless the token passes. Nothing to install and no secrets.
+
+```yaml
+# .github/workflows/listing-gate.yml
+name: listing-gate
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  pawl-check:
+    uses: levithefirst/pawl/.github/workflows/pawl-check-template.yml@v0.1.0
+    with:
+      token-file: tokens.txt
+```
+
+`tokens.txt` is your list, one contract id per line, with an optional holder
+address after it. SUSPECT always fails. UNKNOWN fails too unless you set
+`allow-unknown: true`. The template and its other inputs:
+[pawl-check-template.yml](.github/workflows/pawl-check-template.yml).
+
+### Testnet results
 
 A sample (the Phantom test coin, from `data/pawl-check-results.txt`):
 
@@ -330,7 +402,7 @@ and replay wait on the network more than on your machine.
    and checks status, ledger, payouts, reserves and error codes against the
    file. It also re-checks the known limit transaction and the 14 transactions
    of the outside proof (section 7), and finally reads every transaction hash
-   recorded in `data/` back from Horizon (180 of 180, see Proof on chain). Run
+   recorded in `data/` back from Horizon and prints `VERIFY OK (180/180)`. Run
    on the committed file on 16 Dec 2026:
    ```
      OK   plain attack 1  f1116ada29aa8135b35550dda799c0d777d549f547c8891ae7c77f215e1d3924  checked: status, ledger, payout, reserve before and after, LIAR received
@@ -355,8 +427,8 @@ and replay wait on the network more than on your machine.
    ```
 6. `npm test`: the Rust tests (attacks, edge cases, the guard alone, a seeded
    fuzz test of the guard, a trader that forwards its payout, the FullLiar
-   limit, the README snippet, cost) and then the JS tests. On my last run: 64
-   Rust tests and 17 JS tests, all passing. The fuzz test
+   limit, the README snippet, cost) and then the JS tests. On my last run: 65
+   Rust tests and 26 JS tests, all passing. The fuzz test
    (`crates/attack_tests/tests/guard_fuzz.rs`) runs 400 seeded cases with
    coins that lie in `transfer` in random ways and random amounts including 0,
    negative, `i128::MIN` and `i128::MAX`: 60 went through, 340 were refused,
@@ -439,8 +511,10 @@ and on the page; verify re-checks them with both pools' code: 42 of 42 matched.
 The patch changes one function, `do_swap`: +41/-27 (most of
 them moved) plus 4 lines for error codes 333 and 334. Phoenix is fetched at the
 pinned commit and patched, not copied into this repository. Phoenix's own 99
-pool tests still pass in both copies. `examples/phoenix-pool/run.sh` rebuilds
-and tests both; CI runs it as its own job.
+pool tests still pass. That is the check written inline, the copy I deployed for
+this proof. A second patch does the same with the `pawl_guard` crate (section 4);
+it is tested in Rust, not deployed. `examples/phoenix-pool/run.sh` rebuilds and
+tests all three copies, and CI runs it as its own job.
 
 ## 8. What it costs to add Pawl
 
@@ -448,8 +522,8 @@ and tests both; CI runs it as its own job.
   the 5 in section 4 (one is a comment). One `From<PawlError>` mapping of 11
   lines so `?` works. Only `swap` changes: `measured_transfer_in` for the coin
   in, `checked_transfer_out_received` for the coin out.
-- **In a pool I did not write.** Phoenix's pool, without the crate: one
-  function changes, `do_swap`, +41/-27 plus 4 lines
+- **In a pool I did not write.** Phoenix's pool, with the check written
+  inline as deployed for section 7: one function changes, `do_swap`, +41/-27 plus 4 lines
   for error codes 333 and 334. Its own 99 tests still pass.
 - **Per swap, measured on testnet.** Minimum resource fee +585 stroops (+3.2%,
   0.0000585 XLM). CPU +1,137,797 instructions (+70.1%). One more ledger entry
@@ -481,7 +555,7 @@ The receiver check alone adds 103,245 CPU instructions and 19,033 bytes, so
 
 | Part | Real or simplified |
 |---|---|
-| Network | Stellar testnet, Protocol 30. Not mainnet, no real money |
+| Network | Every transaction is on Stellar testnet, Protocol 30, no real money. The probe reads mainnet and sends nothing there |
 | Balance check | Real contract code, deployed and running on chain |
 | Buggy coin (LIAR) | A replica of the bug type that can lie per sender. Not the Ultra or Aquarius contracts |
 | Ordinary pool | A real deployed minimal constant product pool without the check. Not Aquarius's code |
@@ -526,7 +600,7 @@ The receiver check alone adds 103,245 CPU instructions and 19,033 bytes, so
 - These are replicas of the bug type. The real Ultra and Aquarius contracts were
   not touched or tested.
 - pawl-check is a probe, not a proof.
-- Testnet only. Not audited. Do not use it with real money.
+- Contracts and transactions are testnet only. Not audited. Do not use it with real money.
 
 ## 11. How it compares
 
@@ -556,13 +630,14 @@ The receiver check alone adds 103,245 CPU instructions and 19,033 bytes, so
 | `contracts/pool_plain`, `contracts/pool_pawl` | The same pool without and with the guard |
 | `contracts/pawl_probe` | Measures a transfer for pawl-check |
 | `crates/attack_tests` | Rust tests: attacks, edge cases, the guard alone, the guard fuzz test, forwarding receivers, cost, the README snippet |
-| `scripts/` | setup, replay, verify, reset, extend, cost, the outside proof (`outside.ts`), prebuilt WASM check |
+| `scripts/` | setup, replay, verify, reset, extend, cost, the outside proof (`outside.ts`), the mainnet scan, the CI listing gate, prebuilt WASM check |
 | `wasm/` | The prebuilt contract WASM setup deploys, with its sha256 manifest |
-| `cli/` | pawl-check |
-| `web/` | The demo page and its local run server |
-| `data/` | Real outputs of testnet runs |
-| `docs/` | COST, DEVELOPMENT, INTEGRATE, PAWL-CHECK, screenshots |
-| `examples/` | The Soroswap core pair payout check patch (Rust 1.76.0) and the Phoenix pool guard patch (Rust 1.81.0), each with tests, `run.sh` and its own CI job |
+| `cli/` | pawl-check. The web page uses the same `cli/src/probe.ts` |
+| `web/` | The demo page, `/judges`, and the local run server |
+| `data/` | Real outputs of testnet runs and the mainnet scan |
+| `docs/` | COST, DEVELOPMENT, INTEGRATE, PAWL-CHECK, self-score, screenshots, and a patch for soroban-examples that has not been submitted (`upstream-pr/`) |
+| `examples/` | `pawl_guard` patched into the Soroswap core pair (Rust 1.76.0) and the Phoenix pool (Rust 1.81.0), each with tests, `run.sh` and its own CI job |
+| `JUDGES.md` | The two minute walk through and the evidence by criterion |
 
 Every command is in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 

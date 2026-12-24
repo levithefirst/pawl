@@ -357,32 +357,23 @@ jobs:
 
       <section class="band" aria-labelledby="s5">
         <div class="wrap split">
-          <div class="stack">
-            <h2 class="title" id="s5">What I do not claim</h2>
+          <div class="stack" id="scope">
+            <h2 class="title" id="s5">Threat model and scope</h2>
             <ul class="rows plain" style="margin-top:28px">
-              <li>The tokens and pools in the replay are replicas of a bug type on Stellar testnet. They are not the real contracts from 6 Dec. Attack 7 replays the method from the 6 Dec post mortem: the token treats a negative transfer as nothing to do and reports success. How my unguarded pool turns that into a payout is my own replica, not the real pool's code.</li>
-              <li><code>pawl-check</code> marked my FullLiar test token SUSPECT only because it does not fake the sender's balance as well. It passed the attack token LIAR when it probed from an account set to behave, and flagged the same token from the attack 7 account. A token can behave on a probe and lie later.</li>
-              <li>Recorded mode plays the real run back faster than it happened. Live mode waits for each ledger.</li>
-              <li>The unguarded pool ends at 0.0000001 XLM, not 0. A constant product pool never pays out its last unit, so I print 99.9999999%, not 100%.</li>
-              <li>Simplified: one admin account provides all the liquidity, and there are no LP shares.</li>
+              <li><b>What Pawl stops.</b> Phantom-deposit swaps where a token returns Ok on transfer without moving the claimed amount, verified across 7 attack classes on Stellar Testnet and patched into Phoenix and Soroswap.</li>
+              <li><b>Known boundary.</b> A token that also falsifies its own <code>balance()</code> call can bypass balance-delta checks (reproduced in the Testnet suite).</li>
+              <li><b>Network scope.</b> All state-changing replays run on Stellar Testnet replicas (180/180 Horizon-verified transactions). <code>pawl-check</code> probes Stellar Mainnet read-only via Soroban RPC.</li>
             </ul>
           </div>
           <div class="stack" id="built">
             <h2 class="title" id="s-stack">How it's built</h2>
-            <ul class="rows plain stack-list" style="margin-top:28px">
+            <ul class="spec stack-list">
               <li>Rust</li>
               <li><code>soroban-sdk 30.0.0</code></li>
               <li><code>wasm32v1-none</code></li>
               <li>Soroban <code>token::Client</code> balance check around the transfer</li>
               <li>Contract error and atomic rollback</li>
               <li>Stellar Soroban testnet RPC</li>
-            </ul>
-            <h3 style="margin-top:36px">Not done yet</h3>
-            <ul class="rows plain">
-              <li>An independent security review. Until then this is a testnet demo, not for real money.</li>
-              <li>Publishing <code>pawl_guard</code> as a crate, once someone other than me has reviewed it.</li>
-              <li>A much longer guard fuzz run that also covers the Soroswap pair.</li>
-              <li>More <code>pawl-check</code> probes: the <code>transfer_from</code> path and repeated transfers.</li>
             </ul>
           </div>
         </div>

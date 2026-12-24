@@ -120,6 +120,29 @@
           </div>
         </div>
       </section>
+      <section class="band" aria-labelledby="j7">
+        <div class="wrap split">
+          <div class="stack" id="notes">
+            <h2 class="title" id="j7">Verification notes</h2>
+            <ul class="rows plain" style="margin-top:28px">
+              <li><b>Replicas.</b> The replay's tokens and pools are Testnet replicas of a bug type, not the contracts from 6 Dec. Attack 7 replays the post mortem's method (a negative transfer that does nothing and reports success); the payout logic in the unguarded pool is the replica's own.</li>
+              <li><b>Constant-product floor.</b> The unguarded pool ends at 0.0000001 XLM, not 0, because a constant-product pool never pays out its last unit. Hence 99.9999999%, not 100%.</li>
+              <li><b>Simplified pool.</b> A single admin account provides all the liquidity, and there are no LP shares.</li>
+              <li><b>Probe against runtime.</b> <code>pawl-check</code> marked the FullLiar test token SUSPECT only because it does not fake the sender's balance too. It passed the attack token LIAR from an account set to behave and flagged it from the attack 7 account. A token can behave on a probe and lie later.</li>
+              <li><b>Playback speed.</b> Recorded mode plays the run back faster than it happened. Live mode waits for each ledger.</li>
+            </ul>
+          </div>
+          <div class="stack" id="roadmap">
+            <h2 class="title" id="j8">Roadmap</h2>
+            <ul class="rows plain" style="margin-top:28px">
+              <li>Independent security review.</li>
+              <li><code>pawl_guard</code> published as a crate.</li>
+              <li>Longer guard fuzz run, extended to the Soroswap pair.</li>
+              <li>More <code>pawl-check</code> probes: the <code>transfer_from</code> path and repeated transfers.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
     </main>
     <footer><div class="wrap"><b>Pawl</b> by levithefirst. Every transaction here is on Stellar testnet. Mainnet is only read, by the token probe.</div></footer>
     <script type="module" src="/src/judges.ts"></script>

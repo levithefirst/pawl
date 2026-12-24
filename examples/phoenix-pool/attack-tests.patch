@@ -12,17 +12,18 @@ index bce6a30..bfb280f 100644
  mod swap;
 diff --git a/contracts/pool/src/tests/pawl_attacks.rs b/contracts/pool/src/tests/pawl_attacks.rs
 new file mode 100644
-index 0000000..7d24d58
+index 0000000..5ec165f
 --- /dev/null
 +++ b/contracts/pool/src/tests/pawl_attacks.rs
-@@ -0,0 +1,305 @@
+@@ -0,0 +1,308 @@
 +//! Pawl example: the 7 drain attempts of the Pawl replay, run against this
 +//! pool with a test coin that lies in `transfer` (it never lies in `balance`).
 +//!
-+//! The same file runs against two copies of the pool:
++//! The same file runs against three copies of the pool:
 +//!   PAWL_EXPECT=upstream  the pool exactly as upstream, unchanged
-+//!   PAWL_EXPECT=pawl      the pool with the Pawl guard patch
-+//! and asserts what each copy does. run.sh in the Pawl repo runs both.
++//!   PAWL_EXPECT=pawl      the pool with the check written inline (pawl-guard.patch)
++//!   PAWL_EXPECT=crate     the pool calling the pawl_guard crate (pawl-guard-crate.patch)
++//! and asserts what each copy does. run.sh in the Pawl repo runs all three.
 +//!
 +//! The pool is configured with max_allowed_spread_bps = 10_000, so each
 +//! attempt can be one swap, as in the Pawl replay. With the 10% cap of the
@@ -222,7 +223,7 @@ index 0000000..7d24d58
 +}
 +
 +fn expect() -> std::string::String {
-+    std::env::var("PAWL_EXPECT").expect("set PAWL_EXPECT=upstream or PAWL_EXPECT=pawl")
++    std::env::var("PAWL_EXPECT").expect("set PAWL_EXPECT to upstream, pawl or crate")
 +}
 +
 +#[test]
@@ -241,6 +242,7 @@ index 0000000..7d24d58
 +            (_, 7) => assert!(matches!(o, Outcome::Refused(_))),
 +            // The guard refuses before pricing: less arrived than claimed.
 +            ("pawl", _) => refused(&o, "#333"),
++            ("crate", _) => refused(&o, "#100"),
 +            // A claim larger than the reserve is refused by the pool's own
 +            // spread limit (SpreadExceedsLimit, #300), not because of the lie.
 +            ("upstream", 5) => refused(&o, "#300"),
@@ -254,7 +256,7 @@ index 0000000..7d24d58
 +                }
 +                o => panic!("upstream refused attack {}: {o:?}", a.n),
 +            },
-+            _ => panic!("PAWL_EXPECT must be upstream or pawl"),
++            _ => panic!("PAWL_EXPECT must be upstream, pawl or crate"),
 +        }
 +    }
 +}
@@ -292,7 +294,7 @@ index 0000000..7d24d58
 +    }
 +    let lost = start - w.xlm.balance(&w.pool.address);
 +    println!("{expect}: 20 phantom swaps of 50 LIAR with a 10% spread cap: {paid} paid, pool lost {lost} stroops of XLM, received {} LIAR", w.liar.balance(&w.pool.address) - SEED);
-+    if expect == "pawl" {
++    if expect != "upstream" {
 +        assert_eq!((paid, lost), (0, 0));
 +    } else {
 +        assert_eq!(paid, 20);
@@ -313,8 +315,9 @@ index 0000000..7d24d58
 +        .pool
 +        .try_swap(&buyer, &w.xlm.address, &(100 * UNIT), &None, &Some(10_000i64), &None, &None);
 +    println!("{expect}: payout skim -> {r:?}, buyer holds {} LIAR", w.liar.balance(&buyer));
-+    if expect == "pawl" {
-+        assert_eq!(std::format!("{r:?}"), "Err(Ok(Error(Contract, #334)))");
++    if expect != "upstream" {
++        let code = if expect == "pawl" { 334 } else { 101 };
++        assert_eq!(std::format!("{r:?}"), std::format!("Err(Ok(Error(Contract, #{code})))"));
 +        assert_eq!(w.liar.balance(&buyer), 0);
 +    } else {
 +        let promised = r.unwrap().unwrap();

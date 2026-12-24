@@ -57,12 +57,17 @@ fetches it at the pinned commit and applies the patches.
    by exactly return plus commission, and the sender's must have risen by the
    return, or the swap is refused with `PawlPayoutMismatch = 334`.
 
+`pawl-guard-crate.patch` is the other way to add it: the `pawl_guard` crate, byte
+for byte this repository's file, in `packages/pawl_guard`, and its 5 lines in
+`do_swap`. The errors are the crate's own, #100 to #104. The testnet runs below
+used the inline copy, so they show #333; this one is tested in Rust only.
+
 `attack-tests.patch` adds only the test file
 `contracts/pool/src/tests/pawl_attacks.rs` (and its `mod` line). It runs the
 7 attacks with a small test coin that lies in `transfer` and never in
 `balance`, an honest swap, a payout side test, and 20 small phantom swaps
 under the 10% spread cap of upstream's own test setup. The same file runs
-against both copies; `PAWL_EXPECT=upstream|pawl` says what to assert.
+against every copy; `PAWL_EXPECT=upstream|pawl|crate` says what to assert.
 
 ## Build and test it
 
@@ -71,8 +76,8 @@ examples/phoenix-pool/run.sh
 ```
 
 It clones Phoenix at the pinned commit into `examples/phoenix-pool/.work`
-(gitignored), and for each copy (upstream with only the test file, then with
-the guard patch too) builds the token, stake and pool WASM the pool tests
+(gitignored), and for each copy (upstream with only the test file, then with the
+inline check, then with the crate instead) builds the token, stake and pool WASM the pool tests
 import, and runs the pool's whole test suite. CI runs it as its own job
 (`phoenix-example`). The WASM of each copy is left in `.work/wasm/<copy>/`
 for the testnet replay below.
@@ -104,8 +109,12 @@ pawl attack 7: Negative transfer: claims -100 -> Refused("Err(Ok(Error(Context, 
 pawl: 20 phantom swaps of 50 LIAR with a 10% spread cap: 0 paid, pool lost 0 stroops of XLM, received 0 LIAR
 ```
 
-103 is Phoenix's own 99 pool tests (plus its 2 ignored), still passing in both
-copies, and the 4 Pawl tests. In these tests each attack runs on a fresh pool
+The crate copy, run on 24 Dec 2026: also `103 passed; 0 failed; 2 ignored`. It
+refused attacks 1 to 6 with #100, attack 7 by Phoenix's own input check, the
+payout skim with #101, and all 20 phantom swaps under the 10% cap.
+
+103 is Phoenix's own 99 pool tests (plus its 2 ignored), still passing in every
+copy, and the 4 Pawl tests. In these tests each attack runs on a fresh pool
 of 1,000 LIAR and 1,000 XLM with a swap fee of 0.
 
 What upstream refuses, and why (read in the code, not guessed):

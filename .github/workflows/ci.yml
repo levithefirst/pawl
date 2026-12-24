@@ -64,7 +64,7 @@ jobs:
         run: npm run test:e2e
 
   soroswap-example:
-    # The Pawl payout check patched into Soroswap core's pair, at a pinned
+    # The pawl_guard crate patched into Soroswap core's pair, at a pinned
     # commit, built with that example's own pinned Rust (1.76.0, see
     # examples/soroswap-pair/rust-toolchain.toml). Runs Soroswap's pair tests
     # plus the Pawl tests the patch adds.
@@ -77,13 +77,14 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-          key: soroswap-example-${{ runner.os }}-${{ hashFiles('examples/soroswap-pair/pair-payout-check.patch', 'examples/soroswap-pair/rust-toolchain.toml') }}
+          key: soroswap-example-${{ runner.os }}-${{ hashFiles('examples/soroswap-pair/pawl-guard-crate.patch', 'examples/soroswap-pair/rust-toolchain.toml') }}
       - name: Build and test the patched Soroswap pair
         run: examples/soroswap-pair/run.sh
 
   phoenix-example:
     # The outside proof: the 7 attacks against Phoenix's pool contract at a
-    # pinned commit, as published and with the Pawl guard patch, built with
+    # pinned commit: as published, with the check inline, and with the pawl_guard
+    # crate, built with
     # upstream's own pinned Rust (1.81.0, see examples/phoenix-pool).
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -95,5 +96,5 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
           key: phoenix-example-${{ runner.os }}-${{ hashFiles('examples/phoenix-pool/*.patch', 'examples/phoenix-pool/rust-toolchain.toml') }}
-      - name: Build and test both Phoenix pool copies
+      - name: Build and test the three Phoenix pool copies
         run: examples/phoenix-pool/run.sh

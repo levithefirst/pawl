@@ -1,21 +1,21 @@
-# Example: a payout check for the Soroswap pair
+# Example: pawl_guard in the Soroswap pair
 
-`pair-payout-check.patch` adds Pawl's payout check to the pair contract of
-Soroswap core, an open source constant product AMM for Soroban, plus tests.
+`pawl-guard-crate.patch` adds the `pawl_guard` crate to Soroswap core, an open
+source constant product AMM for Soroban, and calls it from the pair contract.
+The crate file is this repository's, byte for byte; `run.sh` compares them.
 
 - Upstream: https://github.com/soroswap/core
 - Pinned commit: `2adfed2e30cdc37a9d783509be3f89c84b7a1186` (10 Dec 2026)
 - License: Apache License 2.0, Copyright 2022 Stellar Development Foundation.
   A copy is in `LICENSE-soroswap-core`. The patch changes
-  `contracts/pair/src/lib.rs`, `contracts/pair/src/error.rs` and
-  `contracts/pair/src/test.rs`, and adds `contracts/pair/src/test/pawl.rs`.
-  Each change is marked in a comment as the Pawl payout check.
+  the pair's `lib.rs`, `error.rs`, `test.rs` and `Cargo.toml`, and adds
+  `contracts/pawl_guard` and `contracts/pair/src/test/pawl.rs`.
 
 I make no claim that Soroswap has a bug.
 
-In one line: Soroswap's own balance design already covers the incoming side
-(short and negative transfers are refused by the pair itself); what Pawl adds
-here is only the payout side check.
+Soroswap's own `swap` already refuses short and negative deposits, because it
+works out the input from its own balances. For that function the guard adds only
+the payout check. The new `swap_exact_in` uses the whole guard.
 
 ## Build and test it
 
@@ -34,18 +34,8 @@ the pinned commit Soroswap uses soroban-sdk 20.2.0, and its locked
 transmute between types of different sizes`). Rust 1.76.0 builds it. The rest
 of this repo stays on Rust 1.97.0.
 
-Result on 16 Dec 2026 (from a fresh clone, 2 min 25 s):
-
-```
-test test::pawl::pawl_honest_swap_still_works ... ok
-test test::pawl::pawl_negative_transfer_coin_is_refused ... ok
-test test::pawl::pawl_payout_check_refuses_a_coin_that_burns_on_arrival ... ok
-test test::pawl::pawl_short_transfer_coin_is_refused ... ok
-test result: ok. 51 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
-```
-
-51 is Soroswap's own 47 pair tests, still passing with the patch, plus the 4
-Pawl tests.
+Result on 24 Dec 2026: `56 passed; 0 failed`. That is Soroswap's own 47 pair
+tests, still passing with the patch, plus 9 Pawl tests.
 
 ## What the pair already does
 
@@ -74,22 +64,27 @@ Soroswap's design, not from the patch.
 
 ## What the patch adds
 
-Only the outgoing side. The pair sends `amount_0_out` or `amount_1_out` with a
-plain `transfer`. The patch sends it through `checked_transfer_out`, which reads
-the pair's and the receiver's balances before and after and refuses with two
-new error codes:
+1. `swap_exact_in(user, token_in, amount_in, min_out)`, a new entry point that
+   pulls the deposit itself, with the same guard calls as the 5 lines in the main
+   README: `measured_transfer_in`, price from what arrived,
+   `checked_transfer_out_received`, book.
+2. The payouts of the existing `swap` go through
+   `checked_transfer_out_received`. Its callers and its arguments do not change.
 
-| Code | Name | When |
-|---|---|---|
-| 119 | `SwapPayoutMismatch` | The pair's balance did not fall by exactly the amount sent |
-| 120 | `SwapReceiverMismatch` | The receiver's balance did not rise by exactly the amount sent |
+The guard's errors are mapped to new codes after Soroswap's own:
 
-The test `pawl_payout_check_refuses_a_coin_that_burns_on_arrival` sends a
-payout in a coin that burns 10% of it on arrival: the patched pair refuses it
-with `SwapReceiverMismatch`, and nothing leaves the pair.
+| Code | When |
+|---|---|
+| 119 | The deposit that arrived is less than the amount claimed |
+| 120 | The pair's balance did not fall by exactly the payout |
+| 121 | Overflow |
+| 122 | An amount of 0 or less |
+| 123 | The receiver's balance did not rise by exactly the payout |
 
-The same limit as Pawl applies: a coin whose `balance()` lies in step with its
-`transfer()` passes both checks.
+The tests, in `contracts/pair/src/test/pawl.rs`, cover `swap_exact_in` (an honest
+swap in both directions goes through; a phantom deposit, a 10% fee on transfer
+and a negative claim are refused; a payout that burns on arrival is refused) and
+the existing `swap` (honest, short, negative, and burn on arrival).
 
-Soroswap pins soroban-sdk 20.2.0 and this repo uses 30.0.0, so the patch inlines
-the check instead of depending on the `pawl_guard` crate.
+The same limit as everywhere: a coin whose `balance()` lies in step with its
+`transfer()` passes the checks.

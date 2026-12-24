@@ -1,0 +1,569 @@
+diff --git a/contracts/pair/Cargo.lock b/contracts/pair/Cargo.lock
+index 4b37ff3..996802f 100644
+--- a/contracts/pair/Cargo.lock
++++ b/contracts/pair/Cargo.lock
+@@ -701,6 +701,13 @@ version = "1.0.14"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "de3145af08024dea9fa9914f381a17b8fc6034dfb00f3a84013f7ff43f29ed4c"
+ 
++[[package]]
++name = "pawl_guard"
++version = "0.1.0"
++dependencies = [
++ "soroban-sdk",
++]
++
+ [[package]]
+ name = "pkcs8"
+ version = "0.10.2"
+@@ -1127,6 +1134,7 @@ name = "soroswap-pair"
+ version = "0.0.1"
+ dependencies = [
+  "num-integer",
++ "pawl_guard",
+  "soroban-sdk",
+  "soroban-token-sdk",
+  "soroswap-factory-interface",
+diff --git a/contracts/pair/Cargo.toml b/contracts/pair/Cargo.toml
+index 8d0dd4d..24c260d 100644
+--- a/contracts/pair/Cargo.toml
++++ b/contracts/pair/Cargo.toml
+@@ -13,6 +13,7 @@ soroban-sdk = { version = "20.2.0" }
+ soroban-token-sdk = { version = "20.0.0" }
+ num-integer = { version = "0.1.45", default-features = false, features = ["i128"] }
+ soroswap-factory-interface={ path="../factory-interface", version="0.0.1", package="soroswap-factory-interface" }
++pawl_guard = { path = "../pawl_guard" }
+ 
+ 
+ [dev_dependencies]
+diff --git a/contracts/pair/src/error.rs b/contracts/pair/src/error.rs
+index 717ce4a..8c6f44d 100644
+--- a/contracts/pair/src/error.rs
++++ b/contracts/pair/src/error.rs
+@@ -45,6 +45,29 @@ pub enum SoroswapPairError {
+ 
+     /// SoroswapPair: OVERFLOW while updating
+     UpdateOverflow = 118,
+-}
+ 
++    /// Pawl guard: less of the incoming coin arrived than was claimed
++    PawlBalanceMismatch = 119,
++    /// Pawl guard: the pair's balance did not fall by exactly the payout
++    PawlPayoutMismatch = 120,
++    /// Pawl guard: a balance moved in a way i128 cannot hold
++    PawlMathOverflow = 121,
++    /// Pawl guard: a claim or payout of 0 or less
++    PawlNonPositiveAmount = 122,
++    /// Pawl guard: the receiver's balance did not rise by exactly the payout
++    PawlReceiverMismatch = 123,
++}
+ 
++// PawlError uses codes 100 to 104, which this enum already uses, so map them.
++impl From<pawl_guard::PawlError> for SoroswapPairError {
++    fn from(e: pawl_guard::PawlError) -> Self {
++        use pawl_guard::PawlError::*;
++        match e {
++            BalanceMismatch => Self::PawlBalanceMismatch,
++            PayoutMismatch => Self::PawlPayoutMismatch,
++            GuardMathOverflow => Self::PawlMathOverflow,
++            NonPositiveAmount => Self::PawlNonPositiveAmount,
++            ReceiverMismatch => Self::PawlReceiverMismatch,
++        }
++    }
++}
+diff --git a/contracts/pair/src/lib.rs b/contracts/pair/src/lib.rs
+index 944ad65..b463394 100644
+--- a/contracts/pair/src/lib.rs
++++ b/contracts/pair/src/lib.rs
+@@ -61,6 +61,10 @@ pub trait SoroswapPairTrait{
+     // Swaps. This function should be called from another contract that has already sent tokens to the pair contract
+     fn swap(e: Env, amount_0_out: i128, amount_1_out: i128, to: Address) -> Result<(), SoroswapPairError>;
+ 
++    // Swaps an exact amount in, in one call, guarded by pawl_guard.
++    // `user` signs, and the pair itself pulls the coins and measures what arrived.
++    fn swap_exact_in(e: Env, user: Address, token_in: Address, amount_in: i128, min_out: i128) -> Result<i128, SoroswapPairError>;
++
+     fn withdraw(e: Env, to: Address) -> Result<(i128, i128), SoroswapPairError>;
+ 
+     // transfers the excess token balances from the pair to the specified to address, 
+@@ -259,10 +263,10 @@ impl SoroswapPairTrait for SoroswapPair {
+         }
+ 
+         if amount_0_out > 0 {
+-            transfer_token_0_from_pair(&e, &to, amount_0_out);
++            pawl_guard::checked_transfer_out_received(&e, &get_token_0(&e), &to, amount_0_out)?;
+         }
+         if amount_1_out > 0 {
+-            transfer_token_1_from_pair(&e, &to, amount_1_out);
++            pawl_guard::checked_transfer_out_received(&e, &get_token_1(&e), &to, amount_1_out)?;
+         }
+ 
+         let (balance_0, balance_1) = (get_balance_0(&e), get_balance_1(&e));
+@@ -304,6 +308,24 @@ impl SoroswapPairTrait for SoroswapPair {
+     }
+ 
+ 
++    /// Swaps exactly `amount_in` of `token_in` for the other token, in one call.
++    /// Same 0.3% fee and rounding as the router. Returns the payout.
++    fn swap_exact_in(e: Env, user: Address, token_in: Address, amount_in: i128, min_out: i128) -> Result<i128, SoroswapPairError> {
++        extend_instance_ttl(&e);
++        if !has_token_0(&e) {
++            return Err(SoroswapPairError::NotInitialized);
++        }
++        user.require_auth();
++        let side = side(&e, &token_in)?;
++
++        // Pawl guard: price and book only what arrived, check what left and landed.
++        let got = pawl_guard::measured_transfer_in(&e, &token_in, &user, amount_in)?;
++        let amount_out = quote(&side, got, min_out)?;
++        pawl_guard::checked_transfer_out_received(&e, &side.token_out, &user, amount_out)?;
++        book(&e, &user, &side, got, amount_out);
++        Ok(amount_out)
++    }
++
+     /// Withdraws liquidity from the Soroswap pair, burning LP tokens and returning the corresponding tokens to the user.
+     ///
+     /// # Arguments
+@@ -419,6 +441,51 @@ impl SoroswapPairTrait for SoroswapPair {
+     
+ }
+ 
++/// The two sides of a swap_exact_in, seen from the incoming token.
++struct Side {
++    token_out: Address,
++    reserve_in: i128,
++    reserve_out: i128,
++    zero_in: bool,
++}
++
++fn side(e: &Env, token_in: &Address) -> Result<Side, SoroswapPairError> {
++    let (token_0, token_1) = (get_token_0(e), get_token_1(e));
++    let (reserve_0, reserve_1) = (get_reserve_0(e), get_reserve_1(e));
++    if *token_in == token_0 {
++        Ok(Side { token_out: token_1, reserve_in: reserve_0, reserve_out: reserve_1, zero_in: true })
++    } else if *token_in == token_1 {
++        Ok(Side { token_out: token_0, reserve_in: reserve_1, reserve_out: reserve_0, zero_in: false })
++    } else {
++        Err(SoroswapPairError::SwapInvalidTo)
++    }
++}
++
++fn quote(side: &Side, got: i128, min_out: i128) -> Result<i128, SoroswapPairError> {
++    if side.reserve_in <= 0 || side.reserve_out <= 0 {
++        return Err(SoroswapPairError::SwapInsufficientLiquidity);
++    }
++    let fee = got.checked_mul(3).unwrap().checked_ceiling_div(1000).unwrap();
++    let net = got.checked_sub(fee).unwrap();
++    let out = net.checked_mul(side.reserve_out).unwrap() / side.reserve_in.checked_add(net).unwrap();
++    if out <= 0 || out < min_out {
++        return Err(SoroswapPairError::SwapInsufficientOutputAmount);
++    }
++    Ok(out)
++}
++
++fn book(e: &Env, user: &Address, side: &Side, got: i128, out: i128) {
++    let reserve_in = side.reserve_in.checked_add(got).unwrap();
++    let reserve_out = side.reserve_out.checked_sub(out).unwrap();
++    if side.zero_in {
++        update(e, reserve_in, reserve_out);
++        event::swap(e, user.clone(), got, 0, 0, out);
++    } else {
++        update(e, reserve_out, reserve_in);
++        event::swap(e, user.clone(), 0, got, out, 0);
++    }
++}
++
+ fn transfer(e: &Env, contract_id: Address, to: &Address, amount: i128) {
+     any_token::TokenClient::new(e, &contract_id).transfer(&e.current_contract_address(), &to, &amount);
+ }
+diff --git a/contracts/pair/src/test.rs b/contracts/pair/src/test.rs
+index 4d38fac..20fedcf 100644
+--- a/contracts/pair/src/test.rs
++++ b/contracts/pair/src/test.rs
+@@ -134,6 +134,8 @@ mod fee;
+ mod skim;
+ mod sync;
+ mod events;
++// Pawl guard tests (added by the Pawl patch)
++mod pawl;
+ // mod decode; // wont be used for now
+ 
+ // Test forked by stellar/soroban-examples
+diff --git a/contracts/pair/src/test/pawl.rs b/contracts/pair/src/test/pawl.rs
+new file mode 100644
+index 0000000..97ac7ec
+--- /dev/null
++++ b/contracts/pair/src/test/pawl.rs
+@@ -0,0 +1,209 @@
++//! Pawl example tests (added by the Pawl patch).
++//!
++//! A test coin that can misbehave, swapped through the patched pair.
++//! `swap_exact_in` is the guarded entry point: a coin that moves nothing, or
++//! keeps a fee, is refused on the way in, and one that burns part of the payout
++//! is refused on the way out. The pair's own `swap` already refused short and
++//! negative transfers by its balance design; the last three tests keep that.
++use crate::test::pair::SoroswapPairError;
++use crate::test::SoroswapPairTest;
++use soroban_sdk::{contract, contractimpl, contracttype, testutils::Address as _, Address, Env, String};
++
++#[contracttype]
++#[derive(Clone, Copy, PartialEq)]
++pub enum Mode {
++    Honest,
++    /// Moves 1 unit whatever is asked.
++    ShortTransfer,
++    /// Moves nothing, reports success.
++    Phantom,
++    /// Moves 90%, keeps a 10% fee.
++    FeeOnTransfer,
++    /// A negative amount is "nothing to do" and reports success.
++    NegativeTransfer,
++    /// Moves the amount, then burns 10% of it from the receiver.
++    BurnOnReceive,
++}
++
++#[contracttype]
++enum Key {
++    Bal(Address),
++    Mode,
++}
++
++#[contract]
++pub struct TestCoin;
++
++#[contractimpl]
++impl TestCoin {
++    pub fn set_mode(e: Env, mode: Mode) {
++        e.storage().instance().set(&Key::Mode, &mode);
++    }
++    pub fn mint(e: Env, to: Address, amount: i128) {
++        let b = Self::balance(e.clone(), to.clone());
++        e.storage().persistent().set(&Key::Bal(to), &(b + amount));
++    }
++    pub fn balance(e: Env, id: Address) -> i128 {
++        e.storage().persistent().get(&Key::Bal(id)).unwrap_or(0)
++    }
++    pub fn symbol(e: Env) -> String {
++        String::from_str(&e, "TEST")
++    }
++    pub fn transfer(e: Env, from: Address, to: Address, amount: i128) {
++        from.require_auth();
++        let mode: Mode = e.storage().instance().get(&Key::Mode).unwrap_or(Mode::Honest);
++        if mode == Mode::NegativeTransfer && amount < 0 {
++            return;
++        }
++        assert!(amount >= 0, "negative amount");
++        let (moved, burn) = match mode {
++            Mode::Phantom => (0, 0),
++            Mode::FeeOnTransfer => (amount * 9 / 10, 0),
++            Mode::ShortTransfer => (1, 0),
++            Mode::BurnOnReceive => (amount, amount / 10),
++            _ => (amount, 0),
++        };
++        let fb = Self::balance(e.clone(), from.clone());
++        assert!(fb >= moved, "insufficient balance");
++        e.storage().persistent().set(&Key::Bal(from), &(fb - moved));
++        let tb = Self::balance(e.clone(), to.clone());
++        e.storage().persistent().set(&Key::Bal(to), &(tb + moved - burn));
++    }
++}
++
++struct World<'a> {
++    t: SoroswapPairTest<'a>,
++    coin_0: TestCoinClient<'a>,
++    coin_1: TestCoinClient<'a>,
++    trader: Address,
++}
++
++const LIQ: i128 = 1_000_0000000;
++const IN: i128 = 10_0000000;
++
++fn world<'a>() -> World<'a> {
++    let t = SoroswapPairTest::setup();
++    let env = &t.env;
++    let mut a = env.register_contract(None, TestCoin);
++    let mut b = env.register_contract(None, TestCoin);
++    if b < a {
++        core::mem::swap(&mut a, &mut b);
++    }
++    let coin_0 = TestCoinClient::new(env, &a);
++    let coin_1 = TestCoinClient::new(env, &b);
++    t.contract.initialize(&t.factory.address, &a, &b);
++    // Honest liquidity: 1,000 of each.
++    coin_0.mint(&t.user, &LIQ);
++    coin_1.mint(&t.user, &LIQ);
++    coin_0.transfer(&t.user, &t.contract.address, &LIQ);
++    coin_1.transfer(&t.user, &t.contract.address, &LIQ);
++    t.contract.deposit(&t.user);
++    let trader = Address::generate(env);
++    coin_0.mint(&trader, &(100 * IN));
++    World { t, coin_0, coin_1, trader }
++}
++
++/// The constant product payout for `amount_in` with the pair's 0.3% fee.
++fn quote(amount_in: i128) -> i128 {
++    amount_in * 997 * LIQ / (LIQ * 1000 + amount_in * 997)
++}
++
++/// Runs swap_exact_in with coin_0 lying as `mode` and requires the refusal,
++/// with every balance and reserve unchanged.
++fn refused_in(mode: Mode, amount_in: i128, why: SoroswapPairError) {
++    let w = world();
++    let had = w.coin_0.balance(&w.trader);
++    w.coin_0.set_mode(&mode);
++    let r = w.t.contract.try_swap_exact_in(&w.trader, &w.coin_0.address, &amount_in, &0);
++    assert_eq!(r, Err(Ok(why)));
++    assert_eq!(w.coin_0.balance(&w.trader), had);
++    assert_eq!(w.coin_0.balance(&w.t.contract.address), LIQ);
++    assert_eq!(w.coin_1.balance(&w.trader), 0);
++    assert_eq!(w.coin_1.balance(&w.t.contract.address), LIQ);
++    assert_eq!(w.t.contract.get_reserves(), (LIQ, LIQ));
++}
++
++#[test]
++fn pawl_guard_honest_swap_in_both_directions() {
++    let w = world();
++    let out = quote(IN);
++    assert_eq!(w.t.contract.swap_exact_in(&w.trader, &w.coin_0.address, &IN, &out), out);
++    assert_eq!(w.coin_1.balance(&w.trader), out);
++    assert_eq!(w.t.contract.get_reserves(), (LIQ + IN, LIQ - out));
++    let back = w.t.contract.swap_exact_in(&w.trader, &w.coin_1.address, &out, &1);
++    assert!(back > 0 && back < IN, "the round trip pays the fee twice");
++    assert_eq!(w.t.contract.get_reserves(), (LIQ + IN - back, LIQ));
++    assert_eq!(w.coin_0.balance(&w.t.contract.address), LIQ + IN - back);
++}
++
++#[test]
++fn pawl_guard_refuses_a_phantom_deposit() {
++    refused_in(Mode::Phantom, IN, SoroswapPairError::PawlBalanceMismatch);
++}
++
++#[test]
++fn pawl_guard_refuses_a_fee_on_transfer_coin() {
++    refused_in(Mode::FeeOnTransfer, IN, SoroswapPairError::PawlBalanceMismatch);
++}
++
++#[test]
++fn pawl_guard_refuses_a_negative_claim() {
++    refused_in(Mode::NegativeTransfer, -IN, SoroswapPairError::PawlNonPositiveAmount);
++}
++
++#[test]
++fn pawl_guard_refuses_a_payout_that_burns_on_arrival() {
++    let w = world();
++    w.coin_1.set_mode(&Mode::BurnOnReceive);
++    let r = w.t.contract.try_swap_exact_in(&w.trader, &w.coin_0.address, &IN, &0);
++    assert_eq!(r, Err(Ok(SoroswapPairError::PawlReceiverMismatch)));
++    assert_eq!(w.coin_1.balance(&w.trader), 0);
++    assert_eq!(w.coin_1.balance(&w.t.contract.address), LIQ);
++    assert_eq!(w.t.contract.get_reserves(), (LIQ, LIQ));
++}
++
++#[test]
++fn pawl_honest_swap_still_works() {
++    let w = world();
++    let out = quote(IN);
++    w.coin_0.transfer(&w.trader, &w.t.contract.address, &IN);
++    w.t.contract.swap(&0, &out, &w.trader);
++    assert_eq!(w.coin_1.balance(&w.trader), out);
++    assert_eq!(w.t.contract.get_reserves(), (LIQ + IN, LIQ - out));
++}
++
++#[test]
++fn pawl_short_transfer_coin_is_refused() {
++    let w = world();
++    w.coin_0.set_mode(&Mode::ShortTransfer);
++    let out = quote(IN);
++    w.coin_0.transfer(&w.trader, &w.t.contract.address, &IN); // moves 1 unit, reports success
++    let r = w.t.contract.try_swap(&0, &out, &w.trader);
++    assert_eq!(r, Err(Ok(SoroswapPairError::SwapKConstantNotMet)));
++    assert_eq!(w.coin_1.balance(&w.trader), 0);
++    assert_eq!(w.t.contract.get_reserves(), (LIQ, LIQ));
++}
++
++#[test]
++fn pawl_negative_transfer_coin_is_refused() {
++    let w = world();
++    w.coin_0.set_mode(&Mode::NegativeTransfer);
++    let out = quote(IN);
++    w.coin_0.transfer(&w.trader, &w.t.contract.address, &-IN); // a no-op that reports success
++    let r = w.t.contract.try_swap(&0, &out, &w.trader);
++    assert_eq!(r, Err(Ok(SoroswapPairError::SwapInsufficientInputAmount)));
++    assert_eq!(w.coin_1.balance(&w.trader), 0);
++    assert_eq!(w.t.contract.get_reserves(), (LIQ, LIQ));
++}
++
++#[test]
++fn pawl_payout_check_refuses_a_coin_that_burns_on_arrival() {
++    let w = world();
++    w.coin_1.set_mode(&Mode::BurnOnReceive);
++    let out = quote(IN);
++    w.coin_0.transfer(&w.trader, &w.t.contract.address, &IN);
++    let r = w.t.contract.try_swap(&0, &out, &w.trader);
++    assert_eq!(r, Err(Ok(SoroswapPairError::PawlReceiverMismatch)));
++    assert_eq!(w.coin_1.balance(&w.trader), 0, "nothing left the pair");
++    assert_eq!(w.coin_1.balance(&w.t.contract.address), LIQ);
++}
+diff --git a/contracts/pawl_guard/Cargo.toml b/contracts/pawl_guard/Cargo.toml
+new file mode 100644
+index 0000000..77df8a8
+--- /dev/null
++++ b/contracts/pawl_guard/Cargo.toml
+@@ -0,0 +1,13 @@
++[package]
++name = "pawl_guard"
++version = "0.1.0"
++edition = "2021"
++license = "MIT"
++publish = false
++
++[lib]
++crate-type = ["rlib"]
++doctest = false
++
++[dependencies]
++soroban-sdk = { version = "20.2.0" }
+diff --git a/contracts/pawl_guard/src/lib.rs b/contracts/pawl_guard/src/lib.rs
+new file mode 100644
+index 0000000..0a36f79
+--- /dev/null
++++ b/contracts/pawl_guard/src/lib.rs
+@@ -0,0 +1,138 @@
++//! `pawl_guard`: pay out only for coins that really arrived.
++//!
++//! A pool that does `coin_in.transfer(user, pool, amount_in)` and then prices
++//! the swap from `amount_in` trusts the coin to have moved what it claimed. A
++//! coin that lies (moves nothing, moves less, moves it elsewhere) drains such
++//! a pool. The guard measures instead of trusting:
++//!
++//! 1. [`measured_transfer_in`]: read the pool's own balance of the incoming
++//!    coin, call `transfer`, read it again, and fail with
++//!    [`PawlError::BalanceMismatch`] if less than the claim arrived. Returns
++//!    the amount that arrived, which is what the pool must price from.
++//! 2. [`checked_transfer_out`]: pay out, then check the pool's balance of the
++//!    outgoing coin fell by exactly the payout, else
++//!    [`PawlError::PayoutMismatch`].
++//!
++//! 3. [`checked_transfer_out_received`] (optional): as above, and also check
++//!    the receiver's balance of the outgoing coin rose by exactly the payout,
++//!    else [`PawlError::ReceiverMismatch`]. Catches an outgoing coin that
++//!    burns a fee from the receiver, which the pool side check cannot see.
++//!
++//! The guard defends itself: every function refuses an amount of 0 or less
++//! with [`PawlError::NonPositiveAmount`] before it calls the coin, whatever
++//! checks the pool does or forgets to do.
++//!
++//! Soroban rolls back every state change of a failed transaction, so returning
++//! one of these errors from a contract function cancels the whole swap in the
++//! same transaction: nothing is paid, nothing is recorded.
++//!
++//! Limit (measured in `pool_pawl`'s test `full_liar_fools_balance_check`): the
++//! guard trusts `balance()`. A coin whose `balance()` lies in step with its
++//! `transfer()` passes the check.
++#![no_std]
++
++use soroban_sdk::{contracterror, token, Address, Env};
++
++/// Errors raised by the guard. Codes are stable and start at 100 so they do
++/// not collide with a pool's own error codes (a pool can map them 1 to 1).
++#[contracterror]
++#[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
++#[repr(u32)]
++pub enum PawlError {
++    /// Less of the incoming coin arrived than the caller claimed.
++    BalanceMismatch = 100,
++    /// The pool's balance of the outgoing coin did not fall by exactly the payout.
++    PayoutMismatch = 101,
++    /// A balance read overflowed or went backwards in a way `i128` cannot hold.
++    GuardMathOverflow = 102,
++    /// The claimed amount or the payout was 0 or less. Checked before any
++    /// coin is called, so a coin that treats a negative transfer as a no-op
++    /// never gets the chance.
++    NonPositiveAmount = 103,
++    /// The receiver's balance of the outgoing coin did not rise by exactly
++    /// the payout (only from [`checked_transfer_out_received`]).
++    ReceiverMismatch = 104,
++}
++
++fn require_positive(amount: i128) -> Result<(), PawlError> {
++    if amount <= 0 {
++        return Err(PawlError::NonPositiveAmount);
++    }
++    Ok(())
++}
++
++/// Moves `claimed` of `coin` from `from` to the current contract and returns
++/// how much really arrived, measured from the contract's own balance.
++///
++/// Fails with [`PawlError::NonPositiveAmount`] if `claimed` is 0 or less (the
++/// coin is not called), and with [`PawlError::BalanceMismatch`] if less than
++/// `claimed` arrived.
++/// If more arrived (a coin that over delivers), the larger measured amount is
++/// returned: it is real, and the caller prices from it.
++pub fn measured_transfer_in(
++    env: &Env,
++    coin: &Address,
++    from: &Address,
++    claimed: i128,
++) -> Result<i128, PawlError> {
++    require_positive(claimed)?;
++    let me = env.current_contract_address();
++    let client = token::Client::new(env, coin);
++    let before = client.balance(&me);
++    client.transfer(from, &me, &claimed);
++    let after = client.balance(&me);
++    let got = after
++        .checked_sub(before)
++        .ok_or(PawlError::GuardMathOverflow)?;
++    if got < claimed {
++        return Err(PawlError::BalanceMismatch);
++    }
++    Ok(got)
++}
++
++/// Pays `amount` of `coin` from the current contract to `to`, then checks the
++/// contract's own balance fell by exactly `amount`. Fails with
++/// [`PawlError::NonPositiveAmount`] if `amount` is 0 or less.
++pub fn checked_transfer_out(
++    env: &Env,
++    coin: &Address,
++    to: &Address,
++    amount: i128,
++) -> Result<(), PawlError> {
++    require_positive(amount)?;
++    let me = env.current_contract_address();
++    let client = token::Client::new(env, coin);
++    let before = client.balance(&me);
++    client.transfer(&me, to, &amount);
++    let after = client.balance(&me);
++    let sent = before
++        .checked_sub(after)
++        .ok_or(PawlError::GuardMathOverflow)?;
++    if sent != amount {
++        return Err(PawlError::PayoutMismatch);
++    }
++    Ok(())
++}
++
++/// [`checked_transfer_out`] plus a receiver side check: `to`'s balance of
++/// `coin` must rise by exactly `amount`, else [`PawlError::ReceiverMismatch`].
++/// Costs two more `balance` calls on the outgoing coin.
++pub fn checked_transfer_out_received(
++    env: &Env,
++    coin: &Address,
++    to: &Address,
++    amount: i128,
++) -> Result<(), PawlError> {
++    require_positive(amount)?;
++    let client = token::Client::new(env, coin);
++    let to_before = client.balance(to);
++    checked_transfer_out(env, coin, to, amount)?;
++    let to_after = client.balance(to);
++    let received = to_after
++        .checked_sub(to_before)
++        .ok_or(PawlError::GuardMathOverflow)?;
++    if received != amount {
++        return Err(PawlError::ReceiverMismatch);
++    }
++    Ok(())
++}

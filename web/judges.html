@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pawl for judges: two minutes, no wallet</title>
+    <meta name="description" content="A two minute walk through Pawl for judges: what to press, what you will see, and the evidence for each criterion." />
+    <link rel="canonical" href="https://getpawl.vercel.app/judges" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://getpawl.vercel.app/judges" />
+    <meta property="og:title" content="Pawl for judges: two minutes, no wallet" />
+    <meta property="og:description" content="A two minute walk through Pawl for judges: what to press, what you will see, and the evidence for each criterion." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      try {
+        if (localStorage.getItem("pawl-theme") === "light") document.documentElement.setAttribute("data-theme", "light");
+      } catch (e) {}
+    </script>
+  </head>
+  <body class="judges">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="pawl-mark" viewBox="96 97 830 830"><path class="logo-ring" fill-rule="evenodd" d="M836,287 L768,355 L909,435 L786,531 L909,628 L760,696 L820,758 A390,390 0 1 1 836,287 Z M695,308 L624,378 L748,456 L654,528 L750,610 L624,680 L678,732 A275,275 0 1 1 695,308 Z"/><path class="logo-wedge" d="M303,320 L568,519 L545,545 L232,455 A275,275 0 0 1 303,320 Z"/></symbol></svg>
+<a class="skip" href="#main">Skip to content</a>
+    <header class="nav">
+      <div class="nav-in">
+        <div class="nav-left">
+          <a class="brand" href="./" aria-label="Pawl, main page"><svg class="logo" width="24" height="24" aria-hidden="true" focusable="false"><use href="#pawl-mark"/></svg><span>Pawl</span></a>
+          <span class="nav-rule" aria-hidden="true"></span>
+          <nav class="nav-links" aria-label="Sections">
+            <a href="#quick">Two minutes</a>
+            <a href="#evidence">Evidence</a>
+            <a href="#cost">Cost</a>
+            <a href="#guard">Guard</a>
+            <a href="#limits">Limits</a>
+          </nav>
+        </div>
+        <div class="nav-right">
+          <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch theme"></button>
+          <a class="btn-pill btn-pill-sm" href="./">Open the demo</a>
+        </div>
+      </div>
+    </header>
+    <div class="wrap">
+      <main id="main">
+        <h1>Judge Pawl in two minutes</h1>
+        <p class="sub">Pawl is a 5-line swap guard for Soroban pools and a probe that checks a token before you list it. You need no wallet, no login and no install.</p>
+
+        <section id="quick" aria-labelledby="j1">
+          <h2 class="title" id="j1">Quick start</h2>
+          <ol class="quick">
+            <li><time>0:00</time><div><b>Press Run the Dec 6 attack</b><a href="./">Open the main page</a> and press the white button. The recorded testnet run plays back in about 6.5 seconds.<p class="caption"><b>You see:</b> The ordinary pool falls from 1,000 XLM to 0.0000001 and reads Drained. The Pawl pool stays at 1,000 and reads Refused 7 of 7.</p></div></li>
+            <li><time>0:20</time><div><b>Press Verify live on Horizon</b>It is in the same section, and also below on this page. Your browser asks Stellar's own server for every transaction I recorded.<p class="caption"><b>You see:</b> A counter that ends at 180 passed, 0 failed, with an explorer link for each.</p></div></li>
+            <li><time>0:45</time><div><b>Probe a token</b>In <a href="./#checker">Check a token</a>, press My lying test token, then SolvBTC on mainnet.<p class="caption"><b>You see:</b> SUSPECT for mine: it claims 1, and nothing left the sender or reached the receiver. PASS for SolvBTC. Each takes a few seconds.</p></div></li>
+            <li><time>1:20</time><div><b>Read the five lines</b>In <a href="./#guard">the guard section</a>, or below. Then the table under it.<p class="caption"><b>You see:</b> The same crate file patched into Soroswap and Phoenix, both refusing a phantom deposit.</p></div></li>
+            <li><time>1:45</time><div><b>Read what it cannot do</b><a href="./#limits">What Pawl cannot catch</a>.<p class="caption"><b>You see:</b> A testnet swap where a token that also lies in <code>balance()</code> gets 90.6610893 XLM out of a guarded pool.</p></div></li>
+          </ol>
+          <div class="horizon" id="horizon"></div>
+        </section>
+
+        <section class="block" id="evidence" aria-labelledby="j2">
+          <h2 class="title" id="j2">Evidence by criterion</h2>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Evidence by criterion">
+            <table class="data evidence">
+              <thead><tr><th>Criterion</th><th>Weight</th><th>Where to look</th></tr></thead>
+              <tbody>
+                <tr><td>Working Product</td><td class="mono">30%</td><td><ul><li>Live: <a href="./">the demo</a>, <a href="./#checker">the token probe</a>, the Horizon check on this page</li><li>Attack 1 paid by the ordinary pool <a class="mono" href="https://stellar.expert/explorer/testnet/tx/f1116ada29aa8135b35550dda799c0d777d549f547c8891ae7c77f215e1d3924" target="_blank" rel="noopener">f1116ada...3924</a>, refused by the Pawl pool <a class="mono" href="https://stellar.expert/explorer/testnet/tx/8fefca2f388e4104c9efc4d935428f640230203c81f61bb18eb3ff1028f47b14" target="_blank" rel="noopener">8fefca2f...7b14</a>. The negative transfer, refused <a class="mono" href="https://stellar.expert/explorer/testnet/tx/082cbd3a7606e3e8ef5a03dc5035c78afb62f3041fe2f81e303194113fe64837" target="_blank" rel="noopener">082cbd3a...4837</a></li><li>180 recorded transactions, re-read by <code>npm run replay -- --verify</code>: <a data-repo href="https://github.com/levithefirst/pawl/blob/main/data/replay-verify.json">data/replay-verify.json</a></li><li>Tests: <a data-repo href="https://github.com/levithefirst/pawl/tree/main/crates/attack_tests/tests">crates/attack_tests/tests</a>, <a data-repo href="https://github.com/levithefirst/pawl/blob/main/web/e2e/page.e2e.ts">web/e2e/page.e2e.ts</a></li></ul></td></tr>
+                <tr><td>Innovation</td><td class="mono">25%</td><td><ul><li>The check runs inside the swap, in the same transaction, so there is no alert to react to: <a data-repo href="https://github.com/levithefirst/pawl/blob/main/crates/pawl_guard/src/lib.rs">crates/pawl_guard/src/lib.rs</a></li><li>The probe needs no contract of mine on mainnet. It simulates through a public router: <a data-repo href="https://github.com/levithefirst/pawl/blob/main/cli/src/probe.ts">cli/src/probe.ts</a></li><li>Reading a balance before and after a transfer is a known pattern. What I add is a packaged Soroban crate, the receiver check, the negative transfer check and the probe</li></ul></td></tr>
+                <tr><td>Market Fit</td><td class="mono">25%</td><td><ul><li>Six Aquarius pools lost about $119,600 this way on 6 Dec 2026</li><li>The same crate in two DEXs I did not write: <a data-repo href="https://github.com/levithefirst/pawl/tree/main/examples/soroswap-pair">examples/soroswap-pair</a>, <a data-repo href="https://github.com/levithefirst/pawl/tree/main/examples/phoenix-pool">examples/phoenix-pool</a></li><li>50 mainnet tokens checked: <a data-repo href="https://github.com/levithefirst/pawl/blob/main/data/pawl-check-mainnet.json">data/pawl-check-mainnet.json</a></li><li>A listing gate for CI: <a data-repo href="https://github.com/levithefirst/pawl/blob/main/.github/workflows/pawl-check-template.yml">.github/workflows/pawl-check-template.yml</a></li><li>No pool team has adopted it yet</li></ul></td></tr>
+                <tr><td>Code Quality</td><td class="mono">20%</td><td><ul><li>The guard is one file of 138 lines with no unsafe code: <a data-repo href="https://github.com/levithefirst/pawl/blob/main/crates/pawl_guard/src/lib.rs">crates/pawl_guard/src/lib.rs</a></li><li>A seeded fuzz test of 400 lying tokens: <a data-repo href="https://github.com/levithefirst/pawl/blob/main/crates/attack_tests/tests/guard_fuzz.rs">crates/attack_tests/tests/guard_fuzz.rs</a></li><li>CI runs the tests, clippy, a WASM rebuild check and both DEX patches: <a data-repo href="https://github.com/levithefirst/pawl/blob/main/.github/workflows/ci.yml">.github/workflows/ci.yml</a></li><li>My own marks, criterion by criterion: <a data-repo href="https://github.com/levithefirst/pawl/blob/main/docs/self-score.md">docs/self-score.md</a></li></ul></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="block" id="cost" aria-labelledby="j3">
+          <h2 class="title" id="j3">What the guard costs per swap</h2>
+          <p class="prose">The same honest swap simulated on both pools on testnet at ledger 6286508, built with Soroban SDK 30.0.0.</p>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Cost per swap">
+            <table class="data">
+              <thead><tr><th>Resource</th><th>Ordinary pool</th><th>Pawl pool</th><th>Difference</th></tr></thead>
+              <tbody>
+                <tr><td>Minimum resource fee, stroops</td><td class="mono">18,460</td><td class="mono">19,045</td><td class="mono">+585 (+3.2%)</td></tr>
+                <tr><td>CPU instructions</td><td class="mono">1,623,457</td><td class="mono">2,761,254</td><td class="mono">+1,137,797 (+70.1%)</td></tr>
+                <tr><td>Memory bytes, host cost model</td><td class="mono">2,469,166</td><td class="mono">2,700,723</td><td class="mono">+231,557 (+9.4%)</td></tr>
+                <tr><td>Ledger entries read</td><td class="mono">10</td><td class="mono">11</td><td class="mono">+1</td></tr>
+                <tr><td>Ledger entries written</td><td class="mono">5</td><td class="mono">5</td><td class="mono">+0</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="caption prose">585 stroops is 0.0000585 XLM. The RPC does not report memory, so that row is measured with the WASM builds on the host cost model. Method: <a data-repo href="https://github.com/levithefirst/pawl/blob/main/docs/COST.md">docs/COST.md</a>.</p>
+        </section>
+
+        <section class="block" id="guard" aria-labelledby="j4">
+          <div class="code-head">
+            <h2 class="title" id="j4" style="margin:0">The five lines</h2>
+            <button class="btn-plain" id="copy" type="button">Copy</button>
+          </div>
+          <pre class="code" id="snippet" tabindex="0" role="region" aria-label="The five guard lines from pool_pawl"></pre>
+          <p class="caption prose">Cut at build time from <a data-repo href="https://github.com/levithefirst/pawl/blob/main/contracts/pool_pawl/src/lib.rs">contracts/pool_pawl/src/lib.rs</a>, the pool the demo attacks.</p>
+        </section>
+
+        <section class="block" id="limits" aria-labelledby="j5">
+          <div class="limits prose">
+            <h2 class="title" id="j5">What it does not do</h2>
+            <ul>
+              <li>A token that also lies in <code>balance()</code> beats the guard. I ran it on testnet: <a class="mono" href="https://stellar.expert/explorer/testnet/tx/500dff673d9360171a9fb831e6e0a882a449729b8448a9ca6da5a3b8bd885eaa" target="_blank" rel="noopener">500dff67...5eaa</a>.</li>
+              <li>It does not check the pool's price formula, its prices or its admin key.</li>
+              <li>Fee-on-transfer tokens are refused by design. Rebasing tokens are untested.</li>
+              <li>The probe is a screen. A token can behave today and lie later.</li>
+              <li>Not audited. My pools are testnet replicas of the bug type, not the Aquarius contracts.</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="block prose" aria-labelledby="j6">
+          <h2 class="title" id="j6">Built during Full Orbit</h2>
+          <p>All of this was written during Stellar Hacks: Full Orbit. The first commit is <code>c881dc00fef096895e1caf9f9194b28dbe1433b5</code>, 16 Dec 2026 15:18:25 UTC.</p>
+        </section>
+      </main>
+      <footer><span class="foot-brand">Pawl</span> by levithefirst. Every transaction here is on Stellar testnet. Mainnet is only read, by the token probe.</footer>
+    </div>
+    <script type="module" src="/src/judges.ts"></script>
+  </body>
+</html>

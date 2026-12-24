@@ -205,7 +205,7 @@ function pageHtml(): Buffer {
 
 function serveStatic(url: string, res: http.ServerResponse, headOnly = false): void {
   const rel = decodeURIComponent(url.split("?")[0] ?? "/");
-  const file = path.normalize(path.join(DIST, rel === "/" ? "index.html" : rel));
+  const file = path.normalize(path.join(DIST, rel === "/" ? "index.html" : rel === "/judges" ? "judges.html" : rel));
   if (!file.startsWith(DIST) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
     res.writeHead(404, { "content-type": "text/plain" }).end("Not found");
     return;

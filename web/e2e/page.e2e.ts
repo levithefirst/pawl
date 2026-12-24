@@ -5,6 +5,7 @@
  */
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -30,7 +31,7 @@ before(async () => {
   if (!fs.existsSync(path.join(DIST, "index.html"))) throw new Error("web/dist missing: run npm run build:web");
   server = http.createServer((req, res) => {
     const rel = (req.url ?? "/").split("?")[0]!;
-    const file = path.join(DIST, rel === "/" ? "index.html" : rel);
+    const file = path.join(DIST, rel === "/" ? "index.html" : rel === "/judges" ? "judges.html" : rel);
     if (!file.startsWith(DIST) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       res.writeHead(404).end("Not found");
       return;
@@ -220,7 +221,7 @@ test("the hero: three things on the left, sans type, a white pill, and the chart
     };
   });
   assert.deepEqual(h.kids, ["h1", "p.sub", "div.actions"]);
-  assert.equal(h.h1, "Trust the balance, not the token's word.");
+  assert.equal(h.h1, "A 5-line swap guard for Soroban pools.");
   for (const f of h.fonts) assert.match(f, /^"IBM Plex Sans"/);
   assert.equal(h.bg, "rgb(0, 0, 0)");
   assert.equal(h.runBg, "rgb(255, 255, 255)");
@@ -235,15 +236,14 @@ test("the hero: three things on the left, sans type, a white pill, and the chart
   await page.context().close();
 });
 
-test("the hero lead is one sentence, and a Watch 1:18 demo link points at the video", async () => {
+test("the hero lead says the drain, the guard and the probe, and a Watch 1:18 demo link points at the video", async () => {
   const page = await open(1440, 900);
   await page.goto(base, { waitUntil: "domcontentloaded" });
   const h = await page.evaluate(() => {
     const demo = document.getElementById("demo-link") as HTMLAnchorElement;
     return { sub: document.querySelector(".sub")!.textContent, demo: demo.textContent, href: demo.href, rel: demo.rel, inHero: !!document.querySelector(".hero .actions #demo-link") };
   });
-  assert.equal(h.sub, "On 6 Dec 2026 six Stellar pools lost about $119,600 to a token that lied about what it sent.");
-  assert.equal(h.sub!.match(/\./g)!.length, 1);
+  assert.equal(h.sub, "Six Aquarius pools lost about $119,600 on 6 Dec 2026 to deposits that never arrived. This crate cancels a swap like that, and a live probe checks a token before you list it.");
   assert.equal(h.demo, "Watch 1:18 demo");
   assert.equal(h.href, "https://youtu.be/ffYErOgxHWE");
   assert.match(h.rel, /noopener/);
@@ -481,4 +481,216 @@ test("next to the Proof Line, the balance() limit is called out of scope and lin
   assert.match((await page.textContent("#limit-fullliar")) ?? "", /also lies in balance\(\)/);
   assert.match((await page.textContent("section[aria-labelledby='s3b']")) ?? "", /\+585 stroops/);
   await page.context().close();
+});
+
+/* ---------- live lookups: Horizon and the token probe ----------
+ * In these tests the network answers are recorded ones, so CI does not depend
+ * on a public node. PAWL_RECORD_RPC=1 records the RPC answers again. */
+
+const RPC_FILE = path.join(ROOT, "web", "e2e", "fixtures", "rpc.json");
+const RECORD = process.env.PAWL_RECORD_RPC === "1";
+const rpcTape = (RECORD ? { now: Date.now(), answers: {} } : JSON.parse(fs.readFileSync(RPC_FILE, "utf8"))) as { now: number; answers: Record<string, unknown> };
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+
+/** Fixed clock and fixed random bytes make the page ask exactly the recorded questions. */
+async function withRecordedRpc(page: Page): Promise<string[]> {
+  const unknown: string[] = [];
+  await page.clock.setFixedTime(rpcTape.now);
+  await page.addInitScript(() => {
+    crypto.getRandomValues = ((a: Uint8Array) => a.fill(7)) as typeof crypto.getRandomValues;
+  });
+  await page.route(/sorobanrpc\.com|soroban-testnet\.stellar\.org|lightsail\.network|gateway\.fm/, async (route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    const { id, method, params } = JSON.parse(req.postData()!) as { id: unknown; method: string; params?: unknown };
+    const key = createHash("sha256").update(`${new URL(req.url()).host} ${method} ${JSON.stringify(params ?? null)}`).digest("hex").slice(0, 16);
+    if (RECORD) {
+      const res = await fetch(req.url(), { method: "POST", headers: { "content-type": "application/json" }, body: req.postData()! });
+      const { id: _drop, ...rest } = (await res.json()) as { id: unknown };
+      rpcTape.answers[key] = rest;
+    }
+    const answer = rpcTape.answers[key] as object | undefined;
+    if (!answer) unknown.push(`${method} ${key}`);
+    return route.fulfill({ status: answer ? 200 : 500, headers: CORS, contentType: "application/json", body: JSON.stringify({ ...answer, id }) });
+  });
+  return unknown;
+}
+
+function watch(page: Page): string[] {
+  const problems: string[] = [];
+  page.on("console", (m) => m.type() === "error" && problems.push(`console: ${m.text()}`));
+  page.on("pageerror", (e) => problems.push(`pageerror: ${String(e)}`));
+  page.on("requestfailed", (r) => problems.push(`failed: ${r.url()}`));
+  page.on("response", (r) => r.status() >= 400 && problems.push(`${r.status()}: ${r.url()}`));
+  return problems;
+}
+
+/** Horizon as recorded, with chosen hashes missing or answering the wrong way. */
+async function withHorizon(page: Page, missing: string[] = [], flipped: string[] = []): Promise<Set<string>> {
+  const asked = new Set<string>();
+  const { refused } = recordedTransactions();
+  await page.route("https://horizon-testnet.stellar.org/transactions/*", (route) => {
+    const hash = route.request().url().split("/").pop()!;
+    asked.add(hash);
+    if (missing.includes(hash)) return route.fulfill({ status: 404, headers: CORS, contentType: "application/json", body: "{}" });
+    const successful = refused.includes(hash) === flipped.includes(hash);
+    return route.fulfill({ status: 200, headers: CORS, contentType: "application/json", body: JSON.stringify({ hash, successful, ledger: 1 }) });
+  });
+  return asked;
+}
+async function runHorizon(page: Page): Promise<{ state: string; count: string }> {
+  await page.click("#horizon [data-hz-run]");
+  await page.waitForFunction(() => /pass|fail/.test(document.getElementById("horizon")!.dataset.state ?? ""), null, { timeout: 20000 });
+  return page.evaluate(() => ({ state: document.getElementById("horizon")!.dataset.state!, count: document.querySelector("#horizon .hz-count")!.textContent! }));
+}
+
+for (const where of ["", "judges"]) {
+  test(`Verify live on Horizon on /${where} asks for every recorded transaction and counts real passes`, async () => {
+    const page = await open(1280, 900);
+    const problems = watch(page);
+    const asked = await withHorizon(page);
+    await page.goto(base + where, { waitUntil: "networkidle" });
+    const all = recordedTransactions().hashes;
+    const r = await runHorizon(page);
+    assert.equal(r.state, "pass");
+    assert.match(r.count, new RegExp(`^${all.length} passed, 0 failed, ${all.length} of ${all.length} checked\\. Checked at `));
+    assert.deepEqual([...asked].sort(), [...all].sort());
+    const links = await page.locator("#horizon .hz-list a").evaluateAll((as) => as.map((a) => a.getAttribute("href")!.split("/").pop()!));
+    assert.deepEqual(links.sort(), [...all].sort());
+    assert.deepEqual(problems, []);
+    await page.context().close();
+  });
+}
+
+test("the Horizon check fails on a missing transaction and on one with another result", async () => {
+  const page = await open(1280, 900);
+  const [a, b] = recorded.attacks as { hash: string }[];
+  await withHorizon(page, [a!.hash], [b!.hash]);
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  const r = await runHorizon(page);
+  assert.equal(r.state, "fail");
+  assert.match(r.count, /^178 passed, 2 failed, 180 of 180 checked/);
+  const notes = (await page.textContent("#horizon .hz-list")) ?? "";
+  assert.match(notes, /not found on Horizon/);
+  assert.match(notes, /chain says otherwise/);
+  await page.context().close();
+});
+
+const scan = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "pawl-check-mainnet.json"), "utf8")) as {
+  tokens: { contract: string; symbol: string; kind: string; verdict: string }[];
+};
+const token = (symbol: string, kind: string): string => scan.tokens.find((t) => t.symbol === symbol && t.kind === kind)!.contract;
+const result = async (page: Page): Promise<{ state: string; text: string }> => {
+  await page.waitForFunction(() => !["running", undefined].includes(document.getElementById("probe-result")!.dataset.state), null, { timeout: 30000 });
+  return page.evaluate(() => ({ state: document.getElementById("probe-result")!.dataset.state!, text: document.getElementById("probe-result")!.innerText }));
+};
+
+test("the token probe: an Asset Contract and a custom token on mainnet pass, my lying token on testnet is SUSPECT", async () => {
+  const page = await open(390, 844);
+  const problems = watch(page);
+  const unknown = await withRecordedRpc(page);
+  await page.goto(base, { waitUntil: "networkidle" });
+  assert.equal(await page.isVisible("#probe-result"), false);
+
+  await page.fill("#probe-id", token("USDC", "sac"));
+  await page.click("#probe-go");
+  const sac = await result(page);
+  assert.equal(sac.state, "PASS", sac.text);
+  assert.match(sac.text, /built into the network/);
+
+  await page.click('#probe-examples button:has-text("SolvBTC")');
+  const custom = await result(page);
+  assert.equal(custom.state, "PASS", custom.text);
+  assert.match(custom.text, /Custom WASM[\s\S]*transfer yes, balance yes[\s\S]*probe: claimed/);
+  assert.match(custom.text, /This is a screen, not proof/);
+
+  await page.click('#probe-examples button:has-text("lying")');
+  const lie = await result(page);
+  assert.equal(lie.state, "SUSPECT", lie.text);
+  assert.match(lie.text, /mismatch: claimed 1 FX2, receiver's balance went up 0 FX2/);
+  assert.equal(await page.isChecked('input[name="network"][value="testnet"]'), true);
+
+  if (RECORD) {
+    fs.mkdirSync(path.dirname(RPC_FILE), { recursive: true });
+    fs.writeFileSync(RPC_FILE, JSON.stringify(rpcTape, null, 1) + "\n");
+  }
+  assert.deepEqual(unknown, [], "questions that are not on the tape: record again with PAWL_RECORD_RPC=1");
+  assert.deepEqual(problems, []);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
+  await page.addScriptTag({ content: AXE });
+  const serious = await page.evaluate(async () => {
+    const r = await (window as unknown as { axe: { run: (s: string) => Promise<{ violations: { id: string; impact: string }[] }> } }).axe.run("#checker");
+    return r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id);
+  });
+  assert.deepEqual(serious, []);
+  await page.context().close();
+});
+
+test("the token probe says so when the id is wrong or no public RPC answers, and never shows a verdict", async () => {
+  const page = await open(1280, 900);
+  await page.route(/sorobanrpc\.com|lightsail\.network|gateway\.fm/, (route) => route.abort());
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.fill("#probe-id", "<img src=x onerror=alert(1)>");
+  await page.click("#probe-go");
+  assert.deepEqual(await result(page), { state: "invalid", text: "That is not a contract id. It starts with C and has 56 letters and digits." });
+  await page.fill("#probe-id", token("USDC", "sac"));
+  await page.click("#probe-go");
+  await page.waitForFunction(() => document.getElementById("probe-result")!.dataset.state === "error", null, { timeout: 30000 });
+  assert.match((await result(page)).text, /no verdict\. Try again/);
+  await page.context().close();
+});
+
+test("the mainnet table lists the 50 scanned tokens, filters by kind and text, and a row probes live", async () => {
+  const page = await open(1280, 900);
+  await withRecordedRpc(page);
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  const visible = page.locator("#scan-table tbody tr:visible");
+  assert.equal(await visible.count(), 50);
+  for (const kind of ["wasm", "sac"]) {
+    await page.check(`input[name="scan-kind"][value="${kind}"]`);
+    assert.equal(await visible.count(), scan.tokens.filter((t) => t.kind === kind).length);
+  }
+  await page.check('input[name="scan-kind"][value="all"]');
+  await page.fill("#scan-search", "solvbtc");
+  assert.equal(await visible.count(), scan.tokens.filter((t) => /solvbtc/i.test(t.symbol)).length);
+  assert.match((await page.textContent("#scan-shown")) ?? "", /^2 of 50 shown$/);
+  await visible.first().locator("td").nth(1).click();
+  assert.equal(await page.inputValue("#probe-id"), token("SolvBTC", "wasm"));
+  assert.equal((await result(page)).state, "PASS");
+  await page.context().close();
+});
+
+test("/judges answers 200 with the quick start, evidence, cost, snippet and limits, and no errors in both themes", async () => {
+  const cfg = JSON.parse(fs.readFileSync(path.join(DIST, "vercel.json"), "utf8")) as { rewrites: { source: string; destination: string }[] };
+  assert.deepEqual(cfg.rewrites, [{ source: "/judges", destination: "/judges.html" }]);
+  const md = fs.readFileSync(path.join(ROOT, "JUDGES.md"), "utf8");
+  for (const [w, scheme] of [
+    [390, "dark"],
+    [1280, "light"],
+  ] as const) {
+    const page = await open(w, 900, scheme);
+    const problems = watch(page);
+    const res = await page.goto(`${base}judges`, { waitUntil: "networkidle" });
+    assert.equal(res!.status(), 200);
+    assert.equal(await page.textContent("h1"), "Judge Pawl in two minutes");
+    assert.equal(await page.locator(".quick li").count(), 5);
+    assert.equal(await page.locator(".evidence tbody tr").count(), 4);
+    assert.match((await page.textContent("#cost")) ?? "", /\+585 \(\+3\.2%\)/);
+    const snippet = (await page.textContent("#snippet"))!.trim();
+    assert.equal(snippet.split("\n").length, 5);
+    assert.ok(md.includes(snippet), "JUDGES.md has the same five lines");
+    assert.match((await page.textContent("#limits")) ?? "", /also lies in balance\(\)/);
+    // Every file the evidence table points at exists.
+    for (const href of await page.locator('a[href*="/blob/main/"], a[href*="/tree/main/"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")!)))
+      assert.ok(fs.existsSync(path.join(ROOT, href.split("/main/")[1]!)), href);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
+    await page.addScriptTag({ content: AXE });
+    const serious = await page.evaluate(async () => {
+      const r = await (window as unknown as { axe: { run: () => Promise<{ violations: { id: string; impact: string }[] }> } }).axe.run();
+      return r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id);
+    });
+    assert.deepEqual(serious, []);
+    assert.deepEqual(problems, []);
+    await page.context().close();
+  }
 });

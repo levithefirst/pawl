@@ -15,7 +15,10 @@ import checkerText from "../../data/pawl-check-results.txt?raw";
 import outsideJson from "../../data/outside-replay.json";
 import cappedJson from "../../data/outside-capped-replay.json";
 import type { OutsideReplay, OutsideResult } from "../../scripts/lib/outside.ts";
+import { mountHorizonCheck } from "./horizon.ts";
 import { ICONS } from "./icons.ts";
+import { setupTheme } from "./theme.ts";
+import { mountTokenProbe } from "./token-probe.ts";
 import { checkerSample, checkerVerdicts, extractSnippet } from "./extract.ts";
 
 type Pool = "plain" | "pawl";
@@ -51,32 +54,6 @@ const coins = (stroops: string | bigint): string => formatCoins(BigInt(stroops))
 const claimText = (claimed: string): string => (claimed.length > 20 ? `10^${claimed.length - 1 - 7}` : coins(claimed));
 const shortHash = (h: string): string => `${h.slice(0, 6)}...${h.slice(-4)}`;
 const POOL_NAME: Record<Pool, string> = { plain: "Ordinary pool", pawl: "Pawl pool" };
-
-/* ---------- theme toggle ---------- */
-
-function setupTheme(): void {
-  const btn = $("theme-toggle");
-  const current = (): "light" | "dark" => {
-    // Dark unless light was chosen (and saved) on this device.
-    return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
-  };
-  const paint = (): void => {
-    const t = current();
-    btn.innerHTML = t === "dark" ? ICONS.sun : ICONS.moon;
-    btn.setAttribute("aria-label", t === "dark" ? "Switch to light theme" : "Switch to dark theme");
-  };
-  btn.addEventListener("click", () => {
-    const next = current() === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    try {
-      localStorage.setItem("pawl-theme", next);
-    } catch {
-      // storage blocked: the choice lasts for this page view
-    }
-    paint();
-  });
-  paint();
-}
 
 /* ---------- pool panels ---------- */
 
@@ -743,6 +720,8 @@ showVerdicts(recorded, lastRunLabel());
 showLimit(recorded.knownLimit, false);
 showOutside();
 renderHeroChart();
+mountHorizonCheck($("horizon"));
+mountTokenProbe();
 {
   // Redraw on width changes only (no animation replay on mobile scroll).
   let lastW = $("chart-plot").clientWidth;

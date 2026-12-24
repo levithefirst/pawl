@@ -28,6 +28,8 @@ export interface RecordedTxs {
   hashes: string[];
   /** How many recorded results are marked FAILED: refused swaps, which fail on chain by design. */
   expectedFailed: number;
+  /** Their hashes. */
+  refused: string[];
 }
 
 /** Reads the proof files. A `hash` under a `wasm` key is a WASM hash, not a transaction. */
@@ -46,7 +48,7 @@ export function recordedTransactions(dataDir: string = DATA_DIR): RecordedTxs {
     }
   };
   for (const f of PROOF_FILES) walk(JSON.parse(fs.readFileSync(path.join(dataDir, f), "utf8")), undefined, false);
-  return { hashes: [...seen].sort(), expectedFailed: failedResults.size };
+  return { hashes: [...seen].sort(), expectedFailed: failedResults.size, refused: [...failedResults].sort() };
 }
 
 export interface AllRecorded {

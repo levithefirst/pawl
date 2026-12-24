@@ -287,3 +287,68 @@ footer { margin-top:96px; padding:28px 0 48px; border-top:1px solid var(--hairli
   h1 span { display:block; }
   .sub { font-size:18px; }
 }
+
+/* ---------- live Horizon check ---------- */
+.horizon { margin:20px 0 14px; padding:18px; border:1px solid var(--hairline-2); border-radius:var(--radius); }
+.hz-top { display:flex; flex-wrap:wrap; align-items:center; gap:12px 18px; }
+.hz-count { margin:0 !important; flex:1 1 260px; font-size:15px; color:var(--muted); }
+.hz-count b { color:var(--text); }
+.horizon[data-state="pass"] .fill { background:var(--verified); }
+.horizon[data-state="pass"] .hz-count b { color:var(--verified); }
+.horizon[data-state="fail"] .fill { background:var(--refuse); }
+.hz-all summary { cursor:pointer; font-size:14px; color:var(--muted); min-height:24px; }
+.hz-list { margin:12px 0 0; padding-left:2.6em; max-height:320px; overflow-y:auto; font-size:13.5px; display:grid; gap:6px; }
+.hz-note { color:var(--muted); }
+.hz-pass { color:var(--verified); }
+.hz-fail { color:var(--refuse); }
+
+/* ---------- token probe ---------- */
+.seg { border:1px solid var(--hairline-2); border-radius:999px; padding:3px; margin:0; display:inline-flex; min-width:0; }
+.seg label { position:relative; cursor:pointer; }
+.seg input { position:absolute; opacity:0; inset:0; width:100%; height:100%; margin:0; cursor:pointer; }
+.seg span { display:block; padding:8px 14px; border-radius:999px; font-size:14px; color:var(--muted); white-space:nowrap; }
+.seg input:checked + span { background:var(--surface-2); color:var(--text); font-weight:600; box-shadow:inset 0 0 0 1px var(--hairline-2); }
+.seg input:focus-visible + span { outline:2px solid var(--accent); outline-offset:2px; }
+.field { font:inherit; font-size:16px; color:var(--text); background:var(--code-bg); border:1px solid var(--edge); border-radius:999px; padding:10px 18px; min-height:46px; min-width:0; }
+.field.mono { font-family:var(--font-mono); font-size:16px; }
+.field::placeholder { color:var(--faint); opacity:1; }
+.probe-form { display:flex; flex-wrap:wrap; gap:12px; align-items:center; scroll-margin-top:84px; }
+.probe-form .field { flex:1 1 260px; }
+.probe-examples, .scan-tools { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:14px 0 0; }
+.probe-examples .caption, .scan-tools .caption { margin:0; }
+.probe-result { margin:20px 0 0; padding:20px; border:1px solid var(--hairline-2); border-radius:var(--radius); }
+.probe-result[data-state="PASS"] { border-color:var(--verified); }
+.probe-result[data-state="SUSPECT"] { border-color:var(--refuse); }
+.pr-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
+.pr-head .caption { margin:0; }
+.pr-head .badge { font-size:15px; padding:3px 12px; }
+.pr-name { font-size:20px; letter-spacing:-0.015em; overflow-wrap:anywhere; }
+.pr-why { margin:12px 0 !important; max-width:68ch; }
+.pr-facts { margin:0 0 14px; display:grid; gap:6px; font-size:14px; }
+.pr-facts div { display:grid; grid-template-columns:8.5em 1fr; gap:12px; }
+.pr-facts dt { color:var(--muted); }
+.pr-facts dd { margin:0; overflow-wrap:anywhere; }
+.scan-tools { margin:0 0 14px; }
+.scan-tools .field { flex:0 1 260px; min-height:42px; }
+.scan-scroll { max-height:520px; overflow:auto; }
+.scan-scroll thead th { position:sticky; top:0; background:var(--bg); }
+#scan-table tbody tr { cursor:pointer; }
+#scan-table tbody tr:hover { background:var(--surface-2); }
+.row-btn { font:inherit; font-weight:600; color:var(--accent); background:none; border:0; padding:0; min-height:24px; cursor:pointer; text-align:left; }
+table.data tbody th { font-weight:400; color:var(--muted); }
+
+/* ---------- /judges ---------- */
+.judges h1 { max-width:none; font-size:38px; margin-top:40px; }
+.judges .sub { max-width:62ch; }
+.quick { list-style:none; margin:0; padding:0; counter-reset:q; }
+.quick li { display:grid; grid-template-columns:4.2em 1fr; gap:16px; padding:18px 0; border-top:1px solid var(--hairline); }
+.quick li:last-child { border-bottom:1px solid var(--hairline); }
+.quick time { font-family:var(--font-mono); font-variant-numeric:tabular-nums; color:var(--muted); }
+.quick b { display:block; }
+.evidence td:first-child { min-width:9em; }
+.evidence td:last-child { min-width:22em; }
+.evidence ul { margin:0; padding-left:1.1em; display:grid; gap:6px; }
+@media (min-width:760px) { .judges h1 { font-size:52px; margin-top:72px; } }
+.quick .caption { margin:6px 0 0; }
+.quick .caption b { display:inline; }
+pre.code + .caption, .table-scroll + .caption { margin-top:12px; }

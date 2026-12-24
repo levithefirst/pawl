@@ -1,0 +1,1410 @@
+diff --git a/liquidity_pool/src/lib.rs b/liquidity_pool/src/lib.rs
+index 5bcf5f6..e1f7472 100644
+--- a/liquidity_pool/src/lib.rs
++++ b/liquidity_pool/src/lib.rs
+@@ -243,8 +243,16 @@ impl LiquidityPool {
+             get_token_a(&e)
+         };
+         let sell_token_client = token::Client::new(&e, &sell_token);
++        let sell_balance_before = sell_token_client.balance(&e.current_contract_address());
+         sell_token_client.transfer(&to, &e.current_contract_address(), &sell_amount);
+ 
++        // A token's transfer can report success and still move less than asked
++        // (a fee on transfer, or a malicious token), so measure what arrived.
++        let sell_balance_after = sell_token_client.balance(&e.current_contract_address());
++        if sell_balance_after - sell_balance_before < sell_amount {
++            panic!("received less than the amount being sold");
++        }
++
+         let (balance_a, balance_b) = (get_balance_a(&e), get_balance_b(&e));
+ 
+         // residue_numerator and residue_denominator are the amount that the invariant considers after
+diff --git a/liquidity_pool/src/test.rs b/liquidity_pool/src/test.rs
+index b58779a..8460955 100644
+--- a/liquidity_pool/src/test.rs
++++ b/liquidity_pool/src/test.rs
+@@ -195,3 +195,82 @@ fn swap_reserve_one_nonzero_other_zero() {
+     token2.transfer(&user1, &liqpool.address, &1);
+     liqpool.swap(&user1, &false, &1, &1);
+ }
++
++// A token whose `transfer` can report success without moving anything.
++mod lying_token {
++    use soroban_sdk::{contract, contractimpl, symbol_short, Address, Env, Symbol};
++
++    const LIE: Symbol = symbol_short!("LIE");
++
++    #[contract]
++    pub struct LyingToken;
++
++    #[contractimpl]
++    impl LyingToken {
++        pub fn set_lie(e: Env, lie: bool) {
++            e.storage().instance().set(&LIE, &lie);
++        }
++
++        pub fn mint(e: Env, to: Address, amount: i128) {
++            let balance = Self::balance(e.clone(), to.clone());
++            e.storage().persistent().set(&to, &(balance + amount));
++        }
++
++        pub fn balance(e: Env, id: Address) -> i128 {
++            e.storage().persistent().get(&id).unwrap_or(0)
++        }
++
++        pub fn transfer(e: Env, from: Address, to: Address, amount: i128) {
++            from.require_auth();
++            if e.storage().instance().get(&LIE).unwrap_or(false) {
++                return;
++            }
++            Self::mint(e.clone(), from, -amount);
++            Self::mint(e, to, amount);
++        }
++    }
++}
++use lying_token::{LyingToken, LyingTokenClient};
++
++// Seeds a pool of the lying token and an honest one with 1000 of each, then
++// makes the token lie and tries to buy 100 of the honest one. `unbooked` is
++// how much of the lying token sits in the pool outside its reserves.
++fn swap_with_lying_token(unbooked: i128) {
++    let e = Env::default();
++    e.mock_all_auths();
++
++    let lying = LyingTokenClient::new(&e, &e.register(LyingToken, ()));
++    let (honest, honest_admin) = create_token_contract(&e, &Address::generate(&e));
++    let buy_a = honest.address < lying.address;
++    let (token_a, token_b) = if buy_a {
++        (&honest.address, &lying.address)
++    } else {
++        (&lying.address, &honest.address)
++    };
++    let liqpool = create_liqpool_contract(&e, token_a, token_b);
++
++    let lp = Address::generate(&e);
++    lying.mint(&lp, &1000);
++    honest_admin.mint(&lp, &1000);
++    liqpool.deposit(&lp, &1000, &1000, &1000, &1000);
++    lying.mint(&liqpool.address, &unbooked);
++
++    let user = Address::generate(&e);
++    lying.set_lie(&true);
++    let result = liqpool.try_swap(&user, &buy_a, &100, &1000);
++
++    assert!(result.is_err());
++    assert_eq!(honest.balance(&user), 0);
++    assert_eq!(honest.balance(&liqpool.address), 1000);
++    assert_eq!(liqpool.get_rsrvs(), (1000, 1000));
++}
++
++#[test]
++fn swap_refuses_transfer_that_moved_nothing() {
++    swap_with_lying_token(0);
++}
++
++#[test]
++fn swap_does_not_count_unbooked_balance_as_received() {
++    swap_with_lying_token(500);
++}
+diff --git a/liquidity_pool/test_snapshots/test/swap_does_not_count_unbooked_balance_as_received.1.json b/liquidity_pool/test_snapshots/test/swap_does_not_count_unbooked_balance_as_received.1.json
+new file mode 100644
+index 0000000..5404766
+--- /dev/null
++++ b/liquidity_pool/test_snapshots/test/swap_does_not_count_unbooked_balance_as_received.1.json
+@@ -0,0 +1,644 @@
++{
++  "generators": {
++    "address": 6,
++    "nonce": 0,
++    "mux_id": 0
++  },
++  "auth": [
++    [],
++    [],
++    [
++      [
++        "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGO6V",
++        {
++          "function": {
++            "contract_fn": {
++              "contract_address": "CBUSYNQKASUYFWYC3M2GUEDMX4AIVWPALDBYJPNK6554BREHTGZ2IUNF",
++              "function_name": "set_admin",
++              "args": [
++                {
++                  "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFCT4"
++                }
++              ]
++            }
++          },
++          "sub_invocations": []
++        }
++      ]
++    ],
++    [],
++    [],
++    [
++      [
++        "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFCT4",
++        {
++          "function": {
++            "contract_fn": {
++              "contract_address": "CBUSYNQKASUYFWYC3M2GUEDMX4AIVWPALDBYJPNK6554BREHTGZ2IUNF",
++              "function_name": "mint",
++              "args": [
++                {
++                  "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
++                },
++                {
++                  "i128": "1000"
++                }
++              ]
++            }
++          },
++          "sub_invocations": []
++        }
++      ]
++    ],
++    [
++      [
++        "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM",
++        {
++          "function": {
++            "contract_fn": {
++              "contract_address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
++              "function_name": "deposit",
++              "args": [
++                {
++                  "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
++                },
++                {
++                  "i128": "1000"
++                },
++                {
++                  "i128": "1000"
++                },
++                {
++                  "i128": "1000"
++                },
++                {
++                  "i128": "1000"
++                }
++              ]
++            }
++          },
++          "sub_invocations": [
++            {
++              "function": {
++                "contract_fn": {
++                  "contract_address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM",
++                  "function_name": "transfer",
++                  "args": [
++                    {
++                      "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
++                    },
++                    {
++                      "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4"
++                    },
++                    {
++                      "i128": "1000"
++                    }
++                  ]
++                }
++              },
++              "sub_invocations": []
++            },
++            {
++              "function": {
++                "contract_fn": {
++                  "contract_address": "CBUSYNQKASUYFWYC3M2GUEDMX4AIVWPALDBYJPNK6554BREHTGZ2IUNF",
++                  "function_name": "transfer",
++                  "args": [
++                    {
++                      "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
++                    },
++                    {
++                      "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4"
++                    },
++                    {
++                      "i128": "1000"
++                    }
++                  ]
++                }
++              },
++              "sub_invocations": []
++            }
++          ]
++        }
++      ]
++    ],
++    [],
++    [],
++    [],
++    [],
++    [],
++    []
++  ],
++  "ledger": {
++    "protocol_version": 30,
++    "sequence_number": 0,
++    "timestamp": 0,
++    "network_id": "0000000000000000000000000000000000000000000000000000000000000000",
++    "base_reserve": 0,
++    "min_persistent_entry_ttl": 4096,
++    "min_temp_entry_ttl": 16,
++    "max_entry_ttl": 6312000,
++    "ledger_entries": [
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "account": {
++              "account_id": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGO6V",
++              "balance": "0",
++              "seq_num": "0",
++              "num_sub_entries": 0,
++              "inflation_dest": null,
++              "flags": 0,
++              "home_domain": "",
++              "thresholds": "01010101",
++              "signers": [],
++              "ext": "v0"
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": null
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_data": {
++              "ext": "v0",
++              "contract": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGO6V",
++              "key": {
++                "ledger_key_nonce": {
++                  "nonce": "801925984706572462"
++                }
++              },
++              "durability": "temporary",
++              "val": "void"
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 6311999
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_data": {
++              "ext": "v0",
++              "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM",
++              "key": {
++                "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4"
++              },
++              "durability": "persistent",
++              "val": {
++                "i128": "1500"
++              }
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 4095
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_data": {
++              "ext": "v0",
++              "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM",
++              "key": {
++                "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
++              },
++              "durability": "persistent",
++              "val": {
++                "i128": "0"
++              }
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 4095
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_data": {
++              "ext": "v0",
++              "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM",
++              "key": "ledger_key_contract_instance",
++              "durability": "persistent",
++              "val": {
++                "contract_instance": {
++                  "executable": {
++                    "wasm": "a41146d7d116b29faf18d228425fa97194e16df1d4f3e5d4f51c58ca557fcc6d"
++                  },
++                  "storage": [
++                    {
++                      "key": {
++                        "symbol": "LIE"
++                      },
++                      "val": {
++                        "bool": true
++                      }
++                    }
++                  ]
++                }
++              }
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 4095
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_data": {
++              "ext": "v0",
++              "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFCT4",
++              "key": {
++                "ledger_key_nonce": {
++                  "nonce": "5541220902715666415"
++                }
++              },
++              "durability": "temporary",
++              "val": "void"
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 6311999
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_data": {
++              "ext": "v0",
++              "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
++              "key": {
++                "vec": [
++                  {
++                    "symbol": "Shares"
++                  },
++                  {
++                    "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
++                  }
++                ]
++              },
++              "durability": "persistent",
++              "val": {
++                "i128": "1000"
++              }
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 4095
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_data": {
++              "ext": "v0",
++              "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
++              "key": "ledger_key_contract_instance",
++              "durability": "persistent",
++              "val": {
++                "contract_instance": {
++                  "executable": {
++                    "wasm": "0d6d61ed9340595cb73d424cebeddb6def971a72143eafd77ef9806c3724701a"
++                  },
++                  "storage": [
++                    {
++                      "key": {
++                        "vec": [
++                          {
++                            "symbol": "ReserveA"
++                          }
++                        ]
++                      },
++                      "val": {
++                        "i128": "1000"
++                      }
++                    },
++                    {
++                      "key": {
++                        "vec": [
++                          {
++                            "symbol": "ReserveB"
++                          }
++                        ]
++                      },
++                      "val": {
++                        "i128": "1000"
++                      }
++                    },
++                    {
++                      "key": {
++                        "vec": [
++                          {
++                            "symbol": "TokenA"
++                          }
++                        ]
++                      },
++                      "val": {
++                        "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM"
++                      }
++                    },
++                    {
++                      "key": {
++                        "vec": [
++                          {
++                            "symbol": "TokenB"
++                          }
++                        ]
++                      },
++                      "val": {
++                        "address": "CBUSYNQKASUYFWYC3M2GUEDMX4AIVWPALDBYJPNK6554BREHTGZ2IUNF"
++                      }
++                    },
++                    {
++                      "key": {
++                        "vec": [
++                          {
++                            "symbol": "TotalShares"
++                          }
++                        ]
++                      },
++                      "val": {
++                        "i128": "1000"
++                      }
++                    }
++                  ]
++                }
++              }
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 4095
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_data": {
++              "ext": "v0",
++              "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM",
++              "key": {
++                "ledger_key_nonce": {
++                  "nonce": "1033654523790656264"
++                }
++              },
++              "durability": "temporary",
++              "val": "void"
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 6311999
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_data": {
++              "ext": "v0",
++              "contract": "CBUSYNQKASUYFWYC3M2GUEDMX4AIVWPALDBYJPNK6554BREHTGZ2IUNF",
++              "key": {
++                "vec": [
++                  {
++                    "symbol": "Balance"
++                  },
++                  {
++                    "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4"
++                  }
++                ]
++              },
++              "durability": "persistent",
++              "val": {
++                "map": [
++                  {
++                    "key": {
++                      "symbol": "amount"
++                    },
++                    "val": {
++                      "i128": "1000"
++                    }
++                  },
++                  {
++                    "key": {
++                      "symbol": "authorized"
++                    },
++                    "val": {
++                      "bool": true
++                    }
++                  },
++                  {
++                    "key": {
++                      "symbol": "clawback"
++                    },
++                    "val": {
++                      "bool": false
++                    }
++                  }
++                ]
++              }
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 518400
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_data": {
++              "ext": "v0",
++              "contract": "CBUSYNQKASUYFWYC3M2GUEDMX4AIVWPALDBYJPNK6554BREHTGZ2IUNF",
++              "key": {
++                "vec": [
++                  {
++                    "symbol": "Balance"
++                  },
++                  {
++                    "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
++                  }
++                ]
++              },
++              "durability": "persistent",
++              "val": {
++                "map": [
++                  {
++                    "key": {
++                      "symbol": "amount"
++                    },
++                    "val": {
++                      "i128": "0"
++                    }
++                  },
++                  {
++                    "key": {
++                      "symbol": "authorized"
++                    },
++                    "val": {
++                      "bool": true
++                    }
++                  },
++                  {
++                    "key": {
++                      "symbol": "clawback"
++                    },
++                    "val": {
++                      "bool": false
++                    }
++                  }
++                ]
++              }
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 518400
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_data": {
++              "ext": "v0",
++              "contract": "CBUSYNQKASUYFWYC3M2GUEDMX4AIVWPALDBYJPNK6554BREHTGZ2IUNF",
++              "key": "ledger_key_contract_instance",
++              "durability": "persistent",
++              "val": {
++                "contract_instance": {
++                  "executable": "stellar_asset",
++                  "storage": [
++                    {
++                      "key": {
++                        "symbol": "METADATA"
++                      },
++                      "val": {
++                        "map": [
++                          {
++                            "key": {
++                              "symbol": "decimal"
++                            },
++                            "val": {
++                              "u32": 7
++                            }
++                          },
++                          {
++                            "key": {
++                              "symbol": "name"
++                            },
++                            "val": {
++                              "string": "aaa:GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGO6V"
++                            }
++                          },
++                          {
++                            "key": {
++                              "symbol": "symbol"
++                            },
++                            "val": {
++                              "string": "aaa"
++                            }
++                          }
++                        ]
++                      }
++                    },
++                    {
++                      "key": {
++                        "vec": [
++                          {
++                            "symbol": "Admin"
++                          }
++                        ]
++                      },
++                      "val": {
++                        "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFCT4"
++                      }
++                    },
++                    {
++                      "key": {
++                        "vec": [
++                          {
++                            "symbol": "AssetInfo"
++                          }
++                        ]
++                      },
++                      "val": {
++                        "vec": [
++                          {
++                            "symbol": "AlphaNum4"
++                          },
++                          {
++                            "map": [
++                              {
++                                "key": {
++                                  "symbol": "asset_code"
++                                },
++                                "val": {
++                                  "string": "aaa\\0"
++                                }
++                              },
++                              {
++                                "key": {
++                                  "symbol": "issuer"
++                                },
++                                "val": {
++                                  "bytes": "0000000000000000000000000000000000000000000000000000000000000003"
++                                }
++                              }
++                            ]
++                          }
++                        ]
++                      }
++                    }
++                  ]
++                }
++              }
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 120960
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_code": {
++              "ext": "v0",
++              "hash": "0d6d61ed9340595cb73d424cebeddb6def971a72143eafd77ef9806c3724701a",
++              "code": "746573745f636f6e74726163745f666f725f636f6e74726163745f69645f4341414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414149544134"
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 4095
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_code": {
++              "ext": "v0",
++              "hash": "a41146d7d116b29faf18d228425fa97194e16df1d4f3e5d4f51c58ca557fcc6d",
++              "code": "746573745f636f6e74726163745f666f725f636f6e74726163745f69645f4341414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414144324b4d"
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 4095
++      }
++    ]
++  },
++  "events": []
++}
+\ No newline at end of file
+diff --git a/liquidity_pool/test_snapshots/test/swap_refuses_transfer_that_moved_nothing.1.json b/liquidity_pool/test_snapshots/test/swap_refuses_transfer_that_moved_nothing.1.json
+new file mode 100644
+index 0000000..718335e
+--- /dev/null
++++ b/liquidity_pool/test_snapshots/test/swap_refuses_transfer_that_moved_nothing.1.json
+@@ -0,0 +1,644 @@
++{
++  "generators": {
++    "address": 6,
++    "nonce": 0,
++    "mux_id": 0
++  },
++  "auth": [
++    [],
++    [],
++    [
++      [
++        "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGO6V",
++        {
++          "function": {
++            "contract_fn": {
++              "contract_address": "CBUSYNQKASUYFWYC3M2GUEDMX4AIVWPALDBYJPNK6554BREHTGZ2IUNF",
++              "function_name": "set_admin",
++              "args": [
++                {
++                  "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFCT4"
++                }
++              ]
++            }
++          },
++          "sub_invocations": []
++        }
++      ]
++    ],
++    [],
++    [],
++    [
++      [
++        "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFCT4",
++        {
++          "function": {
++            "contract_fn": {
++              "contract_address": "CBUSYNQKASUYFWYC3M2GUEDMX4AIVWPALDBYJPNK6554BREHTGZ2IUNF",
++              "function_name": "mint",
++              "args": [
++                {
++                  "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
++                },
++                {
++                  "i128": "1000"
++                }
++              ]
++            }
++          },
++          "sub_invocations": []
++        }
++      ]
++    ],
++    [
++      [
++        "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM",
++        {
++          "function": {
++            "contract_fn": {
++              "contract_address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
++              "function_name": "deposit",
++              "args": [
++                {
++                  "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
++                },
++                {
++                  "i128": "1000"
++                },
++                {
++                  "i128": "1000"
++                },
++                {
++                  "i128": "1000"
++                },
++                {
++                  "i128": "1000"
++                }
++              ]
++            }
++          },
++          "sub_invocations": [
++            {
++              "function": {
++                "contract_fn": {
++                  "contract_address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM",
++                  "function_name": "transfer",
++                  "args": [
++                    {
++                      "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
++                    },
++                    {
++                      "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4"
++                    },
++                    {
++                      "i128": "1000"
++                    }
++                  ]
++                }
++              },
++              "sub_invocations": []
++            },
++            {
++              "function": {
++                "contract_fn": {
++                  "contract_address": "CBUSYNQKASUYFWYC3M2GUEDMX4AIVWPALDBYJPNK6554BREHTGZ2IUNF",
++                  "function_name": "transfer",
++                  "args": [
++                    {
++                      "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
++                    },
++                    {
++                      "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4"
++                    },
++                    {
++                      "i128": "1000"
++                    }
++                  ]
++                }
++              },
++              "sub_invocations": []
++            }
++          ]
++        }
++      ]
++    ],
++    [],
++    [],
++    [],
++    [],
++    [],
++    []
++  ],
++  "ledger": {
++    "protocol_version": 30,
++    "sequence_number": 0,
++    "timestamp": 0,
++    "network_id": "0000000000000000000000000000000000000000000000000000000000000000",
++    "base_reserve": 0,
++    "min_persistent_entry_ttl": 4096,
++    "min_temp_entry_ttl": 16,
++    "max_entry_ttl": 6312000,
++    "ledger_entries": [
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "account": {
++              "account_id": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGO6V",
++              "balance": "0",
++              "seq_num": "0",
++              "num_sub_entries": 0,
++              "inflation_dest": null,
++              "flags": 0,
++              "home_domain": "",
++              "thresholds": "01010101",
++              "signers": [],
++              "ext": "v0"
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": null
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_data": {
++              "ext": "v0",
++              "contract": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGO6V",
++              "key": {
++                "ledger_key_nonce": {
++                  "nonce": "801925984706572462"
++                }
++              },
++              "durability": "temporary",
++              "val": "void"
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 6311999
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_data": {
++              "ext": "v0",
++              "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM",
++              "key": {
++                "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4"
++              },
++              "durability": "persistent",
++              "val": {
++                "i128": "1000"
++              }
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 4095
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_data": {
++              "ext": "v0",
++              "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM",
++              "key": {
++                "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
++              },
++              "durability": "persistent",
++              "val": {
++                "i128": "0"
++              }
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 4095
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_data": {
++              "ext": "v0",
++              "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM",
++              "key": "ledger_key_contract_instance",
++              "durability": "persistent",
++              "val": {
++                "contract_instance": {
++                  "executable": {
++                    "wasm": "a41146d7d116b29faf18d228425fa97194e16df1d4f3e5d4f51c58ca557fcc6d"
++                  },
++                  "storage": [
++                    {
++                      "key": {
++                        "symbol": "LIE"
++                      },
++                      "val": {
++                        "bool": true
++                      }
++                    }
++                  ]
++                }
++              }
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 4095
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_data": {
++              "ext": "v0",
++              "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFCT4",
++              "key": {
++                "ledger_key_nonce": {
++                  "nonce": "5541220902715666415"
++                }
++              },
++              "durability": "temporary",
++              "val": "void"
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 6311999
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_data": {
++              "ext": "v0",
++              "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
++              "key": {
++                "vec": [
++                  {
++                    "symbol": "Shares"
++                  },
++                  {
++                    "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
++                  }
++                ]
++              },
++              "durability": "persistent",
++              "val": {
++                "i128": "1000"
++              }
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 4095
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_data": {
++              "ext": "v0",
++              "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
++              "key": "ledger_key_contract_instance",
++              "durability": "persistent",
++              "val": {
++                "contract_instance": {
++                  "executable": {
++                    "wasm": "0d6d61ed9340595cb73d424cebeddb6def971a72143eafd77ef9806c3724701a"
++                  },
++                  "storage": [
++                    {
++                      "key": {
++                        "vec": [
++                          {
++                            "symbol": "ReserveA"
++                          }
++                        ]
++                      },
++                      "val": {
++                        "i128": "1000"
++                      }
++                    },
++                    {
++                      "key": {
++                        "vec": [
++                          {
++                            "symbol": "ReserveB"
++                          }
++                        ]
++                      },
++                      "val": {
++                        "i128": "1000"
++                      }
++                    },
++                    {
++                      "key": {
++                        "vec": [
++                          {
++                            "symbol": "TokenA"
++                          }
++                        ]
++                      },
++                      "val": {
++                        "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM"
++                      }
++                    },
++                    {
++                      "key": {
++                        "vec": [
++                          {
++                            "symbol": "TokenB"
++                          }
++                        ]
++                      },
++                      "val": {
++                        "address": "CBUSYNQKASUYFWYC3M2GUEDMX4AIVWPALDBYJPNK6554BREHTGZ2IUNF"
++                      }
++                    },
++                    {
++                      "key": {
++                        "vec": [
++                          {
++                            "symbol": "TotalShares"
++                          }
++                        ]
++                      },
++                      "val": {
++                        "i128": "1000"
++                      }
++                    }
++                  ]
++                }
++              }
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 4095
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_data": {
++              "ext": "v0",
++              "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM",
++              "key": {
++                "ledger_key_nonce": {
++                  "nonce": "1033654523790656264"
++                }
++              },
++              "durability": "temporary",
++              "val": "void"
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 6311999
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_data": {
++              "ext": "v0",
++              "contract": "CBUSYNQKASUYFWYC3M2GUEDMX4AIVWPALDBYJPNK6554BREHTGZ2IUNF",
++              "key": {
++                "vec": [
++                  {
++                    "symbol": "Balance"
++                  },
++                  {
++                    "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4"
++                  }
++                ]
++              },
++              "durability": "persistent",
++              "val": {
++                "map": [
++                  {
++                    "key": {
++                      "symbol": "amount"
++                    },
++                    "val": {
++                      "i128": "1000"
++                    }
++                  },
++                  {
++                    "key": {
++                      "symbol": "authorized"
++                    },
++                    "val": {
++                      "bool": true
++                    }
++                  },
++                  {
++                    "key": {
++                      "symbol": "clawback"
++                    },
++                    "val": {
++                      "bool": false
++                    }
++                  }
++                ]
++              }
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 518400
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_data": {
++              "ext": "v0",
++              "contract": "CBUSYNQKASUYFWYC3M2GUEDMX4AIVWPALDBYJPNK6554BREHTGZ2IUNF",
++              "key": {
++                "vec": [
++                  {
++                    "symbol": "Balance"
++                  },
++                  {
++                    "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
++                  }
++                ]
++              },
++              "durability": "persistent",
++              "val": {
++                "map": [
++                  {
++                    "key": {
++                      "symbol": "amount"
++                    },
++                    "val": {
++                      "i128": "0"
++                    }
++                  },
++                  {
++                    "key": {
++                      "symbol": "authorized"
++                    },
++                    "val": {
++                      "bool": true
++                    }
++                  },
++                  {
++                    "key": {
++                      "symbol": "clawback"
++                    },
++                    "val": {
++                      "bool": false
++                    }
++                  }
++                ]
++              }
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 518400
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_data": {
++              "ext": "v0",
++              "contract": "CBUSYNQKASUYFWYC3M2GUEDMX4AIVWPALDBYJPNK6554BREHTGZ2IUNF",
++              "key": "ledger_key_contract_instance",
++              "durability": "persistent",
++              "val": {
++                "contract_instance": {
++                  "executable": "stellar_asset",
++                  "storage": [
++                    {
++                      "key": {
++                        "symbol": "METADATA"
++                      },
++                      "val": {
++                        "map": [
++                          {
++                            "key": {
++                              "symbol": "decimal"
++                            },
++                            "val": {
++                              "u32": 7
++                            }
++                          },
++                          {
++                            "key": {
++                              "symbol": "name"
++                            },
++                            "val": {
++                              "string": "aaa:GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGO6V"
++                            }
++                          },
++                          {
++                            "key": {
++                              "symbol": "symbol"
++                            },
++                            "val": {
++                              "string": "aaa"
++                            }
++                          }
++                        ]
++                      }
++                    },
++                    {
++                      "key": {
++                        "vec": [
++                          {
++                            "symbol": "Admin"
++                          }
++                        ]
++                      },
++                      "val": {
++                        "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFCT4"
++                      }
++                    },
++                    {
++                      "key": {
++                        "vec": [
++                          {
++                            "symbol": "AssetInfo"
++                          }
++                        ]
++                      },
++                      "val": {
++                        "vec": [
++                          {
++                            "symbol": "AlphaNum4"
++                          },
++                          {
++                            "map": [
++                              {
++                                "key": {
++                                  "symbol": "asset_code"
++                                },
++                                "val": {
++                                  "string": "aaa\\0"
++                                }
++                              },
++                              {
++                                "key": {
++                                  "symbol": "issuer"
++                                },
++                                "val": {
++                                  "bytes": "0000000000000000000000000000000000000000000000000000000000000003"
++                                }
++                              }
++                            ]
++                          }
++                        ]
++                      }
++                    }
++                  ]
++                }
++              }
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 120960
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_code": {
++              "ext": "v0",
++              "hash": "0d6d61ed9340595cb73d424cebeddb6def971a72143eafd77ef9806c3724701a",
++              "code": "746573745f636f6e74726163745f666f725f636f6e74726163745f69645f4341414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414149544134"
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 4095
++      },
++      {
++        "entry": {
++          "last_modified_ledger_seq": 0,
++          "data": {
++            "contract_code": {
++              "ext": "v0",
++              "hash": "a41146d7d116b29faf18d228425fa97194e16df1d4f3e5d4f51c58ca557fcc6d",
++              "code": "746573745f636f6e74726163745f666f725f636f6e74726163745f69645f4341414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414144324b4d"
++            }
++          },
++          "ext": "v0"
++        },
++        "live_until": 4095
++      }
++    ]
++  },
++  "events": []
++}
+\ No newline at end of file

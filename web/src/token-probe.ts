@@ -8,18 +8,16 @@ import { scan } from "virtual:mainnet-scan";
 import deployments from "../../data/deployments.json";
 import { DISCLAIMER } from "../../cli/src/verdict.ts";
 import type { NetworkName, TokenReport } from "../../cli/src/probe.ts";
-import { ICONS } from "./icons.ts";
-import { esc } from "./theme.ts";
+import { esc } from "./html.ts";
 
 const TIMEOUT_MS = 25_000;
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const engine = (): Promise<typeof import("../../cli/src/probe.ts")> => import("../../cli/src/probe.ts");
 const short = (s: string): string => `${s.slice(0, 6)}...${s.slice(-6)}`;
-const KIND = { sac: "Stellar Asset Contract", wasm: "Custom WASM", none: "No contract" } as const;
-const BADGE = { PASS: "ok", SUSPECT: "bad", UNKNOWN: "no" } as const;
-const ICON = { PASS: ICONS.check, SUSPECT: ICONS.x, UNKNOWN: ICONS.clock } as const;
+const KIND = { sac: "SAC", wasm: "Custom WASM", none: "No contract" } as const;
+const BADGE = { PASS: "ok", SUSPECT: "bad", UNKNOWN: "warn" } as const;
 type Verdict = keyof typeof BADGE;
-const badge = (v: Verdict): string => `<span class="badge ${BADGE[v]}">${ICON[v]}${v}</span>`;
+const badge = (v: Verdict): string => `<span class="pill ${BADGE[v]}">${v}</span>`;
 
 /** Holders already known, so the probe need not search for one. */
 function hint(network: NetworkName, coin: string): { holder?: string; receiver?: string } {
@@ -63,7 +61,8 @@ async function show(r: TokenReport, rpc: string, seconds: string): Promise<strin
     <p class="caption">${DISCLAIMER}</p>`;
 }
 
-export function mountTokenProbe(): void {
+/** `reveal` brings the probe panel into view: a row of the table can be far below it. */
+export function mountTokenProbe(reveal: () => void): void {
   const form = $<HTMLFormElement>("probe-form");
   const input = $<HTMLInputElement>("probe-id");
   const out = $("probe-result");
@@ -106,7 +105,8 @@ export function mountTokenProbe(): void {
     input.value = coin;
     form.querySelector<HTMLInputElement>(`input[value="${network}"]`)!.checked = true;
     void start(network, coin);
-    form.scrollIntoView({ block: "start" });
+    reveal();
+    out.focus({ preventScroll: true });
   };
 
   form.addEventListener("submit", (e) => {
@@ -117,16 +117,16 @@ export function mountTokenProbe(): void {
   input.addEventListener("focus", () => void engine().catch(() => undefined), { once: true });
 
   const examples: [string, NetworkName, string][] = [
-    ["USDC on mainnet", "mainnet", scan.tokens.find((t) => t.symbol === "USDC" && t.kind === "sac")!.contract],
-    ["SolvBTC on mainnet", "mainnet", scan.tokens.find((t) => t.symbol === "SolvBTC")!.contract],
+    ["USDC", "mainnet", scan.tokens.find((t) => t.symbol === "USDC" && t.kind === "sac")!.contract],
+    ["SolvBTC", "mainnet", scan.tokens.find((t) => t.symbol === "SolvBTC")!.contract],
     ["My lying test token", "testnet", deployments.checkerFixtures.PhantomTransfer.id],
   ];
   const tries = $("probe-examples");
   for (const [label, network, coin] of examples) {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "btn-plain";
-    b.textContent = label;
+    b.className = "ex";
+    b.innerHTML = `<span>${label}</span><span class="mono">${network} ${coin.slice(0, 4)}...${coin.slice(-4)}</span><span class="go">Probe</span>`;
     b.addEventListener("click", () => pick(network, coin));
     tries.append(b);
   }
@@ -136,13 +136,13 @@ export function mountTokenProbe(): void {
   const day = new Date(scan.scannedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   $("scan-summary").textContent =
     `I ran pawl-check on ${s.tokens} mainnet tokens on ${day}: ${s.sac.PASS + s.wasm.PASS} PASS, ${s.sac.UNKNOWN + s.wasm.UNKNOWN} UNKNOWN, ${s.sac.SUSPECT + s.wasm.SUSPECT} SUSPECT. ` +
-    `UNKNOWN means I found no holder to simulate from, so it was not checked. Click a row to probe it again now.`;
+    `UNKNOWN means I found no holder to simulate from, so it was not checked. Click any row to probe it again now.`;
   const body = $("scan-table").querySelector("tbody")!;
   for (const t of scan.tokens) {
     const tr = document.createElement("tr");
-    tr.dataset.kind = t.kind;
+    tr.dataset.is = `all ${t.kind} ${t.verdict}`;
     tr.dataset.find = `${t.symbol} ${t.contract}`.toLowerCase();
-    tr.innerHTML = `<td><button type="button" class="row-btn" aria-label="Probe ${esc(t.symbol)} ${short(t.contract)} live">${esc(t.symbol)}</button></td><td>${KIND[t.kind]}</td><td>${badge(t.verdict)}</td><td>${esc(t.saw)}</td><td class="mono">${short(t.contract)}</td>`;
+    tr.innerHTML = `<td><button type="button" class="row-btn" aria-label="Probe ${esc(t.symbol)} ${short(t.contract)} live">${esc(t.symbol)}</button></td><td>${badge(t.verdict)}</td><td class="mono">${short(t.contract)}</td><td>${KIND[t.kind]}</td><td>${esc(t.saw)}</td><td class="again" aria-hidden="true">Probe now</td>`;
     tr.addEventListener("click", () => pick("mainnet", t.contract));
     body.append(tr);
   }
@@ -153,7 +153,7 @@ export function mountTokenProbe(): void {
     const kind = kinds.find((k) => k.checked)!.value;
     let shown = 0;
     for (const tr of body.querySelectorAll("tr")) {
-      const ok = (kind === "all" || tr.dataset.kind === kind) && tr.dataset.find!.includes(q);
+      const ok = tr.dataset.is!.split(" ").includes(kind) && tr.dataset.find!.includes(q);
       tr.hidden = !ok;
       if (ok) shown++;
     }

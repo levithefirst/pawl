@@ -16,8 +16,8 @@ import outsideJson from "../../data/outside-replay.json";
 import cappedJson from "../../data/outside-capped-replay.json";
 import type { OutsideReplay, OutsideResult } from "../../scripts/lib/outside.ts";
 import { mountHorizonCheck } from "./horizon.ts";
-import { ICONS } from "./icons.ts";
-import { setupTheme } from "./theme.ts";
+import { mountSnippet } from "./html.ts";
+import { mountTabs } from "./tabs.ts";
 import { mountTokenProbe } from "./token-probe.ts";
 import { checkerSample, checkerVerdicts, extractSnippet } from "./extract.ts";
 
@@ -53,43 +53,38 @@ const xlmFixed = (stroops: bigint): string => {
 const coins = (stroops: string | bigint): string => formatCoins(BigInt(stroops));
 const claimText = (claimed: string): string => (claimed.length > 20 ? `10^${claimed.length - 1 - 7}` : coins(claimed));
 const shortHash = (h: string): string => `${h.slice(0, 6)}...${h.slice(-4)}`;
-const POOL_NAME: Record<Pool, string> = { plain: "Ordinary pool", pawl: "Pawl pool" };
+const POOL_NAME: Record<Pool, string> = { plain: "Unguarded pool", pawl: "Guarded pool" };
 
-/* ---------- pool panels ---------- */
+/* ---------- the two pools and their shared attack ledger ---------- */
+
+type Status = "waiting" | "running" | "drained" | "refused";
+const PILL: Record<Status, string> = { waiting: "", running: "", drained: " bad", refused: " ok" };
 
 class Panel {
   private start = 0n;
   private shown = 0n;
   private anim = 0;
-  readonly rows = new Map<number, HTMLLIElement>();
 
   constructor(readonly pool: Pool) {}
 
   private el = (suffix: string): HTMLElement => $(`${this.pool}-${suffix}`);
-  private card = (): HTMLElement => $(`pool-${this.pool}`);
+  private cell = (n: number): HTMLElement | null => $("log").querySelector(`li[data-n="${n}"] .cell[data-pool="${this.pool}"]`);
 
   reset(start: bigint): void {
     this.start = start;
     this.setReserve(start, false);
-    this.card().dataset.state = "waiting";
-    this.status("waiting", "Waiting", "");
-    this.el("log").innerHTML = "";
-    this.rows.clear();
   }
 
-  status(kind: "waiting" | "running" | "drained" | "refused", word: string, detail: string): void {
-    const s = this.el("status");
-    s.className = `status${kind === "drained" ? " is-drained" : kind === "refused" ? " is-refused" : ""}`;
-    const icon =
-      kind === "drained" ? ICONS.x : kind === "refused" ? ICONS.shield : kind === "running" ? '<span class="spin" aria-hidden="true"></span>' : ICONS.clock;
-    s.innerHTML = `${icon}<span>${word}</span>${detail ? ` <span class="detail">${detail}</span>` : ""}`;
+  /** The pill under the reserve, and the state that colours the bar. */
+  status(kind: Status, word: string): void {
+    $(`pool-${this.pool}`).dataset.state = kind === "running" && this.pool === "plain" ? "running-plain" : kind;
+    this.el("status").innerHTML = `<span class="pill${PILL[kind]}">${kind === "running" ? '<span class="spin" aria-hidden="true"></span>' : ""}${word}</span>`;
   }
 
   setReserve(to: bigint, animate = true): void {
     const num = this.el("num");
-    const fill = this.el("fill");
     const ratio = this.start > 0n ? Number((to * 10_000n) / this.start) / 10_000 : 1;
-    fill.style.transform = `scaleX(${Math.max(ratio, 0)})`;
+    this.el("fill").style.transform = `scaleX(${Math.max(ratio, 0)})`;
     cancelAnimationFrame(this.anim);
     const from = this.shown;
     this.shown = to;
@@ -112,75 +107,51 @@ class Panel {
     return this.shown;
   }
 
-  prepareRows(attacks: { n: number; name: string }[]): void {
-    const log = this.el("log");
-    log.innerHTML = "";
-    for (const a of attacks) {
-      const li = document.createElement("li");
-      li.innerHTML = `<span class="mark"><span class="spin" aria-hidden="true"></span></span><span class="text">${a.n}. ${a.name}: waiting to send</span><span class="hash"></span>`;
-      log.appendChild(li);
-      this.rows.set(a.n, li);
-    }
-  }
-
-  sent(n: number, name: string, hash: string): void {
-    const li = this.rows.get(n);
-    if (!li) return;
-    li.querySelector(".text")!.textContent = `${n}. ${name}: sent, waiting for the ledger`;
-    li.querySelector(".hash")!.innerHTML = hashLink(hash);
+  sent(n: number, hash: string): void {
+    const c = this.cell(n);
+    if (c) c.innerHTML = `<span class="pill"><span class="spin" aria-hidden="true"></span>Sent</span><span class="hash mono">${hashLink(hash)}</span>`;
   }
 
   result(r: AttackResult): void {
-    const li = this.rows.get(r.n);
-    if (!li) return;
+    const c = this.cell(r.n);
+    if (!c) return;
     const refused = r.status === "FAILED";
-    li.className = refused ? "ok-refused" : "ok-drained";
-    li.querySelector(".mark")!.innerHTML = refused ? ICONS.shield : ICONS.x;
-    let text: string;
-    if (refused) {
-      text = `Swap refused: coin claimed ${claimText(r.claimed)}, pool kept 0. Error #${r.errorCode ?? "?"} ${r.errorName ?? ""}`;
-    } else {
-      const got = r.liarReceived !== undefined ? `, pool received ${coins(r.liarReceived)}` : "";
-      text = `Paid out ${coins(r.payout ?? "0")} XLM: coin claimed ${claimText(r.claimed)}${got}`;
-    }
-    li.querySelector(".text")!.textContent = `${r.n}. ${r.name}. ${text}`;
-    li.querySelector(".hash")!.innerHTML = hashLink(r.hash);
+    c.dataset.state = refused ? "refused" : "paid";
+    const what = refused
+      ? `<span class="pill ok" title="${r.errorName ?? ""}">Refused #${r.errorCode ?? "?"}</span>`
+      : `<span class="pill bad">Paid ${xlmFixed(BigInt(r.payout ?? "0"))}</span>`;
+    c.innerHTML = `${what}<span class="hash mono">${hashLink(r.hash)}</span>`;
+    const arrived = r.liarReceived === undefined ? "" : `, got ${coins(r.liarReceived)}`;
+    if (!refused) $("log").querySelector(`li[data-n="${r.n}"] small`)!.textContent = `claimed ${claimText(r.claimed)}${arrived}`;
   }
+}
+
+/** One row per attack, with a cell for each pool. */
+function prepareRows(): void {
+  $("log").innerHTML = ATTACK_NAMES.map(
+    (a) =>
+      `<li data-n="${a.n}"><span class="att"><i>${a.n}</i><span>${a.name}</span><small>claimed ${claimText(a.claimed)}</small></span>` +
+      `<span class="cell" data-pool="plain"><span class="pill">Waiting</span><span class="hash"></span></span>` +
+      `<span class="cell" data-pool="pawl"><span class="pill">Waiting</span><span class="hash"></span></span></li>`,
+  ).join("");
 }
 
 const hashLink = (h: string): string =>
   `<a href="${EXPLORER_TX}${h}" target="_blank" rel="noopener" title="Transaction ${h} on stellar.expert">${shortHash(h)}<span class="sr-only"> (transaction on stellar.expert)</span></a>`;
 
 const panels: Record<Pool, Panel> = { plain: new Panel("plain"), pawl: new Panel("pawl") };
-const ATTACK_NAMES = recorded.attacks.filter((a) => a.pool === "plain").map((a) => ({ n: a.n, name: a.name }));
+const ATTACK_NAMES = recorded.attacks.filter((a) => a.pool === "plain").map((a) => ({ n: a.n, name: a.name, claimed: a.claimed }));
 
-/* ---------- verdict cards (right under the button) ---------- */
-
-type CardState = "waiting" | "running" | "drained" | "refused";
-
-function setCard(pool: Pool, state: CardState, word: string, left: string): void {
-  const card = $(`vcard-${pool}`);
-  card.dataset.state = state;
-  const icon = state === "drained" ? ICONS.x : state === "refused" ? ICONS.shield : state === "running" ? '<span class="spin" aria-hidden="true"></span>' : "";
-  $(`vcard-${pool}-word`).innerHTML = `${icon}<span>${word}</span>`;
-  $(`vcard-${pool}-left`).textContent = left;
-}
-
-/** Both verdicts and the Proof Line of a finished run. */
-function showVerdicts(r: ReplayResults, label: string): void {
-  const plainEnd = BigInt(r.pools.plain.after.realXlm);
-  const pawlEnd = BigInt(r.pools.pawl.after.realXlm);
+/** Both final reserves, both verdicts and the Proof Line of a finished run. */
+function showVerdicts(r: ReplayResults, label: string, animate: boolean): void {
+  panels.plain.setReserve(BigInt(r.pools.plain.after.realXlm), animate);
+  panels.pawl.setReserve(BigInt(r.pools.pawl.after.realXlm), animate);
   const plainRows = r.attacks.filter((a) => a.pool === "plain");
   const drained = plainRows.length > 0 && plainRows.every((a) => a.status === "SUCCEEDED");
-  setCard("plain", drained ? "drained" : "waiting", drained ? "Drained" : "Finished", `${coins(plainEnd)} XLM left`);
+  panels.plain.status(drained ? "drained" : "waiting", drained ? "Drained" : "Finished");
   const s = r.summary;
   const ok = s.pawlDrained === 0 && s.pawlRefused === s.pawlAttempts;
-  setCard(
-    "pawl",
-    ok ? "refused" : "drained",
-    ok ? `Refused ${s.pawlRefused} of ${s.pawlAttempts}` : `Refused ${s.pawlRefused} of ${s.pawlAttempts}, ${s.pawlDrained} drained`,
-    `${coins(pawlEnd)} XLM left`,
-  );
+  panels.pawl.status(ok ? "refused" : "drained", `Refused ${s.pawlRefused} of ${s.pawlAttempts}${ok ? "" : `, ${s.pawlDrained} drained`}`);
   $("verdict-label").textContent = label;
   $("proof-line").textContent = s.proofLine;
 }
@@ -197,13 +168,8 @@ const lastRunLabel = (): string =>
 function startRun(startPlain: bigint, startPawl: bigint): void {
   panels.plain.reset(startPlain);
   panels.pawl.reset(startPawl);
-  for (const p of ["plain", "pawl"] as const) {
-    panels[p].prepareRows(ATTACK_NAMES);
-    panels[p].status("running", "Under attack", "");
-  }
-  $("pool-plain").dataset.state = "running-plain";
-  setCard("plain", "running", "Under attack", "");
-  setCard("pawl", "running", "Under attack", "");
+  prepareRows();
+  for (const p of ["plain", "pawl"] as const) panels[p].status("running", "Under attack");
   $("verdict-label").textContent = current.mode === "live" ? "This live run, as each transaction confirms:" : "Playing back the recorded run, faster than it happened:";
   $("proof-line").textContent = "The Proof Line appears when the run is done.";
   $("proof-source").textContent = "";
@@ -212,7 +178,7 @@ function startRun(startPlain: bigint, startPawl: bigint): void {
 
 function apply(ev: Ev): void {
   if (ev.type === "stage") $("run-status").textContent = ev.message;
-  if (ev.type === "sent") panels[ev.pool].sent(ev.n, nameOf(ev.n), ev.hash);
+  if (ev.type === "sent") panels[ev.pool].sent(ev.n, ev.hash);
   if (ev.type === "result") {
     const r = ev.result;
     panels[r.pool].result(r);
@@ -238,33 +204,16 @@ function showLimit(k: KnownLimitResult | undefined, live: boolean): void {
   const from = live ? "In this live run" : "In the recorded run";
   const result =
     k.status === "SUCCEEDED"
-      ? `It went through. The Pawl copy paid <b>${coins(k.payout ?? "0")} XLM</b> for ${coins(k.claimed)} LIAR claimed. LIAR that really arrived: ${coins(k.liarReallyReceived ?? "0")}. LIAR that <code>balance()</code> reports but that never arrived: ${coins(k.liarReportedOnly ?? "0")}.`
+      ? `<span class="pill warn">Known limit</span> It went through. The guarded copy paid <b>${coins(k.payout ?? "0")} XLM</b> for ${coins(k.claimed)} LIAR claimed. LIAR that really arrived: ${coins(k.liarReallyReceived ?? "0")}. LIAR that <code>balance()</code> reports but that never arrived: ${coins(k.liarReportedOnly ?? "0")}.`
       : `It was refused${k.errorCode !== undefined ? ` with error #${k.errorCode}` : ""}, which this demo does not expect.`;
-  el.innerHTML = `${from}, a coin in FullLiar mode (its <code>balance()</code> lies too) swapped with a second copy of the Pawl pool. ${result} Not one of the 7 attacks, not in the Proof Line. Transaction: ${hashLink(k.hash)}.`;
+  el.innerHTML = `${from}, a coin in FullLiar mode (its <code>balance()</code> lies too) swapped with a second copy of the guarded pool. ${result} Not one of the 7 attacks, not in the Proof Line. Transaction: <span class="mono">${hashLink(k.hash)}</span>.`;
 }
 
-const nameOf = (n: number): string => ATTACK_NAMES.find((a) => a.n === n)?.name ?? `Attack ${n}`;
-
 function finish(r: ReplayResults): void {
-  const plainEnd = BigInt(r.pools.plain.after.realXlm);
-  const pawlEnd = BigInt(r.pools.pawl.after.realXlm);
-  panels.plain.setReserve(plainEnd);
-  panels.pawl.setReserve(pawlEnd);
-  const plainAllDrained = r.attacks.filter((a) => a.pool === "plain").every((a) => a.status === "SUCCEEDED");
-  $("pool-plain").dataset.state = plainAllDrained ? "drained" : "waiting";
-  panels.plain.status(plainAllDrained ? "drained" : "waiting", plainAllDrained ? "Drained." : "Finished.", `${coins(plainEnd)} XLM left`);
-  const s = r.summary;
-  const ok = s.pawlDrained === 0 && s.pawlRefused === s.pawlAttempts;
-  $("pool-pawl").dataset.state = ok ? "refused" : "drained";
-  panels.pawl.status(
-    ok ? "refused" : "drained",
-    ok ? `Refused ${s.pawlRefused} of ${s.pawlAttempts}.` : `Refused ${s.pawlRefused} of ${s.pawlAttempts}, ${s.pawlDrained} drained.`,
-    `${coins(pawlEnd)} XLM left`,
-  );
   const live = current.mode === "live" && r !== recorded;
   showLimit(r.knownLimit, live);
   showProof(r, live ? "live" : "recorded");
-  showVerdicts(r, live ? `This live run: ${runLabel(r)}.` : lastRunLabel());
+  showVerdicts(r, live ? `This live run: ${runLabel(r)}.` : lastRunLabel(), true);
   // Timed on this page, from the click until the last result (the known limit
   // run included) is on screen, so it matches a stopwatch. The replay's own
   // clock runs on the server, starts at its first transaction and is named.
@@ -287,8 +236,8 @@ function runLabel(r: ReplayResults): string {
 let liveVerified: Map<string, boolean> | undefined;
 
 function showProof(r: ReplayResults, source: "live" | "recorded"): void {
-  $("proof-source").textContent =
-    source === "live" ? `From this live run: ${runLabel(r)}.` : `From the recorded run: ${runLabel(r)}. Printed by npm run replay.`;
+  $("proof-source").innerHTML =
+    source === "live" ? `From this live run: ${runLabel(r)}.` : `From the recorded run: ${runLabel(r)}. Printed by <code class="nowrap">npm run replay</code>.`;
   const verified =
     source === "live"
       ? liveVerified
@@ -298,7 +247,7 @@ function showProof(r: ReplayResults, source: "live" | "recorded"): void {
   const when = source === "recorded" && verified ? new Date(verifyFile.verifiedAt) : undefined;
   $("proof-intro").innerHTML =
     source === "live"
-      ? `These are the ${r.attacks.length} transactions from the live run you just watched. <button class="btn-plain" id="verify-live" type="button">Re-check them on chain</button>`
+      ? `These are the ${r.attacks.length} transactions from the live run you just watched. <button class="btn-quiet" id="verify-live" type="button">Re-check them on chain</button>`
       : `These are the ${r.attacks.length} transactions from the recorded run. ${
           when
             ? `Each one was re-checked against the Stellar testnet RPC by <code>npm run replay -- --verify</code> on ${when.toUTCString().replace(" GMT", " UTC")}.`
@@ -310,20 +259,20 @@ function showProof(r: ReplayResults, source: "live" | "recorded"): void {
       const v = verified?.get(a.hash);
       const badge =
         v === true
-          ? `<span class="badge ok">${ICONS.check}Verified</span>`
+          ? `<span class="pill ok">Verified</span>`
           : v === false
-            ? `<span class="badge bad">${ICONS.x}Mismatch</span>`
-            : `<span class="badge no">Not yet</span>`;
+            ? `<span class="pill bad">Mismatch</span>`
+            : `<span class="pill">Not yet</span>`;
       const result =
         a.status === "FAILED"
-          ? `<span class="res-fail">${ICONS.shield} Refused #${a.errorCode ?? "?"}</span>`
-          : `<span class="res-ok">${ICONS.x} Paid ${coins(a.payout ?? "0")} XLM</span>`;
+          ? `<span class="pill ok">Refused #${a.errorCode ?? "?"}</span>`
+          : `<span class="pill bad">Paid ${coins(a.payout ?? "0")} XLM</span>`;
       return `<tr><td class="mono">${a.n}</td><td>${a.name}</td><td>${POOL_NAME[a.pool]}</td><td>${result}</td><td class="mono"><a href="${a.link}" target="_blank" rel="noopener">${shortHash(a.hash)}</a></td><td>${badge}</td></tr>`;
     })
     .join("");
   const vb = document.getElementById("verify-live");
   vb?.addEventListener("click", () => void verifyLive(r));
-  $("contracts").innerHTML = `Contracts on testnet: <a href="${EXPLORER_CONTRACT}${r.contracts.plain.id}">ordinary pool</a>, <a href="${EXPLORER_CONTRACT}${r.contracts.pawl.id}">Pawl pool</a>, <a href="${EXPLORER_CONTRACT}${r.contracts.liar.id}">LIAR test token</a>.`;
+  $("contracts").innerHTML = `Contracts on testnet: <a href="${EXPLORER_CONTRACT}${r.contracts.plain.id}">unguarded pool</a>, <a href="${EXPLORER_CONTRACT}${r.contracts.pawl.id}">guarded pool</a>, <a href="${EXPLORER_CONTRACT}${r.contracts.liar.id}">LIAR test token</a>.`;
 }
 
 /* ---------- live mode ---------- */
@@ -362,7 +311,7 @@ async function detectMode(): Promise<void> {
       ? `Live on Stellar testnet. Each press sends ${recorded.attacks.length} real transactions from throwaway test accounts.`
       : notReady
         ? `A live server is running but cannot send transactions: ${notReady} Pressing the button plays the recorded run instead.`
-        : `Recorded testnet run from ${runLabel(recorded)}. Pressing the button plays it back.`;
+        : "The button plays the real run back. Every row links to its transaction.";
   const btn = $("run") as HTMLButtonElement;
   btn.disabled = false;
   btn.dataset.mode = current.mode;
@@ -416,7 +365,7 @@ async function verifyLive(r: ReplayResults): Promise<void> {
     liveVerified = new Map(lines.map((l) => [l.hash, l.ok]));
     showProof(r, "live");
     const ok = lines.filter((l) => l.ok).length;
-    $("proof-intro").insertAdjacentHTML("beforeend", ` <span class="caption">Re-checked just now: ${ok} of ${lines.length} match the chain.</span>`);
+    $("proof-intro").insertAdjacentHTML("beforeend", ` <span class="mono">Re-checked just now: ${ok} of ${lines.length} match the chain.</span>`);
   } catch (e) {
     showError(`Could not re-check: ${e instanceof Error ? e.message : String(e)}`);
     if (btn) btn.disabled = false;
@@ -473,9 +422,7 @@ async function run(): Promise<void> {
   btn.disabled = true;
   again.disabled = true;
   btn.innerHTML = `<span class="spin" aria-hidden="true"></span>Running`;
-  // The pools animate in the Live proof section, just below the hero.
-  const live = $("live");
-  if (live.getBoundingClientRect().top > window.innerHeight * 0.5) live.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+  tabs.show("live");
   $("run-error").hidden = true;
   liveVerified = undefined;
   const start = BigInt(recorded.pools.plain.before.realXlm);
@@ -494,10 +441,7 @@ async function run(): Promise<void> {
     if (!finished) throw new Error("The run stopped before it finished. Nothing is shown as a success.");
   } catch (e) {
     $("run-status").textContent = "";
-    for (const p of ["plain", "pawl"] as const) {
-      panels[p].status("waiting", "Stopped", "");
-      setCard(p, "waiting", "Stopped", "");
-    }
+    for (const p of ["plain", "pawl"] as const) panels[p].status("waiting", "Stopped");
     $("verdict-label").textContent = "The run stopped. Nothing here is shown as a result.";
     $("proof-line").textContent = `${lastRunLabel()} ${recorded.summary.proofLine}`;
     showError(`The run failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -512,29 +456,8 @@ async function run(): Promise<void> {
 /* ---------- static sections ---------- */
 
 function renderStatic(): void {
-  for (const el of document.querySelectorAll<HTMLElement>("[data-icon]")) {
-    el.innerHTML = ICONS[el.dataset.icon as keyof typeof ICONS] ?? "";
-  }
-  $("steps").innerHTML = [
-    [ICONS.count, "Count the pot before.", "The pool reads its own balance of the incoming token."],
-    [ICONS.coin, "Take the token.", "It asks the token to move the amount the trader claims."],
-    [ICONS.cancel, "Count again. Cancel if it does not add up.", "If less arrived than claimed, the whole trade is cancelled, error #100. A claim of 0 or less is cancelled before the coin is even asked, error #103."],
-  ]
-    .map(([icon, title, text]) => `<li>${icon}<span><b>${title}</b>${text}</span></li>`)
-    .join("");
-
-  const snippet = extractSnippet(poolPawlSource);
-  $("snippet").textContent = snippet;
-  $("copy").addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(snippet);
-      $("copy").textContent = "Copied";
-    } catch {
-      $("copy").textContent = "Select and copy";
-    }
-    setTimeout(() => ($("copy").textContent = "Copy"), 2000);
-  });
-
+  mountSnippet($("snippet"), $("copy"), extractSnippet(poolPawlSource));
+  mountSnippet($("ci-snippet"), $("copy-ci"), $("ci-snippet").textContent!, false);
   $("checker-sample").textContent = checkerSample(checkerText, "PhantomTransfer");
   $("checker-table").querySelector("tbody")!.innerHTML = checkerVerdicts(checkerText)
     .map((v) => `<tr><td>${v.name}</td><td class="mono">${v.verdict}</td><td class="mono">${v.exit}</td></tr>`)
@@ -545,20 +468,21 @@ function renderStatic(): void {
 
 function outsideCell(r: OutsideResult | undefined, verified: Map<string, boolean>): string {
   if (!r) return "";
-  const v = verified.get(r.hash) === true ? ` <span class="badge ok">${ICONS.check}Verified</span>` : "";
+  const v = verified.get(r.hash) === true ? ` <span class="pill ok">Verified</span>` : "";
   const link = `<a class="mono" href="${r.link}" target="_blank" rel="noopener">${shortHash(r.hash)}</a>`;
   if (r.status === "SUCCEEDED") {
-    return `<span class="res-ok">${ICONS.x} Paid ${xlmFixed(BigInt(r.payout ?? "0"))} XLM</span> for ${coins(r.poolLiarDelta)} LIAR that arrived. ${link}${v}`;
+    return `<span class="pill bad">Paid ${xlmFixed(BigInt(r.payout ?? "0"))} XLM</span> for ${coins(r.poolLiarDelta)} LIAR that arrived. ${link}${v}`;
   }
+  const code = r.errorCode === undefined ? "" : ` #${r.errorCode}`;
   const why =
     r.errorCode === 333
-      ? "Refused #333 by the Pawl guard"
+      ? "by the Pawl guard"
       : r.errorCode === 300
-        ? "Refused #300 by its own spread limit"
+        ? "by its own spread limit"
         : r.n === 7
-          ? "Refused by its own input check (a trap, cause from the Rust tests)"
-          : "Refused by an overflow in its own spread math (a trap, cause from the Rust tests)";
-  return `<span class="res-fail">${ICONS.shield} ${why}</span>. ${link}${v}`;
+          ? "by its own input check (a trap, cause from the Rust tests)"
+          : "by an overflow in its own spread math (a trap, cause from the Rust tests)";
+  return `<span class="pill ok">Refused${code}</span> ${why}. ${link}${v}`;
 }
 
 function showOutside(): void {
@@ -610,25 +534,9 @@ function sourceLine(o: OutsideReplay, cmd: string, v: { matched: number; total: 
   );
 }
 
-/* ---------- hero chart: the 10% spread cap run, from data/outside-capped-replay.json ---------- */
+/* ---------- chart: the 10% spread cap run, from data/outside-capped-replay.json ---------- */
 
-/** Smooth path through points (Catmull-Rom as cubic Bezier). */
-function smoothPath(pts: [number, number][]): string {
-  if (pts.length < 2) return "";
-  let d = `M${pts[0]![0].toFixed(1)},${pts[0]![1].toFixed(1)}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] ?? pts[i]!;
-    const p1 = pts[i]!;
-    const p2 = pts[i + 1]!;
-    const p3 = pts[i + 2] ?? p2;
-    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-    d += ` C${c1[0]!.toFixed(1)},${c1[1]!.toFixed(1)} ${c2[0]!.toFixed(1)},${c2[1]!.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
-  }
-  return d;
-}
-
-function renderHeroChart(): void {
+function renderChart(): void {
   const c = cappedJson as unknown as OutsideReplay;
   const rows = (copy: "upstream" | "pawl"): OutsideResult[] => c.results.filter((r) => r.copy === copy).sort((a, b) => a.n - b.n);
   // XLM the pool paid out so far, after each swap (0 before the first).
@@ -645,15 +553,13 @@ function renderHeroChart(): void {
   const refused = c.summary.pawl.refused;
 
   // Drawn at the plot's real width, so text in the SVG stays at its CSS size on any screen.
-  const W = Math.max(300, Math.round($("chart-plot").clientWidth || 720));
-  // On a phone the chart is shorter, so the whole hero fits the first screen.
-  const narrow = W < 520;
-  const H = narrow ? Math.round(Math.min(300, Math.max(230, W * 0.64))) : Math.round(Math.min(520, Math.max(300, W * 0.72)));
-  const L = 44, R = W - 16, T = narrow ? 44 : 64, B = H - (narrow ? 48 : 56);
+  const W = Math.max(280, Math.round($("chart-plot").clientWidth || 640));
+  const H = Math.round(Math.min(340, Math.max(250, W * 0.52)));
+  const L = 38, R = W - 8, T = 24, B = H - 28;
   const max = 700n * 10_000_000n;
   const x = (i: number): number => L + ((R - L) * i) / n;
   const y = (v: bigint): number => B - (Number(v) / Number(max)) * (B - T);
-  const pts = (vals: bigint[]): [number, number][] => vals.map((v, i) => [x(i), y(v)]);
+  const path = (vals: bigint[]): string => vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
 
   const grid = [0, 200, 400, 600]
     .map((v) => {
@@ -662,13 +568,11 @@ function renderHeroChart(): void {
     })
     .join("");
   const keys = [1, 5, 10, 15, n];
-  const drops = keys.map((i) => `<line class="drop" x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="${y(paid[i]!).toFixed(1)}" y2="${B + 6}"/>`).join("");
-  const xTicks = keys.map((i) => `<text class="tick" x="${x(i).toFixed(1)}" y="${B + 24}" text-anchor="middle">${i}</text>`).join("");
-  const node = (cx: number, cy: number, kind: "paid" | "safe", delay: number): string =>
-    `<g class="fade" style="animation-delay:${delay}s"><circle class="halo-${kind}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="9"/><circle class="node node-${kind}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4"/></g>`;
-  const paidNodes = keys.map((i, k) => node(x(i), y(paid[i]!), "paid", 0.4 + k * 0.28)).join("");
-  const safeEnd = node(x(n), y(safe[n]!), "safe", 1.9);
+  const xTicks = keys.map((i) => `<text class="tick" x="${x(i).toFixed(1)}" y="${B + 20}" text-anchor="${i === n ? "end" : "middle"}">${i === 1 ? "swap 1" : i}</text>`).join("");
+  const nodes = (vals: bigint[], kind: "paid" | "safe"): string => vals.slice(1).map((v, i) => `<circle class="node-${kind}" cx="${x(i + 1).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3"/>`).join("");
 
+  const label = (at: number, kind: string, value: string, note: string): string =>
+    `<text class="val" x="${R - 6}" y="${at.toFixed(1)}" text-anchor="end">${value}</text><text class="note note-${kind}" x="${R - 6}" y="${(at + 16).toFixed(1)}" text-anchor="end">${note}</text>`;
   const desc =
     `Phoenix as published paid out ${xlmFixed(lost)} XLM over ${n} phantom swaps under a 10% spread cap. ` +
     `With the Pawl guard it paid ${xlmFixed(safe[n]!)} XLM: ${refused} of ${n} refused with #333.`;
@@ -676,21 +580,14 @@ function renderHeroChart(): void {
     `<svg viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="chart-svg-title chart-svg-desc" preserveAspectRatio="xMidYMid meet">` +
     `<title id="chart-svg-title">XLM paid out across ${n} phantom swaps</title><desc id="chart-svg-desc">${desc}</desc>` +
     grid +
-    drops +
-    `<text class="tick" x="${L - 10}" y="${T - 22}" text-anchor="end">XLM</text>` +
-    `<text class="tick" x="${R}" y="${B + 44}" text-anchor="end">swap</text>` +
+    `<text class="tick" x="${L - 10}" y="${T - 10}" text-anchor="end">XLM</text>` +
     xTicks +
-    `<path class="line line-safe draw draw-late" pathLength="1" d="${smoothPath(pts(safe))}"/>` +
-    `<path class="line line-paid draw" pathLength="1" d="${smoothPath(pts(paid))}"/>` +
-    paidNodes +
-    safeEnd +
-    `<g class="fade" style="animation-delay:1.9s">` +
-    `<text class="val val-paid" x="${x(n) - 14}" y="${(y(paid[n]!) - 18).toFixed(1)}" text-anchor="end">${xlmFixed(lost)} XLM</text>` +
-    `<text class="note" x="${x(n) - 14}" y="${(y(paid[n]!) - 36).toFixed(1)}" text-anchor="end">Paid ${c.summary.upstream.paid} of ${n}</text>` +
-    `<text class="val val-safe" x="${x(n) - 14}" y="${(y(safe[n]!) - 30).toFixed(1)}" text-anchor="end">${xlmFixed(safe[n]!)} XLM</text>` +
-    `<text class="note" x="${x(n) - 14}" y="${(y(safe[n]!) - 14).toFixed(1)}" text-anchor="end">${refused} of ${n} refused #333</text>` +
-    `</g></svg>`;
-  document.querySelector(".chart-icon")!.innerHTML = '<svg aria-hidden="true" focusable="false"><use href="#pawl-mark"/></svg>';
+    `<path class="line line-safe" d="${path(safe)}"/><path class="line line-paid" d="${path(paid)}"/>` +
+    nodes(paid, "paid") +
+    nodes(safe, "safe") +
+    label(y(300n * 10_000_000n), "paid", `${xlmFixed(lost)} XLM`, `As published: paid ${c.summary.upstream.paid} of ${n}`) +
+    label(y(safe[n]!) - 30, "safe", `${xlmFixed(safe[n]!)} XLM`, `With the guard: ${refused} of ${n} refused #333`) +
+    `</svg>`;
 }
 
 /**
@@ -701,29 +598,29 @@ function showChainTotal(): void {
   const a = (verifyFile as { allRecorded?: { total: number; found: number; succeeded: number; failedOnChain: number; checkedAt: string } }).allRecorded;
   if (!a) return;
   const date = new Date(a.checkedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-  $("chain-total").textContent =
+  $("chain-total").innerHTML =
     `On chain: ${a.found} of ${a.total} transactions recorded in this repository were re-read from Stellar testnet on ${date}. ` +
-    `${a.succeeded} succeeded and ${a.failedOnChain} refused swaps failed on chain by design. Check it: npm run replay -- --verify`;
+    `${a.succeeded} succeeded and ${a.failedOnChain} refused swaps failed on chain by design. Check it: <code class="nowrap">npm run replay -- --verify</code>`;
 }
 
 /* ---------- boot ---------- */
 
-setupTheme();
+const tabs = mountTabs();
 renderStatic();
-$("tx-count-link").textContent = `See the ${recorded.attacks.length} transaction links`;
+$("tx-count-link").textContent = `All ${recorded.attacks.length} transactions of the replay`;
 showChainTotal();
-$("tx-count-judge").textContent = String(recorded.attacks.length);
 panels.plain.reset(BigInt(recorded.pools.plain.before.realXlm));
 panels.pawl.reset(BigInt(recorded.pools.pawl.before.realXlm));
 showProof(recorded, "recorded");
-showVerdicts(recorded, lastRunLabel());
+prepareRows();
+for (const a of recorded.attacks) panels[a.pool].result(a);
+showVerdicts(recorded, lastRunLabel(), false);
 showLimit(recorded.knownLimit, false);
 showOutside();
-renderHeroChart();
+renderChart();
 mountHorizonCheck($("horizon"));
-mountTokenProbe();
+mountTokenProbe(() => tabs.show("checker"));
 {
-  // Redraw on width changes only (no animation replay on mobile scroll).
   let lastW = $("chart-plot").clientWidth;
   let t = 0;
   window.addEventListener("resize", () => {
@@ -732,8 +629,7 @@ mountTokenProbe();
       const w = $("chart-plot").clientWidth;
       if (w !== lastW) {
         lastW = w;
-        $("chart-plot").classList.add("still");
-        renderHeroChart();
+        renderChart();
       }
     }, 120);
   });

@@ -143,7 +143,7 @@ test("HEAD / answers 200 with no body", async () => {
 test("GET /judges serves the judges page", async () => {
   const r = await fetch(`${BASE}/judges`);
   assert.equal(r.status, 200);
-  assert.match(await r.text(), /<h1>Judge Pawl in two minutes<\/h1>/);
+  assert.match(await r.text(), /<h1 id="h1">Judge Pawl in two minutes<\/h1>/);
 });
 
 test("GET / serves the page", async () => {

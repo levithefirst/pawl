@@ -50,16 +50,8 @@ after(async () => {
   server?.close();
 });
 
-/** The page is dark unless light is saved, so a theme is set the way a visitor would: by a saved choice. */
-async function open(width: number, height: number, scheme: "light" | "dark" = "dark"): Promise<Page> {
+async function open(width: number, height: number, scheme: "light" | "dark" = "light"): Promise<Page> {
   const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: scheme });
-  await ctx.addInitScript((t) => {
-    try {
-      localStorage.setItem("pawl-theme", t);
-    } catch {
-      // ignore
-    }
-  }, scheme);
   return ctx.newPage();
 }
 
@@ -130,7 +122,8 @@ test("static build with no server: recorded, no /api calls, no console errors, n
   await page.waitForFunction(() => !(document.getElementById("run") as HTMLButtonElement).disabled, null, { timeout: 5000 });
   assert.equal(await page.textContent("#pill"), "Recorded testnet run. No wallet. No login.");
   const note = (await page.textContent("#mode-note")) ?? "";
-  assert.match(note, /^Recorded testnet run from /);
+  assert.match(note, /^The button plays the real run back\./);
+  assert.match((await page.textContent("#verdict-label")) ?? "", /^Last verified run: /);
   assert.doesNotMatch(note, /npm run demo/);
   assert.doesNotMatch((await page.textContent(".hero")) ?? "", /\blive on\b/i);
   await page.click("#run");
@@ -174,31 +167,95 @@ test("a live server that is not ready says why and offers the recorded run", asy
   await page.context().close();
 });
 
-test("on load both verdicts and the Proof Line show at once, labelled, in the Live proof section right after the hero", async () => {
-  const page = await open(390, 844);
-  const t0 = Date.now();
-  await page.goto(base, { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => /Refused/.test(document.getElementById("vcard-pawl-word")?.textContent ?? ""));
-  const ms = Date.now() - t0;
-  assert.ok(ms < 3000, `summary shown after ${ms} ms`);
-  assert.match((await page.textContent("#verdict-label")) ?? "", /^Last verified run: .*ledgers \d+ to \d+\.$/);
-  assert.equal(await page.textContent("#proof-line"), recorded.summary.proofLine);
-  assert.match((await page.textContent("#vcard-plain-word")) ?? "", /Drained/);
-  assert.equal(await page.textContent("#vcard-pawl-word"), `Refused ${recorded.summary.pawlAttempts} of ${recorded.summary.pawlAttempts}`);
-  const placed = await page.evaluate(() => {
-    const live = document.getElementById("live")!;
+test("on load the card in the first screen shows both verdicts, both reserves and all 14 linked transactions of the last verified run", async () => {
+  for (const [w, h] of [[390, 844], [1280, 800], [1440, 900]] as const) {
+    const page = await open(w, h);
+    const problems = watch(page);
+    const t0 = Date.now();
+    await page.goto(base, { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => /Refused/.test(document.getElementById("pawl-status")?.textContent ?? ""));
+    const ms = Date.now() - t0;
+    assert.ok(ms < 3000, `summary shown after ${ms} ms`);
+    await page.waitForLoadState("networkidle");
+    assert.match((await page.textContent("#verdict-label")) ?? "", /^Last verified run: .*ledgers \d+ to \d+\.$/);
+    assert.equal(await page.textContent("#proof-line"), recorded.summary.proofLine);
+    assert.equal(await page.textContent("#plain-status"), "Drained");
+    assert.equal(await page.textContent("#pawl-status"), `Refused ${recorded.summary.pawlAttempts} of ${recorded.summary.pawlAttempts}`);
+    assert.equal(await page.textContent("#plain-num"), "0.0000001");
+    assert.equal(await page.textContent("#pawl-num"), "1,000.0000000");
+    assert.equal(await page.locator("#log a").count(), recorded.attacks.length);
+    const m = await page.evaluate(() => ({
+      run: document.getElementById("run")!.getBoundingClientRect().bottom,
+      status: Math.max(...["plain-status", "pawl-status"].map((id) => document.getElementById(id)!.getBoundingClientRect().bottom)),
+      card: document.getElementById("proof-card")!.getBoundingClientRect().bottom,
+      over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      inCard: ["plain-status", "pawl-status", "run-status", "mode-note", "probe-form"].every((id) => document.getElementById("proof-card")!.contains(document.getElementById(id))),
+    }));
+    assert.ok(m.run < h && m.status < h, `button and both verdicts in the first screen at ${w}: ${JSON.stringify(m)}`);
+    if (w > 1000) assert.ok(m.card <= h, `the whole ledger is in the first screen at ${w}: ${JSON.stringify(m)}`);
+    assert.equal(m.over, 0);
+    assert.equal(m.inCard, true);
+    assert.deepEqual(problems, []);
+    await page.context().close();
+  }
+});
+
+test("the look: light on any system, Geist and JetBrains Mono, one cobalt action, white cards", async () => {
+  const page = await open(1440, 900, "dark");
+  await page.goto(base, { waitUntil: "networkidle" });
+  const h = await page.evaluate(() => {
     return {
-      // The compact "How it's built" strip sits between the hero and Live proof.
-      afterHero: document.querySelector(".hero")!.nextElementSibling === document.getElementById("built") && document.getElementById("built")!.nextElementSibling === live,
-      inLive: ["vcard-plain", "vcard-pawl", "proof-line", "pool-plain", "pool-pawl", "run-status", "mode-note"].every((id) => live.contains(document.getElementById(id))),
-      inHero: !!document.querySelector(".hero .vcard, .hero .proof-line, .hero #mode-note"),
+      h1: document.getElementById("h1")!.textContent,
+      size: getComputedStyle(document.querySelector("#h1")!).fontSize,
+      sans: ["#h1", ".sub", "#run", ".nav-links a"].map((sel) => getComputedStyle(document.querySelector(sel)!).fontFamily),
+      mono: ["#plain-num", "#pawl-status .pill", "#log .hash", ".net", "#scan-table td.mono"].map((sel) => `${getComputedStyle(document.querySelector(sel)!).fontFamily} ${getComputedStyle(document.querySelector(sel)!).fontVariantNumeric}`),
+      loaded: [document.fonts.check("600 60px Geist"), document.fonts.check("500 12px 'JetBrains Mono'")],
+      bg: getComputedStyle(document.querySelector("body")!).backgroundColor,
+      card: getComputedStyle(document.querySelector("#proof-card")!).backgroundColor,
+      run: getComputedStyle(document.querySelector("#run")!).backgroundColor,
+      toggle: document.getElementById("theme-toggle"),
+      nav: [...document.querySelectorAll(".nav-links a")].map((a) => a.textContent),
     };
   });
-  assert.deepEqual(placed, { afterHero: true, inLive: true, inHero: false });
+  assert.equal(h.h1, "Stop phantom deposits before swaps settle.");
+  assert.equal(h.size, "60px");
+  for (const f of h.sans) assert.match(f, /^Geist/);
+  for (const f of h.mono) assert.match(f, /^"JetBrains Mono".*tabular-nums$/);
+  assert.deepEqual(h.loaded, [true, true]);
+  assert.equal(h.bg, "rgb(247, 249, 252)");
+  assert.equal(h.card, "rgb(255, 255, 255)");
+  assert.equal(h.run, "rgb(29, 78, 216)");
+  assert.equal(h.toggle, null);
+  assert.deepEqual(h.nav, ["Replay", "Token Probe", "Two DEXs", "Judges", "GitHub"]);
   await page.context().close();
 });
 
-test("the hero: three things on the left, sans type, a white pill, and the chart from the 10% cap run", async () => {
+test("the card's two tabs: click, arrow keys, links and a #checker address all open the right one", async () => {
+  const page = await open(390, 844);
+  const shown = (): Promise<boolean[]> => page.evaluate(() => ["live", "checker"].map((id) => !document.getElementById(id)!.hidden));
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  assert.deepEqual(await shown(), [true, false]);
+  await page.click("#tab-checker");
+  assert.deepEqual(await shown(), [false, true]);
+  await page.keyboard.press("ArrowLeft");
+  assert.deepEqual(await shown(), [true, false]);
+  assert.equal(await page.evaluate(() => document.activeElement!.id), "tab-live");
+  await page.click("#probe-link");
+  assert.deepEqual(await shown(), [false, true]);
+  assert.equal(new URL(page.url()).hash, "#checker");
+  await page.waitForFunction(() => document.getElementById("proof-card")!.getBoundingClientRect().top < 100);
+  await page.waitForFunction(() => !(document.getElementById("run") as HTMLButtonElement).disabled);
+  await page.evaluate(() => document.getElementById("run")!.click());
+  assert.deepEqual(await shown(), [true, false], "Run opens the replay");
+  // From another page, for example a link on /judges.
+  await page.goto(`${base}judges`, { waitUntil: "domcontentloaded" });
+  await page.click('.quick a[href="./#checker"]');
+  await page.waitForFunction(() => document.getElementById("checker")?.hidden === false);
+  assert.equal(await page.isVisible("#probe-id"), true);
+  await page.context().close();
+});
+
+test("the Phoenix chart is drawn from the 10% cap run", async () => {
   const capped = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "outside-capped-replay.json"), "utf8")) as {
     results: { copy: string; payout?: string }[];
     summary: { upstream: { xlmLost: string }; pawl: { refused: number } };
@@ -206,44 +263,25 @@ test("the hero: three things on the left, sans type, a white pill, and the chart
   const page = await open(1440, 900);
   await page.goto(base, { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#chart-plot svg");
-  const h = await page.evaluate(() => {
-    const copy = document.querySelector(".hero-copy")!;
-    const run = getComputedStyle(document.getElementById("run")!);
-    return {
-      kids: [...copy.children].map((e) => e.tagName.toLowerCase() + (e.className ? "." + e.className : "")),
-      h1: document.getElementById("h1")!.textContent,
-      fonts: ["#h1", ".sub", "#run", ".nav-links a"].map((sel) => getComputedStyle(document.querySelector(sel)!).fontFamily),
-      runBg: run.backgroundColor,
-      runColor: run.color,
-      bg: getComputedStyle(document.body).backgroundColor,
-      chartText: document.getElementById("chart-plot")!.textContent,
-      paths: document.querySelectorAll("#chart-plot path.line").length,
-    };
-  });
-  assert.deepEqual(h.kids, ["h1", "p.sub", "div.actions"]);
-  assert.equal(h.h1, "A 5-line swap guard for Soroban pools.");
-  for (const f of h.fonts) assert.match(f, /^"IBM Plex Sans"/);
-  assert.equal(h.bg, "rgb(0, 0, 0)");
-  assert.equal(h.runBg, "rgb(255, 255, 255)");
-  assert.equal(h.runColor, "rgb(0, 0, 0)");
-  assert.equal(h.paths, 2);
+  const text = (await page.textContent("#chart-plot")) ?? "";
+  assert.equal(await page.locator("#chart-plot path.line").count(), 2);
   // The total on the chart is the recorded loss, and the sum of the 20 recorded payouts.
   const sum = capped.results.filter((r) => r.copy === "upstream").reduce((t, r) => t + BigInt(r.payout ?? "0"), 0n);
   assert.equal(sum.toString(), capped.summary.upstream.xlmLost);
-  assert.match(h.chartText ?? "", /623\.1105179 XLM/);
-  assert.match(h.chartText ?? "", /0\.0000000 XLM/);
-  assert.match(h.chartText ?? "", new RegExp(`${capped.summary.pawl.refused} of 20 refused #333`));
+  assert.match(text, /623\.1105179 XLM/);
+  assert.match(text, /0\.0000000 XLM/);
+  assert.match(text, new RegExp(`${capped.summary.pawl.refused} of 20 refused #333`));
   await page.context().close();
 });
 
-test("the hero lead says the drain, the guard and the probe, and a Watch 1:18 demo link points at the video", async () => {
+test("the hero lead names the drain, the guard and the probe, and a Watch 1:18 demo link points at the video", async () => {
   const page = await open(1440, 900);
   await page.goto(base, { waitUntil: "domcontentloaded" });
   const h = await page.evaluate(() => {
     const demo = document.getElementById("demo-link") as HTMLAnchorElement;
     return { sub: document.querySelector(".sub")!.textContent, demo: demo.textContent, href: demo.href, rel: demo.rel, inHero: !!document.querySelector(".hero .actions #demo-link") };
   });
-  assert.equal(h.sub, "Six Aquarius pools lost about $119,600 on 6 Dec 2026 to deposits that never arrived. This crate cancels a swap like that, and a live probe checks a token before you list it.");
+  assert.equal(h.sub, "Aquarius pools lost about $119.6K on 6 Dec to deposits that never arrived; pawl_guard cancels a swap like that in 5 lines of Soroban, and pawl-check probes a live token before you list it.");
   assert.equal(h.demo, "Watch 1:18 demo");
   assert.equal(h.href, "https://youtu.be/ffYErOgxHWE");
   assert.match(h.rel, /noopener/);
@@ -285,7 +323,7 @@ test("the on chain total on the page is the count computed from the data files",
   assert.match(text, new RegExp(`^On chain: ${a.found} of ${counted} transactions recorded in this repository were re-read from Stellar testnet on `));
   assert.match(text, new RegExp(`${a.succeeded} succeeded and ${a.failedOnChain} refused swaps failed on chain by design`));
   assert.match(text, /npm run replay -- --verify$/);
-  assert.equal(await page.evaluate(() => document.getElementById("live")!.contains(document.getElementById("chain-total"))), true);
+  assert.equal(await page.evaluate(() => document.getElementById("proof")!.contains(document.getElementById("chain-total"))), true);
   await page.context().close();
 });
 
@@ -307,55 +345,14 @@ test("the built site ships security headers for Vercel", () => {
   assert.equal(all["Referrer-Policy"], "strict-origin-when-cross-origin");
 });
 
-for (const [w, hgt] of [
-  [390, 844],
-  [1280, 800],
-] as const) {
-  for (const scheme of ["dark", "light"] as const) {
-    test(`the Phoenix chart ends inside the first screen at ${w}x${hgt} ${scheme}, with no console errors or failed requests`, async () => {
-      const page = await open(w, hgt, scheme);
-      const problems: string[] = [];
-      page.on("console", (m) => m.type() === "error" && problems.push(`console: ${m.text()}`));
-      page.on("pageerror", (e) => problems.push(`pageerror: ${String(e)}`));
-      page.on("requestfailed", (r) => problems.push(`failed: ${r.url()}`));
-      page.on("response", (r) => r.status() >= 400 && problems.push(`${r.status()}: ${r.url()}`));
-      await page.goto(base, { waitUntil: "networkidle" });
-      await page.waitForSelector("#chart-plot svg");
-      const m = await page.evaluate(() => {
-        const svg = document.querySelector("#chart-plot svg")!.getBoundingClientRect();
-        const lowest = Math.max(...[...document.querySelectorAll("#chart-plot text")].map((e) => e.getBoundingClientRect().bottom));
-        return { top: svg.top, bottom: svg.bottom, lowest, vh: window.innerHeight, over: document.documentElement.scrollWidth - document.documentElement.clientWidth };
-      });
-      assert.ok(m.top >= 0 && m.bottom <= m.vh && m.lowest <= m.vh, `chart not inside the first screen: ${JSON.stringify(m)}`);
-      assert.equal(m.over, 0);
-      assert.deepEqual(problems, []);
-      await page.context().close();
-    });
-  }
-}
-
-test("dark by default, a saved light theme wins, and the toggle saves the choice", async () => {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });
-  const page = await ctx.newPage();
-  await page.goto(base, { waitUntil: "domcontentloaded" });
-  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(0, 0, 0)", "dark with no saved choice, even on a light system");
-  await page.click("#theme-toggle");
-  assert.equal(await page.evaluate(() => localStorage.getItem("pawl-theme")), "light");
-  await page.reload({ waitUntil: "domcontentloaded" });
-  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(255, 255, 255)", "saved light is kept");
-  await ctx.close();
-});
-
-for (const [w, hgt] of [
-  [390, 844],
-  [1440, 900],
-] as const) {
-  for (const scheme of ["dark", "light"] as const) {
-    test(`no horizontal overflow at ${w}px ${scheme}`, async () => {
-      const page = await open(w, hgt, scheme);
-      await page.goto(base, { waitUntil: "domcontentloaded" });
-      await page.waitForSelector("#chart-plot svg");
+test("no horizontal overflow on either page at 360 to 1440 px, with every detail open", async () => {
+  for (const w of [360, 390, 768, 1024, 1280, 1440]) {
+    for (const where of ["", "judges"]) {
+      const page = await open(w, 900);
+      await page.goto(base + where, { waitUntil: "networkidle" });
       const over = await page.evaluate(() => {
+        for (const d of document.querySelectorAll("details")) d.open = true;
+        document.getElementById("checker")?.removeAttribute("hidden");
         const W = document.documentElement.clientWidth;
         const bad = [...document.querySelectorAll("body *")]
           .filter((e) => {
@@ -365,26 +362,27 @@ for (const [w, hgt] of [
           .map((e) => `${e.tagName}#${e.id}.${String(e.className)}`);
         return { scroll: document.documentElement.scrollWidth, W, bad: bad.slice(0, 5) };
       });
-      assert.equal(over.scroll, over.W, JSON.stringify(over));
-      assert.deepEqual(over.bad, []);
+      assert.equal(over.scroll, over.W, `${w} /${where} ${JSON.stringify(over)}`);
+      assert.deepEqual(over.bad, [], `${w} /${where}`);
       await page.context().close();
-    });
+    }
   }
-}
+});
 
-test("the ordinary pool bar is not green before the run", async () => {
-  for (const scheme of ["light", "dark"] as const) {
-    const page = await open(390, 844, scheme);
-    await page.goto(base, { waitUntil: "domcontentloaded" });
-    const [fill, green] = await page.evaluate(() => {
-      const probe = document.createElement("span");
-      probe.style.color = "var(--verified)";
-      document.body.appendChild(probe);
-      return [getComputedStyle(document.getElementById("plain-fill")!).backgroundColor, getComputedStyle(probe).color];
-    });
-    assert.notEqual(fill, green, `${scheme}: bar is ${fill}`);
-    await page.context().close();
-  }
+test("a new run starts neutral: both pools back at 1,000, no red or teal result until one is in", async () => {
+  const page = await open(390, 844);
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => !(document.getElementById("run") as HTMLButtonElement).disabled);
+  const at = await page.evaluate(() => {
+    document.getElementById("run")!.click();
+    return {
+      nums: ["plain-num", "pawl-num"].map((id) => document.getElementById(id)!.textContent),
+      status: ["plain-status", "pawl-status"].map((id) => document.getElementById(id)!.textContent),
+      results: document.querySelectorAll("#live .pill.ok, #live .pill.bad").length,
+    };
+  });
+  assert.deepEqual(at, { nums: ["1,000.0000000", "1,000.0000000"], status: ["Under attack", "Under attack"], results: 0 });
+  await page.context().close();
 });
 
 test("recorded playback: first refusal in about 3 s, done in under 8 s", async () => {
@@ -393,7 +391,7 @@ test("recorded playback: first refusal in about 3 s, done in under 8 s", async (
   await page.waitForFunction(() => !(document.getElementById("run") as HTMLButtonElement).disabled);
   const t0 = Date.now();
   await page.click("#run");
-  await page.waitForSelector("#pawl-log li.ok-refused", { timeout: 8000 });
+  await page.waitForSelector('#log .cell[data-pool="pawl"][data-state="refused"]', { timeout: 8000 });
   const first = (Date.now() - t0) / 1000;
   await page.waitForFunction(() => /Played back in/.test(document.getElementById("run-status")?.textContent ?? ""), null, { timeout: 10000 });
   const done = (Date.now() - t0) / 1000;
@@ -408,23 +406,23 @@ for (const [w, h] of [
   [390, 844],
   [1280, 900],
 ] as const) {
-  for (const scheme of ["light", "dark"] as const) {
+  {
     for (const phase of ["on load", "after the recorded run"] as const) {
-      test(`axe at ${w}px ${scheme} ${phase}: no serious or critical violations`, async () => {
-        const page = await open(w, h, scheme);
+      test(`axe at ${w}px ${phase}: no serious or critical violations`, async () => {
+        const page = await open(w, h);
         await page.goto(base, { waitUntil: "domcontentloaded" });
         await page.waitForFunction(() => !(document.getElementById("run") as HTMLButtonElement).disabled);
         if (phase === "after the recorded run") {
           await page.click("#run");
           await page.waitForFunction(() => /Played back in/.test(document.getElementById("run-status")?.textContent ?? ""), null, { timeout: 10000 });
-          assert.equal(await page.locator("#plain-log a, #pawl-log a").count(), recorded.attacks.length, "every transaction row has its link");
+          assert.equal(await page.locator("#log a").count(), recorded.attacks.length, "every transaction row has its link");
         }
         await page.addScriptTag({ content: AXE });
         const res = (await page.evaluate(async () => {
           const r = await (window as unknown as { axe: { run: () => Promise<{ violations: { id: string; impact: string; nodes: unknown[] }[] }> } }).axe.run();
           return r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length }));
         })) as { id: string; impact: string; nodes: number }[];
-        console.log(`  axe ${w}px ${scheme} ${phase}: ${res.length === 0 ? "0 violations" : JSON.stringify(res)}`);
+        console.log(`  axe ${w}px ${phase}: ${res.length === 0 ? "0 violations" : JSON.stringify(res)}`);
         const serious = res.filter((v) => v.impact === "serious" || v.impact === "critical");
         assert.deepEqual(serious, []);
         await page.context().close();
@@ -553,8 +551,9 @@ for (const where of ["", "judges"]) {
     const all = recordedTransactions().hashes;
     const r = await runHorizon(page);
     assert.equal(r.state, "pass");
-    assert.match(r.count, new RegExp(`^${all.length} passed, 0 failed, ${all.length} of ${all.length} checked\\. Checked at `));
+    assert.match(r.count, new RegExp(`^${all.length} / ${all.length} verified0 failed, ${all.length} checked\\. Checked at `));
     assert.deepEqual([...asked].sort(), [...all].sort());
+    assert.equal(await page.locator("#horizon .hz-dots i.pass").count(), all.length, "one dot per verified transaction");
     const links = await page.locator("#horizon .hz-list a").evaluateAll((as) => as.map((a) => a.getAttribute("href")!.split("/").pop()!));
     assert.deepEqual(links.sort(), [...all].sort());
     assert.deepEqual(problems, []);
@@ -569,7 +568,7 @@ test("the Horizon check fails on a missing transaction and on one with another r
   await page.goto(base, { waitUntil: "domcontentloaded" });
   const r = await runHorizon(page);
   assert.equal(r.state, "fail");
-  assert.match(r.count, /^178 passed, 2 failed, 180 of 180 checked/);
+  assert.match(r.count, /^178 \/ 180 verified2 failed, 180 checked/);
   const notes = (await page.textContent("#horizon .hz-list")) ?? "";
   assert.match(notes, /not found on Horizon/);
   assert.match(notes, /chain says otherwise/);
@@ -590,6 +589,7 @@ test("the token probe: an Asset Contract and a custom token on mainnet pass, my 
   const problems = watch(page);
   const unknown = await withRecordedRpc(page);
   await page.goto(base, { waitUntil: "networkidle" });
+  await page.click("#probe-link");
   assert.equal(await page.isVisible("#probe-result"), false);
 
   await page.fill("#probe-id", token("USDC", "sac"));
@@ -629,7 +629,7 @@ test("the token probe: an Asset Contract and a custom token on mainnet pass, my 
 test("the token probe says so when the id is wrong or no public RPC answers, and never shows a verdict", async () => {
   const page = await open(1280, 900);
   await page.route(/sorobanrpc\.com|lightsail\.network|gateway\.fm/, (route) => route.abort());
-  await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.goto(`${base}#checker`, { waitUntil: "domcontentloaded" });
   await page.fill("#probe-id", "<img src=x onerror=alert(1)>");
   await page.click("#probe-go");
   assert.deepEqual(await result(page), { state: "invalid", text: "That is not a contract id. It starts with C and has 56 letters and digits." });
@@ -650,6 +650,10 @@ test("the mainnet table lists the 50 scanned tokens, filters by kind and text, a
     await page.check(`input[name="scan-kind"][value="${kind}"]`);
     assert.equal(await visible.count(), scan.tokens.filter((t) => t.kind === kind).length);
   }
+  for (const verdict of ["PASS", "UNKNOWN"]) {
+    await page.check(`input[name="scan-kind"][value="${verdict}"]`);
+    assert.equal(await visible.count(), scan.tokens.filter((t) => t.verdict === verdict).length);
+  }
   await page.check('input[name="scan-kind"][value="all"]');
   await page.fill("#scan-search", "solvbtc");
   assert.equal(await visible.count(), scan.tokens.filter((t) => /solvbtc/i.test(t.symbol)).length);
@@ -657,18 +661,21 @@ test("the mainnet table lists the 50 scanned tokens, filters by kind and text, a
   await visible.first().locator("td").nth(1).click();
   assert.equal(await page.inputValue("#probe-id"), token("SolvBTC", "wasm"));
   assert.equal((await result(page)).state, "PASS");
+  await page.waitForFunction(() => {
+    const r = document.getElementById("probe-form")!.getBoundingClientRect();
+    return r.top > 0 && r.top < window.innerHeight;
+  });
   await page.context().close();
 });
 
-test("/judges answers 200 with the quick start, evidence, cost, snippet and limits, and no errors in both themes", async () => {
+test("/judges answers 200 with the quick start, evidence, cost, snippet and limits, and no errors", async () => {
   const cfg = JSON.parse(fs.readFileSync(path.join(DIST, "vercel.json"), "utf8")) as { rewrites: { source: string; destination: string }[] };
   assert.deepEqual(cfg.rewrites, [{ source: "/judges", destination: "/judges.html" }]);
   const md = fs.readFileSync(path.join(ROOT, "JUDGES.md"), "utf8");
-  for (const [w, scheme] of [
-    [390, "dark"],
-    [1280, "light"],
+  for (const w of [
+    390, 1280,
   ] as const) {
-    const page = await open(w, 900, scheme);
+    const page = await open(w, 900);
     const problems = watch(page);
     const res = await page.goto(`${base}judges`, { waitUntil: "networkidle" });
     assert.equal(res!.status(), 200);

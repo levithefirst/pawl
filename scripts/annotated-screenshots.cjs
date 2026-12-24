@@ -28,6 +28,11 @@ async function annotate(page, items) {
         // Inside the box at its right edge, where the cards and lines are empty.
         left = r.right + sx - 14; shift = true;
         top = it.inside === 'middle' ? r.top + sy + (r.height - h) / 2 : r.top + sy + 12;
+      } else if (it.by) {
+        // Level with this element, but above or below a larger one, so no text is covered.
+        const a = document.querySelector(it.by).getBoundingClientRect();
+        left = r.left + sx - 6;
+        top = it.below ? a.bottom + sy + 10 : a.top + sy - h - 8;
       } else {
         left = it.side === 'right' ? r.right + sx - 6 : r.left + sx - 6; shift = it.side === 'right';
         top = it.below ? r.bottom + sy + 10 : r.top + sy - 40;
@@ -44,48 +49,35 @@ async function shotBetween(page, file, topSel, bottomSel, pad = 50) {
 }
 (async () => {
   const b = await chromium.launch();
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 1000 }, deviceScaleFactor: 2, colorScheme: 'dark', reducedMotion: 'no-preference' });
-  const page = await ctx.newPage();
-  await page.goto('http://127.0.0.1:4173/');
-  await page.waitForFunction(() => !document.getElementById('run').disabled);
-  await page.waitForTimeout(2600); // the hero chart finishes drawing
-  // 1. before: the button is in the hero, the pools are in Live proof right below it.
-  await annotate(page, [
-    { n: 1, sel: '#run', text: 'Press to replay the 7 attacks', rightOf: '#run' },
-    { n: 2, sel: '#pool-plain', text: 'Ordinary pool: 1,000 XLM', below: true },
-    { n: 3, sel: '#pool-pawl', text: 'Pawl pool: the same, plus the guard', below: true },
-  ]);
-  await shotBetween(page, 'annotated-1-before.png', '.chart-head', '.pools', 60);
-  await page.evaluate(() => document.querySelectorAll('.annot').forEach((e) => e.remove()));
-  await page.click('#run');
-  await page.waitForFunction(() => /#100/.test(document.getElementById('pawl-log').textContent || ''));
-  await page.waitForTimeout(600);
-  await page.evaluate(() => {
-    // Freeze the playback for the picture: stop timers by cloning the pools node.
-    const p = document.querySelector('.pools'); p.replaceWith(p.cloneNode(true));
-  });
-  await annotate(page, [
-    { n: 4, sel: '#plain-log', text: 'Lies sent: the reserve is already falling', below: true },
-    { n: 5, sel: '#pawl-log', text: 'Refused in the same transaction (#100)', below: true },
-  ]);
-  await shotBetween(page, 'annotated-2-during.png', '.pools', '.pools', 40);
-  await page.reload();
+  const page = await b.newPage({ viewport: { width: 1280, height: 1000 }, deviceScaleFactor: 2, reducedMotion: 'no-preference' });
+  const clear = () => page.evaluate(() => document.querySelectorAll('.annot').forEach((e) => e.remove()));
+  // During: freeze the real playback after the first refusals by cloning the card.
+  await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
   await page.waitForFunction(() => !document.getElementById('run').disabled);
   await page.click('#run');
-  await page.waitForFunction(() => /^7 drain attempts/.test(document.getElementById('proof-line').textContent || ''), null, { timeout: 30000 });
+  await page.waitForFunction(() => document.querySelectorAll('#log .cell[data-state="paid"]').length >= 3);
+  await page.waitForTimeout(250);
+  await page.evaluate(() => { const c = document.getElementById('proof-card'); c.replaceWith(c.cloneNode(true)); });
+  await page.waitForTimeout(900); // the copy's fade-ins finish
+  await annotate(page, [
+    { n: 1, sel: '#run', text: 'Press to replay the 7 attacks', below: true },
+    { n: 2, sel: '#pool-plain', text: 'Reserve falling', by: '#proof-card' },
+    { n: 3, sel: '#pool-pawl', text: 'Every swap refused', by: '#proof-card' },
+  ]);
+  await page.screenshot({ path: OUT + 'annotated-1-during.png', clip: { x: 0, y: 0, width: 1280, height: 860 } });
+  // After.
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForFunction(() => !document.getElementById('run').disabled);
+  await page.click('#run');
+  await page.waitForFunction(() => /Played back in/.test(document.getElementById('run-status').textContent || ''), null, { timeout: 30000 });
   await page.waitForTimeout(800);
   await annotate(page, [
-    { n: 6, sel: '#vcard-plain', text: 'Drained to 0.0000001 XLM', inside: 'top' },
-    { n: 7, sel: '#vcard-pawl', text: 'Refused 7 of 7', inside: 'top' },
-    { n: 8, sel: '#proof-scope', text: 'What is out of scope, linked', inside: 'middle' },
+    { n: 4, sel: '#pool-plain', text: 'Drained', by: '#proof-card' },
+    { n: 5, sel: '#log li:last-child .cell[data-pool="pawl"]', text: 'Links to the chain', by: '#proof-card', below: true },
   ]);
-  await shotBetween(page, 'annotated-3-after.png', '.verdicts', '#proof-scope', 60);
-  await page.evaluate(() => document.querySelectorAll('.annot').forEach((e) => e.remove()));
-  await page.locator('#limit-fullliar').scrollIntoViewIfNeeded();
-  await annotate(page, [
-    { n: 9, sel: '#limit-fullliar', text: 'The known limit: a coin that lies in balance() too', rightOf: '.limit-run' },
-    { n: 10, sel: '.limit-run', text: 'Shown on testnet, not counted in the Proof Line', rightOf: '.limit-run' },
-  ]);
-  await shotBetween(page, 'annotated-4-limit.png', 'section[aria-labelledby="s7"]', '.limit-run', 60);
+  await page.screenshot({ path: OUT + 'annotated-2-after.png', clip: { x: 0, y: 0, width: 1280, height: 860 } });
+  await clear();
+  await annotate(page, [{ n: 6, sel: '#limit-fullliar', text: 'The known limit, run on testnet, not counted in the Proof Line', by: '#fits', below: true }]);
+  await shotBetween(page, 'annotated-3-limit.png', '#s7', '#fits', 60);
   await b.close();
 })();

@@ -71,46 +71,42 @@ on Stellar testnet. Mainnet is only read.
 
 Video: https://youtu.be/ffYErOgxHWE (1:18 demo)
 
-Four annotated screenshots of the page at 1280 px (dark theme, the recorded
-run, numbered callouts drawn on top by `scripts/annotated-screenshots.cjs`):
+The page at 1280 px, recorded run, with numbered callouts drawn on top by
+`scripts/annotated-screenshots.cjs`. One card holds both live checks: the
+replay ledger and the token probe.
 
-**Before.** (1) the Run the Dec 6 attack button in the hero, left of the
-Phoenix chart; (2) and (3) in the Live proof section below it, both pools start
-at 1,000 XLM, waiting. Between the two, the How it's built strip names the stack.
+**During.** (1) press Run the Dec 6 attack; (2) the unguarded pool's reserve is
+already falling while its swaps land; (3) the guarded pool refuses each swap in
+the same transaction.
 
-<img src="docs/screenshots/annotated-1-before.png" alt="Before the run: the hero with the headline, the Run the Dec 6 attack button and the Phoenix chart, the How it's built strip, then Live proof with both pools at 1,000 XLM, waiting" width="720">
+<img src="docs/screenshots/annotated-1-during.png" alt="During the run: a ledger of the 7 attacks, the unguarded pool paying out and its reserve falling, the guarded pool refusing each one with error 100 or 103" width="720">
 
-**During.** (4) the ordinary pool's reserve is already falling while its
-swaps land; (5) the Pawl pool refuses each swap in the same transaction.
+**After.** (4) the unguarded pool is drained to 0.0000001 XLM and the guarded
+pool refused 7 of 7; (5) every cell links to its transaction.
 
-<img src="docs/screenshots/annotated-2-during.png" alt="During the run: the ordinary pool's reserve falling while its swaps land, the Pawl pool refusing each attack in the same transaction, with error 100 and error 103 for the negative transfer" width="720">
+<img src="docs/screenshots/annotated-2-after.png" alt="After the run: the unguarded pool Drained at 0.0000001 XLM, the guarded pool Refused 7 of 7 at 1,000 XLM, with a transaction link in every cell" width="720">
 
-**After.** (6) the ordinary pool's verdict card says Drained; (7) the Pawl
-pool's says Refused 7 of 7; (8) under the Proof Line, what is out of scope,
-linked to the limit.
+**The limit.** (6) a coin that also lies in `balance()` fools the guard. The
+page shows it on testnet, apart from the Proof Line.
 
-<img src="docs/screenshots/annotated-3-after.png" alt="After the run: the Live proof verdict cards, the ordinary pool drained to 0.0000001 XLM and the Pawl pool refused 7 of 7, with the Proof Line and the out of scope sentence below them" width="720">
+<img src="docs/screenshots/annotated-3-limit.png" alt="The What Pawl cannot catch list with the known limit and its testnet run, beside the CI gate workflow" width="720">
 
-**The limit.** (9) a coin that also lies in `balance()` fools the guard;
-(10) the page shows that limit on testnet, apart from the Proof Line.
+At 390 px the button and both verdicts are in the first screen:
 
-<img src="docs/screenshots/annotated-4-limit.png" alt="The What Pawl cannot catch block: a token that also lies in balance(), and its testnet run" width="720">
+<img src="docs/screenshots/390-before.png" alt="Pawl at 390 px: the headline, the Run the Dec 6 attack button, and the card with the unguarded pool Drained and the guarded pool Refused 7 of 7" width="320">
 
-The page, recorded mode, 390 px wide, dark theme, after pressing the button.
-The first screen is the hero (headline, button and the Phoenix chart); pressing
-the button scrolls down to the Live proof section, which sits below the hero
-and holds the verdicts and both pools, as shown here:
+After a live run on testnet at 1280 px, with the time it took and its ledgers:
 
-<img src="docs/screenshots/390-dark-recorded-after.png" alt="Pawl demo at 390 px, dark theme, after the recorded run: the Live proof section with the ordinary pool Drained and the Pawl pool Refused 7 of 7" width="320">
+<img src="docs/screenshots/1280-live-after.png" alt="Pawl at 1280 px after a live testnet run: 14 new transactions, the unguarded pool drained, the guarded pool refused 7 of 7" width="720">
 
-The page at 1280 px, dark theme, after a live run on testnet (the Live proof
-section, with the time the run took and its ledgers):
+The [judges page](https://getpawl.vercel.app/judges) after its live Horizon
+check, one dot for each of the 180 recorded transactions:
 
-<img src="docs/screenshots/1280-dark-after.png" alt="Pawl demo at 1280 px, dark theme, after a live run: the Live proof section with the Drained and Refused 7 of 7 verdict cards and the Proof Line" width="720">
+<img src="docs/screenshots/1280-judges.png" alt="The judges page: the timed quick start beside the Horizon check reading 180 / 180 verified" width="720">
 
-All screenshots (390 and 1280, light and dark, before and after, live and
-recorded, plus a full page picture of the recorded page) are in
-[docs/screenshots](docs/screenshots). `scripts/screenshots.cjs` retakes them.
+All screenshots (390 and 1280, before and after, live and recorded, full pages,
+the judges page and the probe) are in [docs/screenshots](docs/screenshots).
+`scripts/screenshots.cjs` retakes them.
 
 Two ways to run the page:
 
@@ -660,8 +656,7 @@ Every command is in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 | Playwright | 1.63.0 (tests only) |
 | axe-core | 4.14.1 (tests only) |
 
-The page uses IBM Plex Sans and IBM Plex Mono, self hosted (SIL Open Font
-License).
+The page uses Geist and JetBrains Mono, self hosted (SIL Open Font License).
 
 ## 15. Built during Full Orbit
 

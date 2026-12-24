@@ -1,16 +1,8 @@
-# AGENTS.md
+# Development
 
-Notes for anyone (person or coding agent) working in this repo.
-
-## Hard rules
-
-- Stellar TESTNET only. Network passphrase `Test SDF Network ; September 2015`. Never mainnet, never a mainnet key.
-- The only secrets are throwaway testnet keys in `.env.testnet` (gitignored, mode 0600). `npm run setup` creates them.
-- No em dashes or en dashes in any file. `npm run check:dashes` (also in CI) fails on any.
-- Never invent a hash, contract id, number or test result. Every number shown must come from a real run (`data/*.json`).
-- The pools and coin are replicas of a bug TYPE. Do not call them the real contracts, and do not call the checker a guarantee.
-- Contract code does not use the real names of the affected projects.
-- Do not add wallet connect, login, payments, a token, a database or a hosted deployment.
+How to build, test and run everything in this repository. Stellar testnet only
+for anything that sends a transaction; the checker also reads mainnet, and only
+reads it.
 
 ## Pinned versions
 
@@ -56,10 +48,11 @@ for your platform.
 | `npm run wasm:check` | Build the contracts and check the bytes equal `wasm/` (CI runs it) |
 | `npm run wasm:pin` | Build the contracts and rewrite `wasm/` and its manifest. Run after changing any contract or crate source |
 | `npm run replay` | Send the 7 attacks at both pools (14 transactions), print hashes and the Proof Line, plus one separate FullLiar transaction against the Pawl copy (the known limit, not in the Proof Line). Writes `data/replay-results.json`. A ledger closes about every 5 s, so a run takes 13 s to 18 s |
-| `npm run replay -- --verify` | Re-read the 14 transactions, the known limit transaction and the outside proof (14 more, plus both Phoenix pools' code) and the 10% spread cap run (40 more, plus both pools' code) from the chain and check them. Writes `out/replay-verify.json` (gitignored), so the tree stays clean; add `--save` to update the committed `data/replay-verify.json` |
+| `npm run replay -- --verify` | Re-read the 14 transactions, the known limit transaction and the outside proof (14 more, plus both Phoenix pools' code) and the 10% spread cap run (40 more, plus both pools' code) from the chain and check them. Writes `out/replay-verify.json` (gitignored), so the tree stays clean; add `--save` to update the committed `data/replay-verify.json`. Ends with `VERIFY OK (180/180)`, or `VERIFY FAILED` and exit code 1 on any missing transaction or mismatch |
+| `npm run scan:mainnet` | Run pawl-check on 50 real mainnet tokens, read only (public RPC reads and simulations, no key). Writes `data/pawl-check-mainnet.json`. About 80 s |
 | `npm run extend` | Extend every contract instance, WASM and LIAR storage entry to the network's maximum TTL, print the new expiry |
 | `npm run reset` | Re-seed all three pools to 1,000 LIAR and 1,000 XLM (clears the FullLiar phantom balance first) |
-| `npm run pawl-check -- <contract id>` | Probe a token. Exit 0 PASS, 2 SUSPECT, 3 UNKNOWN |
+| `npm run pawl-check -- <contract id>` | Probe a token on testnet, or on mainnet with `--network mainnet` (read only). Exit 0 PASS, 2 SUSPECT, 3 UNKNOWN |
 | `npm run check:fixtures` | Run pawl-check on the test tokens, LIAR and XLM. Writes `data/pawl-check-results.txt` |
 | `npm run test:e2e` | Build the page, then browser tests (Playwright, axe) and server guard rail tests |
 | `npm run demo` | One command live demo: builds the page and serves it with the run server on http://127.0.0.1:8787 |
@@ -86,21 +79,3 @@ If anything has expired (testnet entries archive after their TTL, and SDF resets
 | `PAWL_ENV_FILE` | `.env.testnet` | path of the throwaway key file (the server tests use a temporary one) |
 
 `pawl-check` also takes `--rpc <url>`.
-
-## Layout
-
-- `crates/pawl_guard`: the guard (`measured_transfer_in`, `checked_transfer_out`, `checked_transfer_out_received`).
-- `crates/pool_core`, `crates/pool_math`: shared pool logic and constant product math.
-- `contracts/liar_token`: test coin that can lie per sender (Phantom, Short, Skim, Misdirected, FullLiar, NegativeTransfer, BurnOnReceive).
-- `contracts/pool_plain`, `contracts/pool_pawl`: the same pool without and with the guard.
-- `contracts/pawl_probe`: measures a transfer for `pawl-check`.
-- `crates/attack_tests`: Rust tests for attacks, edge cases and the README snippet.
-- `scripts/`: setup, replay, reset, verify. `cli/`: `pawl-check`. `web/`: the demo page and its local server.
-- `examples/soroswap-pair`: the payout check patch for the Soroswap core pair, with `run.sh` and its own CI job.
-- `examples/phoenix-pool`: the outside proof, the Pawl guard patched into Phoenix's pool (GPL-3.0), with the attack tests, `run.sh` and its own CI job.
-- `wasm/`: the prebuilt contract WASM that setup deploys, with a sha256 manifest of the sources.
-- `data/`: real outputs from testnet runs. `docs/THEME.md`: the page design spec.
-
-## Known limit
-
-A coin in FullLiar mode also lies in `balance()`, so the guard's balance check cannot catch it. This is tested (`full_liar_fools_balance_check`) and must stay stated on the page and in docs. The replay shows it on testnet against the Pawl copy pool. An outgoing coin that lies in `balance()` fools the receiver check the same way.

@@ -289,7 +289,7 @@ and replay wait on the network more than on your machine.
 
 1. Install Rust 1.97.0 with `wasm32v1-none`, Stellar CLI 30.0.1 and Node 22.12
    or newer. The exact commands (the same ones CI uses) are in
-   [AGENTS.md](AGENTS.md#install-the-toolchain-linux-x86_64-the-same-commands-ci-uses).
+   [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#install-the-toolchain-linux-x86_64-the-same-commands-ci-uses).
    `stellar --version` should print `stellar 30.0.1`.
 2. `npm ci`
 3. `npm run setup`: makes throwaway testnet keys in `.env.testnet`, funds them
@@ -561,11 +561,10 @@ The receiver check alone adds 103,245 CPU instructions and 19,033 bytes, so
 | `cli/` | pawl-check |
 | `web/` | The demo page and its local run server |
 | `data/` | Real outputs of testnet runs |
-| `docs/` | COST, INTEGRATE, PAWL-CHECK, THEME, screenshots |
+| `docs/` | COST, DEVELOPMENT, INTEGRATE, PAWL-CHECK, screenshots |
 | `examples/` | The Soroswap core pair payout check patch (Rust 1.76.0) and the Phoenix pool guard patch (Rust 1.81.0), each with tests, `run.sh` and its own CI job |
 
-Every command and the rules for working in this repo are in
-[AGENTS.md](AGENTS.md).
+Every command is in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 | Environment variable | Default | Used by |
 |---|---|---|

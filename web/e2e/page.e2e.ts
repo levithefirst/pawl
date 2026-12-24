@@ -254,7 +254,7 @@ test("the hero lead is one sentence, and a Watch 1:18 demo link points at the vi
 test("How it's built names the real stack, and the names match the repo", async () => {
   const cargo = fs.readFileSync(path.join(ROOT, "Cargo.toml"), "utf8");
   assert.match(cargo, /soroban-sdk = "=30\.0\.0"/);
-  assert.match(fs.readFileSync(path.join(ROOT, "AGENTS.md"), "utf8"), /wasm32v1-none/);
+  assert.match(fs.readFileSync(path.join(ROOT, "docs", "DEVELOPMENT.md"), "utf8"), /wasm32v1-none/);
   assert.match(fs.readFileSync(path.join(ROOT, "crates", "pawl_guard", "src", "lib.rs"), "utf8"), /token::Client::new/);
   const page = await open(1440, 900);
   await page.goto(base, { waitUntil: "domcontentloaded" });
@@ -293,7 +293,7 @@ test("one canonical address, https://getpawl.vercel.app, and no stale one", asyn
   const html = fs.readFileSync(path.join(ROOT, "web", "dist", "index.html"), "utf8");
   assert.match(html, /<link rel="canonical" href="https:\/\/getpawl\.vercel\.app\/"/);
   assert.match(html, /<meta property="og:url" content="https:\/\/getpawl\.vercel\.app\/"/);
-  for (const f of ["web/dist/index.html", "README.md", "AGENTS.md", "docs/INTEGRATE.md", "docs/THEME.md"]) {
+  for (const f of ["web/dist/index.html", "README.md", "docs/DEVELOPMENT.md", "docs/INTEGRATE.md"]) {
     assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), "utf8"), /pawl-rho/, `${f} has the old address`);
   }
   assert.match(fs.readFileSync(path.join(ROOT, "README.md"), "utf8"), /https:\/\/getpawl\.vercel\.app/);

@@ -66,7 +66,11 @@ async function horizonTx(hash: string): Promise<"missing" | "ok" | "failed"> {
   for (let attempt = 0; attempt < 4; attempt++) {
     const r = await fetch(`${HORIZON_URL}/transactions/${hash}`);
     if (r.status === 404) return "missing";
-    if (r.ok) return ((await r.json()) as { successful?: boolean }).successful ? "ok" : "failed";
+    if (r.ok) {
+      const tx = (await r.json()) as { hash?: string; successful?: boolean };
+      if (tx.hash !== hash) throw new Error(`Horizon answered with a different transaction (${tx.hash}) for ${hash}`);
+      return tx.successful ? "ok" : "failed";
+    }
     await new Promise((res) => setTimeout(res, 800 * (attempt + 1)));
   }
   throw new Error(`Horizon did not answer for ${hash}`);
@@ -99,3 +103,14 @@ export async function verifyAllRecorded(dataDir: string = DATA_DIR, concurrency 
 
 /** True when every recorded transaction exists and exactly the refused ones failed. */
 export const allRecordedOk = (a: AllRecorded): boolean => a.found === a.total && a.missing.length === 0 && a.failedOnChain === a.expectedFailed;
+
+/** The last line `npm run replay -- --verify` prints. `otherProblems` counts per run checks that did not match the files. */
+export function verdictLine(a: AllRecorded, otherProblems: number): { ok: boolean; line: string } {
+  if (allRecordedOk(a) && otherProblems === 0) return { ok: true, line: `VERIFY OK (${a.found}/${a.total})` };
+  const why = [
+    a.missing.length > 0 && `${a.missing.length} missing on chain`,
+    a.failedOnChain !== a.expectedFailed && `${a.failedOnChain} failed on chain but ${a.expectedFailed} are recorded as refused`,
+    otherProblems > 0 && `${otherProblems} do not match the recorded result`,
+  ].filter(Boolean);
+  return { ok: false, line: `VERIFY FAILED (${a.found}/${a.total}): ${why.join("; ")}` };
+}

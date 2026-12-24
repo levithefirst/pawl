@@ -16,7 +16,7 @@ import { loadAccounts } from "./lib/keys.ts";
 import { formatCoins } from "./lib/summary.ts";
 import { verifyKnownLimit, verifyResults } from "./lib/verify.ts";
 import { verifyOutside } from "./outside.ts";
-import { allRecordedOk, verifyAllRecorded } from "./lib/recorded-txs.ts";
+import { verdictLine, verifyAllRecorded } from "./lib/recorded-txs.ts";
 import { OUTSIDE_CAPPED_RESULTS_FILE, OUTSIDE_RESULTS_FILE, type OutsideReplay } from "./lib/outside.ts";
 
 const POOL_LABEL = { plain: "Ordinary pool", pawl: "Pawl pool    " } as const;
@@ -149,7 +149,10 @@ async function verify(): Promise<void> {
     ) + "\n",
   );
   console.log(`Wrote ${path.relative(ROOT, target)}.${target === VERIFY_FILE ? "" : " (Add --save to update the committed data/replay-verify.json.)"}`);
-  if (!allRecordedOk(allRecorded) || bad > 0 || (limitLine && !limitLine.ok) || (outside && outside.matched !== outside.total) || (outsideCapped && outsideCapped.matched !== outsideCapped.total)) process.exit(1);
+  const mismatches = bad + (limitLine && !limitLine.ok ? 1 : 0) + (outside ? outside.total - outside.matched : 0) + (outsideCapped ? outsideCapped.total - outsideCapped.matched : 0);
+  const verdict = verdictLine(allRecorded, mismatches);
+  console.log(`\n${verdict.line}`);
+  if (!verdict.ok) process.exit(1);
 }
 
 const main = process.argv.includes("--verify") ? verify : replay;

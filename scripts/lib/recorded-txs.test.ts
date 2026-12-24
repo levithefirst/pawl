@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { DATA_DIR } from "./config.ts";
-import { PROOF_FILES, allRecordedOk, recordedTransactions } from "./recorded-txs.ts";
+import { PROOF_FILES, allRecordedOk, recordedTransactions, verdictLine } from "./recorded-txs.ts";
 
 test("the recorded transaction list is unique, hex, and matches the committed verify file", () => {
   const { hashes, expectedFailed } = recordedTransactions();
@@ -34,4 +34,12 @@ test("allRecordedOk needs every hash found and exactly the refused swaps failed"
   assert.equal(allRecordedOk(base), true);
   assert.equal(allRecordedOk({ ...base, found: 2, missing: ["a"] }), false);
   assert.equal(allRecordedOk({ ...base, failedOnChain: 2, succeeded: 1 }), false);
+});
+
+test("the final verify line says OK only when every transaction is found and matches", () => {
+  const good = { total: 3, found: 3, succeeded: 2, failedOnChain: 1, expectedFailed: 1, missing: [], checkedAt: "" };
+  assert.deepEqual(verdictLine(good, 0), { ok: true, line: "VERIFY OK (3/3)" });
+  assert.deepEqual(verdictLine({ ...good, found: 2, missing: ["ab"] }, 0), { ok: false, line: "VERIFY FAILED (2/3): 1 missing on chain" });
+  assert.equal(verdictLine(good, 1).line, "VERIFY FAILED (3/3): 1 do not match the recorded result");
+  assert.equal(verdictLine({ ...good, failedOnChain: 0 }, 0).ok, false);
 });

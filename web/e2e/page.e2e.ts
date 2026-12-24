@@ -274,7 +274,7 @@ test("the Phoenix chart is drawn from the 10% cap run", async () => {
   await page.context().close();
 });
 
-test("the hero lead names the drain, the guard and the probe, and a Watch 1:18 demo link points at the video", async () => {
+test("the hero lead names the drain, the guard and the probe, and a Watch 1:24 demo link points at the video", async () => {
   const page = await open(1440, 900);
   await page.goto(base, { waitUntil: "domcontentloaded" });
   const h = await page.evaluate(() => {
@@ -282,8 +282,8 @@ test("the hero lead names the drain, the guard and the probe, and a Watch 1:18 d
     return { sub: document.querySelector(".sub")!.textContent, demo: demo.textContent, href: demo.href, rel: demo.rel, inHero: !!document.querySelector(".hero .actions #demo-link") };
   });
   assert.equal(h.sub, "Aquarius pools lost about $119.6K on 6 Dec to deposits that never arrived; pawl_guard cancels a swap like that in 5 lines of Soroban, and pawl-check probes a live token before you list it.");
-  assert.equal(h.demo, "Watch 1:18 demo");
-  assert.equal(h.href, "https://youtu.be/ffYErOgxHWE");
+  assert.equal(h.demo, "Watch 1:24 demo");
+  assert.equal(h.href, "https://youtu.be/oacKpkmBTpM");
   assert.match(h.rel, /noopener/);
   assert.equal(h.inHero, true);
   await page.context().close();

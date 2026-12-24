@@ -69,7 +69,7 @@ on Stellar testnet. Mainnet is only read.
 
 ## 1. Watch it
 
-Video: https://youtu.be/ffYErOgxHWE (1:18 demo)
+Video: https://youtu.be/oacKpkmBTpM (1:24 demo)
 
 The page at 1280 px, recorded run, with numbered callouts drawn on top by
 `scripts/annotated-screenshots.cjs`. One card holds both live checks: the

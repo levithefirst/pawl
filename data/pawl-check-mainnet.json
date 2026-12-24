@@ -1,0 +1,1019 @@
+{
+  "kind": "pawl-check mainnet scan",
+  "network": "mainnet",
+  "scannedAt": "2026-12-24T12:13:19.046Z",
+  "readOnly": "RPC reads and simulations only. Nothing was signed or sent on mainnet.",
+  "method": "Transfer events in 60 samples of up to 1,000 events, evenly spaced over ledgers 66043819 to 66164356, plus every contract on the Soroswap mainnet token list and every token and share token on the Aquarius pool list. Every custom WASM contract that exports transfer and balance (one per different WASM for pool share tokens), then the busiest Stellar Asset Contracts, 50 in all. Each checked with pawl-check through the public router CBZV3HBP672BV7FF3ZILVT4CNPW3N5V2WTJ2LAGOAYW5R7L2D5SLUDFZ.",
+  "sources": {
+    "rpc": [
+      "https://mainnet.sorobanrpc.com",
+      "https://rpc.lightsail.network",
+      "https://soroban-rpc.mainnet.stellar.gateway.fm"
+    ],
+    "tokenList": "https://raw.githubusercontent.com/soroswap/token-list/main/tokenList.json",
+    "poolList": "https://amm-api.aqua.network/pools/"
+  },
+  "sampled": {
+    "events": 60000,
+    "contracts": 1622,
+    "wasmTokens": 350,
+    "differentWasm": 16,
+    "stellarAssetContracts": 327
+  },
+  "summary": {
+    "tokens": 50,
+    "sac": {
+      "PASS": 25,
+      "UNKNOWN": 0,
+      "SUSPECT": 0
+    },
+    "wasm": {
+      "PASS": 21,
+      "UNKNOWN": 4,
+      "SUSPECT": 0
+    }
+  },
+  "tokens": [
+    {
+      "contract": "CBIJBDNZNF4X35BJ4FFZWCDBSCKOP5NB4PLG4SNENRMLAPYG4P5FM6VN",
+      "symbol": "SolvBTC",
+      "decimals": 8,
+      "kind": "wasm",
+      "wasmHash": "f11078394fd06b3992b4274611a7c47809707bdce61254cffa6dd40fcaad364f",
+      "exports": 36,
+      "sampledTransfers": 57,
+      "foundOn": [
+        "transfer events",
+        "Aquarius pool"
+      ],
+      "holder": "GCJJNGO4ZLLGKBFDPSTEI7NCGA2CWEWRU4D3JZKLXZLH6BKWM23G7ZRK",
+      "verdict": "PASS",
+      "reason": "matched on all 2 probes",
+      "mismatches": [],
+      "probes": [
+        "probe: claimed 0.00000001 SolvBTC, sender down 0.00000001 SolvBTC, receiver up 0.00000001 SolvBTC, event 0.00000001 SolvBTC",
+        "probe: claimed -0.00000001 SolvBTC, the coin refused it (correct)"
+      ],
+      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
+    },
+    {
+      "contract": "CAUP7NFABXE5TJRL3FKTPMWRLC7IAXYDCTHQRFSCLR5TMGKHOOQO772J",
+      "symbol": "xSolvBTC",
+      "decimals": 8,
+      "kind": "wasm",
+      "wasmHash": "f11078394fd06b3992b4274611a7c47809707bdce61254cffa6dd40fcaad364f",
+      "exports": 36,
+      "sampledTransfers": 49,
+      "foundOn": [
+        "transfer events",
+        "Aquarius pool"
+      ],
+      "holder": "GCR6BOWCM73L2BHXU32W4ZEAZK33IH3LNC5H4YUFT5KENAW44AXRH52Z",
+      "verdict": "PASS",
+      "reason": "matched on all 2 probes",
+      "mismatches": [],
+      "probes": [
+        "probe: claimed 0.00000001 xSolvBTC, sender down 0.00000001 xSolvBTC, receiver up 0.00000001 xSolvBTC, event 0.00000001 xSolvBTC",
+        "probe: claimed -0.00000001 xSolvBTC, the coin refused it (correct)"
+      ],
+      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
+    },
+    {
+      "contract": "CA5HX3D47PQZWC2E7VWXCKH4534P2NOJEOIXAWU47MI4QV2FQUYY3FLC",
+      "symbol": "CPAL",
+      "decimals": 7,
+      "kind": "wasm",
+      "wasmHash": "d735c3395f59510172cf5cf838823a1389b97cfec6bf24e580e9bd77d2b3e687",
+      "exports": 29,
+      "sampledTransfers": 1,
+      "foundOn": [
+        "transfer events"
+      ],
+      "holder": "CAHCUKBPTW5DR5RNXOHCTJD5U76A6EEZXYZAQFRQEEQRXQ3CRUZ6Z3MO",
+      "verdict": "PASS",
+      "reason": "matched on all 4 probes",
+      "mismatches": [],
+      "probes": [
+        "probe: claimed 1 CPAL, sender down 1 CPAL, receiver up 1 CPAL, event 1 CPAL",
+        "probe: claimed 0.0000001 CPAL, sender down 0.0000001 CPAL, receiver up 0.0000001 CPAL, event 0.0000001 CPAL",
+        "probe: claimed 100 CPAL, sender down 100 CPAL, receiver up 100 CPAL, event 100 CPAL",
+        "probe: claimed -0.0000001 CPAL, the coin refused it (correct)"
+      ],
+      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
+    },
+    {
+      "contract": "CDQMIKIHKA5UY3FQJ2UDTLNX3GOPD3GPNZWSPTOBVOHEUMQJQXOPC7Y3",
+      "symbol": "CPAL",
+      "decimals": 7,
+      "kind": "wasm",
+      "wasmHash": "d735c3395f59510172cf5cf838823a1389b97cfec6bf24e580e9bd77d2b3e687",
+      "exports": 29,
+      "sampledTransfers": 1,
+      "foundOn": [
+        "transfer events"
+      ],
+      "holder": "CAHCUKBPTW5DR5RNXOHCTJD5U76A6EEZXYZAQFRQEEQRXQ3CRUZ6Z3MO",
+      "verdict": "PASS",
+      "reason": "matched on all 4 probes",
+      "mismatches": [],
+      "probes": [
+        "probe: claimed 1 CPAL, sender down 1 CPAL, receiver up 1 CPAL, event 1 CPAL",
+        "probe: claimed 0.0000001 CPAL, sender down 0.0000001 CPAL, receiver up 0.0000001 CPAL, event 0.0000001 CPAL",
+        "probe: claimed 100 CPAL, sender down 100 CPAL, receiver up 100 CPAL, event 100 CPAL",
+        "probe: claimed -0.0000001 CPAL, the coin refused it (correct)"
+      ],
+      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
+    },
+    {
+      "contract": "CA2KG5ZCUZSAHC2MMDSNPRLTFPRAS7OUR5EYNGJW3FHJPLYB3WLO3WQK",
+      "symbol": "POOL",
+      "decimals": 7,
+      "kind": "wasm",
+      "wasmHash": "72eb5d52c532e78ccc6c8a7f8523c458e03764074717172f69c2539e754ce624",
+      "exports": 19,
+      "sampledTransfers": 0,
+      "foundOn": [
+        "Aquarius pool share"
+      ],
+      "holder": "GBQFLDXBR6KP3ERKQ7BB4AEVFD74VMQDJEVS4W6FUJVX4KHXYWOWSBEX",
+      "verdict": "PASS",
+      "reason": "matched on all 4 probes",
+      "mismatches": [],
+      "probes": [
+        "probe: claimed 1 POOL, sender down 1 POOL, receiver up 1 POOL, event 1 POOL",
+        "probe: claimed 0.0000001 POOL, sender down 0.0000001 POOL, receiver up 0.0000001 POOL, event 0.0000001 POOL",
+        "probe: claimed 100 POOL, sender down 100 POOL, receiver up 100 POOL, event 100 POOL",
+        "probe: claimed -0.0000001 POOL, the coin refused it (correct)"
+      ],
+      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
+    },
+    {
+      "contract": "CA4FTJLFC3H4VX4XPJ2XX4LNIDTUXI2QVQ2LJXLN6BSWBKVRDALBGUYY",
+      "symbol": "LCAT",
+      "decimals": 7,
+      "kind": "wasm",
+      "wasmHash": "bdee9493a0b2389721129295f5cf374637794fd530263a309c29fda315a4420f",
+      "exports": 17,
+      "sampledTransfers": 0,
+      "foundOn": [
+        "Aquarius pool"
+      ],
+      "holder": "CBQG7LCPFRHELR3YZX23O5DHH4E3V4BTQEV624HMNPB4F7JATKQUCXTJ",
+      "verdict": "PASS",
+      "reason": "matched on all 4 probes",
+      "mismatches": [],
+      "probes": [
+        "probe: claimed 1 LCAT, sender down 1 LCAT, receiver up 1 LCAT, event 1 LCAT",
+        "probe: claimed 0.0000001 LCAT, sender down 0.0000001 LCAT, receiver up 0.0000001 LCAT, event 0.0000001 LCAT",
+        "probe: claimed 100 LCAT, sender down 100 LCAT, receiver up 100 LCAT, event 100 LCAT",
+        "probe: claimed -0.0000001 LCAT, the coin refused it (correct)"
+      ],
+      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
+    },
+    {
+      "contract": "CAORLBRN3TX3QPRKHXSLAM5L223TBFK6ZKOZTKPSOKJO3DQBIUOUYJW7",
+      "symbol": "LTRSY",
+      "decimals": 7,
+      "kind": "wasm",
+      "wasmHash": "bdee9493a0b2389721129295f5cf374637794fd530263a309c29fda315a4420f",
+      "exports": 17,
+      "sampledTransfers": 0,
+      "foundOn": [
+        "Aquarius pool"
+      ],
+      "holder": "CAWSR6WIQ7VCCFSBF6IWDQSH55NTGKB4V5DHICR7KNXLNHLSWHXSCV4Q",
+      "verdict": "PASS",
+      "reason": "matched on all 4 probes",
+      "mismatches": [],
+      "probes": [
+        "probe: claimed 1 LTRSY, sender down 1 LTRSY, receiver up 1 LTRSY, event 1 LTRSY",
+        "probe: claimed 0.0000001 LTRSY, sender down 0.0000001 LTRSY, receiver up 0.0000001 LTRSY, event 0.0000001 LTRSY",
+        "probe: claimed 100 LTRSY, sender down 100 LTRSY, receiver up 100 LTRSY, event 100 LTRSY",
+        "probe: claimed -0.0000001 LTRSY, the coin refused it (correct)"
+      ],
+      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
+    },
+    {
+      "contract": "CAQYPRTX2E6H6BM57QRBYZWP667FPDYDUHMOQXGXM2HA64KO6AISRFEK",
+      "symbol": "JQQQ",
+      "decimals": 18,
+      "kind": "wasm",
+      "wasmHash": "252277a5c09b67cc62881b02d0ba34558787dda240004fc1c7d0acf89b23bb95",
+      "exports": 35,
+      "sampledTransfers": 0,
+      "foundOn": [
+        "Soroswap token list"
+      ],
+      "verdict": "UNKNOWN",
+      "reason": "found no funded account holding this coin; pass --holder <address>",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "The check could not measure a transfer, so it makes no claim. Unknown means not checked, not bad."
+    },
+    {
+      "contract": "CB7OOP3VSAWBZOOTOG2YEFANVU45GVWYUUM5HI32DKLHVKUDOFVQ37XP",
+      "symbol": "XRP",
+      "decimals": 6,
+      "kind": "wasm",
+      "wasmHash": "e2ba4ea96531887b012074404c7302fb5ba0933a4de0e911e87186f79662ddc1",
+      "exports": 35,
+      "sampledTransfers": 0,
+      "foundOn": [
+        "Aquarius pool"
+      ],
+      "holder": "CAKJKVAJJQEVFPBTWG5IQ4WJHL5AE27RYYIVFBYJXW5HVE4A7UDJZ6UH",
+      "verdict": "PASS",
+      "reason": "matched on all 4 probes",
+      "mismatches": [],
+      "probes": [
+        "probe: claimed 1 XRP, sender down 1 XRP, receiver up 1 XRP, event 1 XRP",
+        "probe: claimed 0.000001 XRP, sender down 0.000001 XRP, receiver up 0.000001 XRP, event 0.000001 XRP",
+        "probe: claimed 100 XRP, sender down 100 XRP, receiver up 100 XRP, event 100 XRP",
+        "probe: claimed -0.000001 XRP, the coin refused it (correct)"
+      ],
+      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
+    },
+    {
+      "contract": "CBAPZAZNNB4X3VPXV2LYA5RMV7XHXIVREES2GG7R5GUXDZ4R4CKOY4EU",
+      "symbol": "HITZ",
+      "decimals": 7,
+      "kind": "wasm",
+      "wasmHash": "af53185dfc0e73a4502425d30cea74487ee4bf4d23fcabd32c5f1013626c5d2d",
+      "exports": 36,
+      "sampledTransfers": 0,
+      "foundOn": [
+        "Soroswap token list",
+        "Aquarius pool"
+      ],
+      "verdict": "UNKNOWN",
+      "reason": "found no funded account holding this coin; pass --holder <address>",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "The check could not measure a transfer, so it makes no claim. Unknown means not checked, not bad."
+    },
+    {
+      "contract": "CBHOBXBRHW2ZWEP6LKNECRIQFR5SF3KQ6XUHFWHG3JVXM5PSTJHWBKPQ",
+      "symbol": "STROOPY",
+      "decimals": 7,
+      "kind": "wasm",
+      "wasmHash": "bdee9493a0b2389721129295f5cf374637794fd530263a309c29fda315a4420f",
+      "exports": 17,
+      "sampledTransfers": 0,
+      "foundOn": [
+        "Aquarius pool"
+      ],
+      "holder": "CBN5TT6BUFISJTSST2TXPD2H37H7I7KHFUX6MLQVGUK2PMX6VO6B24B4",
+      "verdict": "PASS",
+      "reason": "matched on all 4 probes",
+      "mismatches": [],
+      "probes": [
+        "probe: claimed 1 STROOPY, sender down 1 STROOPY, receiver up 1 STROOPY, event 1 STROOPY",
+        "probe: claimed 0.0000001 STROOPY, sender down 0.0000001 STROOPY, receiver up 0.0000001 STROOPY, event 0.0000001 STROOPY",
+        "probe: claimed 100 STROOPY, sender down 100 STROOPY, receiver up 100 STROOPY, event 100 STROOPY",
+        "probe: claimed -0.0000001 STROOPY, the coin refused it (correct)"
+      ],
+      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
+    },
+    {
+      "contract": "CBI7UCH5KGSVQRO5H4SUCZUTZABCITZLRHQQZTWL2TK4RZ72TAR6IHRV",
+      "symbol": "deJTRSY",
+      "decimals": 18,
+      "kind": "wasm",
+      "wasmHash": "5afd1577414b3183f73b1bff0b53611ab7ba71fc3948c874e588d56496a1677d",
+      "exports": 32,
+      "sampledTransfers": 0,
+      "foundOn": [
+        "Soroswap token list"
+      ],
+      "holder": "GAZ4HCTWWUAMVV5RXMUARAO3CGJYA77DTKPOXF45BOXSOG6CJ2L4CWIK",
+      "verdict": "PASS",
+      "reason": "matched on all 4 probes",
+      "mismatches": [],
+      "probes": [
+        "probe: claimed 1 deJTRSY, sender down 1 deJTRSY, receiver up 1 deJTRSY, event 1 deJTRSY",
+        "probe: claimed 0.000000000000000001 deJTRSY, sender down 0.000000000000000001 deJTRSY, receiver up 0.000000000000000001 deJTRSY, event 0.000000000000000001 deJTRSY",
+        "probe: claimed 100 deJTRSY, sender down 100 deJTRSY, receiver up 100 deJTRSY, event 100 deJTRSY",
+        "probe: claimed -0.000000000000000001 deJTRSY, the coin refused it (correct)"
+      ],
+      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
+    },
+    {
+      "contract": "CBNT35PZXQBXKCNKPA6AL6TXHANGLAZMPE35TJUPI2BCO7OGHVKW3WYA",
+      "symbol": "HYB",
+      "decimals": 18,
+      "kind": "wasm",
+      "wasmHash": "7e3787a5845781aa1f18664a3a4d40ab6ab7fb3abffbd85895a5efaf196ff423",
+      "exports": 34,
+      "sampledTransfers": 0,
+      "foundOn": [
+        "Soroswap token list"
+      ],
+      "verdict": "UNKNOWN",
+      "reason": "found no funded account holding this coin; pass --holder <address>",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "The check could not measure a transfer, so it makes no claim. Unknown means not checked, not bad."
+    },
+    {
+      "contract": "CBZ4DCE7PYMUTOAKKUTRSUPT3FJFVOWCSKWUM5A72D6SAVMUJE5JN2PJ",
+      "symbol": "USST",
+      "decimals": 18,
+      "kind": "wasm",
+      "wasmHash": "a79347024cd23e83497d24125658b96620762ffde4cdcffd4c994fb180844fec",
+      "exports": 29,
+      "sampledTransfers": 0,
+      "foundOn": [
+        "Soroswap token list",
+        "Aquarius pool"
+      ],
+      "holder": "CCYMZTOJIDZY45XGDBUNRMYUZWBUTNWOAMREAW4JYU7GEKDHLOEOJX25",
+      "verdict": "PASS",
+      "reason": "matched on all 3 probes",
+      "mismatches": [],
+      "probes": [
+        "probe: claimed 1 USST, sender down 1 USST, receiver up 1 USST, event 1 USST",
+        "probe: claimed 0.000000000000000001 USST, sender down 0.000000000000000001 USST, receiver up 0.000000000000000001 USST, event 0.000000000000000001 USST",
+        "probe: claimed -0.000000000000000001 USST, the coin refused it (correct)"
+      ],
+      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
+    },
+    {
+      "contract": "CC2MTI3REEQUMDJYOLQHK4D6GPGSTGPZOWH3G75SECSOTOH7L7GGLG5O",
+      "symbol": "TFW_001",
+      "decimals": 7,
+      "kind": "wasm",
+      "wasmHash": "191a9dcfc76dd609c1e086103756aa79abf9b1ebc02744d4fcb4cc3aa26eb574",
+      "exports": 43,
+      "sampledTransfers": 0,
+      "foundOn": [
+        "Aquarius pool"
+      ],
+      "verdict": "UNKNOWN",
+      "reason": "found no funded account holding this coin; pass --holder <address>",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "The check could not measure a transfer, so it makes no claim. Unknown means not checked, not bad."
+    },
+    {
+      "contract": "CC2RBGYNCFBCVENIDL5BFBWPH4OUZM2UA3OD2K2N54GLMWCC4KWPVAGO",
+      "symbol": "XAUM",
+      "decimals": 9,
+      "kind": "wasm",
+      "wasmHash": "2f91a70d1a90673e280644e0489923858d135dab330fb5ef8e32e64029ecabdd",
+      "exports": 52,
+      "sampledTransfers": 0,
+      "foundOn": [
+        "Soroswap token list",
+        "Aquarius pool"
+      ],
+      "holder": "GB7VKIEKUOIZXIRHEJ3P4DHXTAHDGV2PZQ7232YXJM2ZPDV4DUB6D3UE",
+      "verdict": "PASS",
+      "reason": "matched on all 2 probes",
+      "mismatches": [],
+      "probes": [
+        "probe: claimed 0.000000001 XAUM, sender down 0.000000001 XAUM, receiver up 0.000000001 XAUM, event 0.000000001 XAUM",
+        "probe: claimed -0.000000001 XAUM, the coin refused it (correct)"
+      ],
+      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
+    },
+    {
+      "contract": "CC64WBDGS6QQP22QTTIACYIXT3WF7BBQEYOQPLTP7GTKYY7PZ74QYGSL",
+      "symbol": "deJAAA",
+      "decimals": 18,
+      "kind": "wasm",
+      "wasmHash": "d07941bef95ad91e9e5f64fa1ecfad57ca7aacf1cc3cd0e54f1dfa0859b0f6fb",
+      "exports": 32,
+      "sampledTransfers": 0,
+      "foundOn": [
+        "Soroswap token list"
+      ],
+      "holder": "CD7ZJUQEJODTJXWJMDJRV7UHCANOBX3FC6KXJV3DMIFX3JXUWMF3U3T5",
+      "verdict": "PASS",
+      "reason": "matched on all 4 probes",
+      "mismatches": [],
+      "probes": [
+        "probe: claimed 1 deJAAA, sender down 1 deJAAA, receiver up 1 deJAAA, event 1 deJAAA",
+        "probe: claimed 0.000000000000000001 deJAAA, sender down 0.000000000000000001 deJAAA, receiver up 0.000000000000000001 deJAAA, event 0.000000000000000001 deJAAA",
+        "probe: claimed 100 deJAAA, sender down 100 deJAAA, receiver up 100 deJAAA, event 100 deJAAA",
+        "probe: claimed -0.000000000000000001 deJAAA, the coin refused it (correct)"
+      ],
+      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
+    },
+    {
+      "contract": "CCCWWXJ5XAINL5ONNAKO5ZV7Z346G7S76XHNGACML3PXMTPZ3XD7E2J5",
+      "symbol": "LUMEN",
+      "decimals": 7,
+      "kind": "wasm",
+      "wasmHash": "bdee9493a0b2389721129295f5cf374637794fd530263a309c29fda315a4420f",
+      "exports": 17,
+      "sampledTransfers": 0,
+      "foundOn": [
+        "Aquarius pool"
+      ],
+      "holder": "CDBZ5OVSAA2NAI3D35DVMTBQVBQPXZDLU7IHX7C3WQKK3BAWVU4C63M2",
+      "verdict": "PASS",
+      "reason": "matched on all 4 probes",
+      "mismatches": [],
+      "probes": [
+        "probe: claimed 1 LUMEN, sender down 1 LUMEN, receiver up 1 LUMEN, event 1 LUMEN",
+        "probe: claimed 0.0000001 LUMEN, sender down 0.0000001 LUMEN, receiver up 0.0000001 LUMEN, event 0.0000001 LUMEN",
+        "probe: claimed 100 LUMEN, sender down 100 LUMEN, receiver up 100 LUMEN, event 100 LUMEN",
+        "probe: claimed -0.0000001 LUMEN, the coin refused it (correct)"
+      ],
+      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
+    },
+    {
+      "contract": "CCRTH4IJKVIBU6VQLRHFKDQYWXBEBJJXKDFNWVETLKUJJ7U62HBAZOIH",
+      "symbol": "deHYB",
+      "decimals": 18,
+      "kind": "wasm",
+      "wasmHash": "089b082618c3b6cb734a6cf25d0864bdb7a6a56d18ac2913e380b6666b9e8737",
+      "exports": 34,
+      "sampledTransfers": 0,
+      "foundOn": [
+        "Soroswap token list"
+      ],
+      "holder": "GB2COAFEIA7OEXQ6J762A423EQP7LY635GXGVUK4GDHPU2D2IUTJKPVY",
+      "verdict": "PASS",
+      "reason": "matched on all 4 probes",
+      "mismatches": [],
+      "probes": [
+        "probe: claimed 1 deHYB, sender down 1 deHYB, receiver up 1 deHYB, event 1 deHYB",
+        "probe: claimed 0.000000000000000001 deHYB, sender down 0.000000000000000001 deHYB, receiver up 0.000000000000000001 deHYB, event 0.000000000000000001 deHYB",
+        "probe: claimed 100 deHYB, sender down 100 deHYB, receiver up 100 deHYB, event 100 deHYB",
+        "probe: claimed -0.000000000000000001 deHYB, the coin refused it (correct)"
+      ],
+      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
+    },
+    {
+      "contract": "CCT4ZYIYZ3TUO2AWQFEOFGBZ6HQP3GW5TA37CK7CRZVFRDXYTHTYX7KP",
+      "symbol": "BnUSD",
+      "decimals": 18,
+      "kind": "wasm",
+      "wasmHash": "d695e966cc93b92be0c588a272f2666bb1a6c248f589af4dc4945c706b745c1c",
+      "exports": 19,
+      "sampledTransfers": 0,
+      "foundOn": [
+        "Aquarius pool"
+      ],
+      "holder": "CCI5UGNCHE5PBINLZKSFFCMBUVJYWYDPKDZS54JD6TGJBA7MCG3YXNT5",
+      "verdict": "PASS",
+      "reason": "matched on all 3 probes",
+      "mismatches": [],
+      "probes": [
+        "probe: claimed 1 BnUSD, sender down 1 BnUSD, receiver up 1 BnUSD, event 1 BnUSD",
+        "probe: claimed 0.000000000000000001 BnUSD, sender down 0.000000000000000001 BnUSD, receiver up 0.000000000000000001 BnUSD, event 0.000000000000000001 BnUSD",
+        "probe: claimed -0.000000000000000001 BnUSD, the coin refused it (correct)"
+      ],
+      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
+    },
+    {
+      "contract": "CD5F4U6CI2ROVJFGVX4JPGUOCQW7HUU5YLNDADLI5IC2L53FCGIJD6SE",
+      "symbol": "LUMI",
+      "decimals": 7,
+      "kind": "wasm",
+      "wasmHash": "bdee9493a0b2389721129295f5cf374637794fd530263a309c29fda315a4420f",
+      "exports": 17,
+      "sampledTransfers": 0,
+      "foundOn": [
+        "Aquarius pool"
+      ],
+      "holder": "CCGTSQ3AR4OUYET5WEIGLL5BNYMDFRNTWVCDO2BSW5Q4SYZLRFYSD2BU",
+      "verdict": "PASS",
+      "reason": "matched on all 4 probes",
+      "mismatches": [],
+      "probes": [
+        "probe: claimed 1 LUMI, sender down 1 LUMI, receiver up 1 LUMI, event 1 LUMI",
+        "probe: claimed 0.0000001 LUMI, sender down 0.0000001 LUMI, receiver up 0.0000001 LUMI, event 0.0000001 LUMI",
+        "probe: claimed 100 LUMI, sender down 100 LUMI, receiver up 100 LUMI, event 100 LUMI",
+        "probe: claimed -0.0000001 LUMI, the coin refused it (correct)"
+      ],
+      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
+    },
+    {
+      "contract": "CDDSM2N3TFOTDPHLCAZ6XBIWLR3PVWUSIIS5BJKDLDXALM7ZCE4VJINE",
+      "symbol": "LTEST",
+      "decimals": 7,
+      "kind": "wasm",
+      "wasmHash": "bdee9493a0b2389721129295f5cf374637794fd530263a309c29fda315a4420f",
+      "exports": 17,
+      "sampledTransfers": 0,
+      "foundOn": [
+        "Aquarius pool"
+      ],
+      "holder": "CBZVLHG22HREWQ2UOX3DU6QMFYB4CY4ZIKY7762232ZJTIP2KXISDWNW",
+      "verdict": "PASS",
+      "reason": "matched on all 4 probes",
+      "mismatches": [],
+      "probes": [
+        "probe: claimed 1 LTEST, sender down 1 LTEST, receiver up 1 LTEST, event 1 LTEST",
+        "probe: claimed 0.0000001 LTEST, sender down 0.0000001 LTEST, receiver up 0.0000001 LTEST, event 0.0000001 LTEST",
+        "probe: claimed 100 LTEST, sender down 100 LTEST, receiver up 100 LTEST, event 100 LTEST",
+        "probe: claimed -0.0000001 LTEST, the coin refused it (correct)"
+      ],
+      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
+    },
+    {
+      "contract": "CDMIXFXZM4PV4NQJLRT4QMWMHWSNQHMMHLZND7IUJ7TO7BS66YXAPQ3R",
+      "symbol": "LTFEE",
+      "decimals": 7,
+      "kind": "wasm",
+      "wasmHash": "bdee9493a0b2389721129295f5cf374637794fd530263a309c29fda315a4420f",
+      "exports": 17,
+      "sampledTransfers": 0,
+      "foundOn": [
+        "Aquarius pool"
+      ],
+      "holder": "CCAPNHLK2JLNOJW2TH7ENWFNKEZWK7N6D3C76IKVRXDQ2NG2TTDT3ZPO",
+      "verdict": "PASS",
+      "reason": "matched on all 4 probes",
+      "mismatches": [],
+      "probes": [
+        "probe: claimed 1 LTFEE, sender down 1 LTFEE, receiver up 1 LTFEE, event 1 LTFEE",
+        "probe: claimed 0.0000001 LTFEE, sender down 0.0000001 LTFEE, receiver up 0.0000001 LTFEE, event 0.0000001 LTFEE",
+        "probe: claimed 100 LTFEE, sender down 100 LTFEE, receiver up 100 LTFEE, event 100 LTFEE",
+        "probe: claimed -0.0000001 LTFEE, the coin refused it (correct)"
+      ],
+      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
+    },
+    {
+      "contract": "CDPV3H7C3MR2R4Y4GAEJN4AXXY4LBITRRVE74VSMVCSBWISIU3Q4QTMW",
+      "symbol": "USDC",
+      "decimals": 6,
+      "kind": "wasm",
+      "wasmHash": "71648e1b8ee1231ea03c096257ed3c6d55478effbfab77b8e587a5139ab84cbe",
+      "exports": 28,
+      "sampledTransfers": 0,
+      "foundOn": [
+        "Aquarius pool"
+      ],
+      "holder": "CA262ONRV6P2IZPFVCTQNIU5XZIPZE4RLZNSOVJUNFUWDQR6MBNKS3IB",
+      "verdict": "PASS",
+      "reason": "matched on all 2 probes",
+      "mismatches": [],
+      "probes": [
+        "probe: claimed 0.000001 USDC, sender down 0.000001 USDC, receiver up 0.000001 USDC, event 0.000001 USDC",
+        "probe: claimed -0.000001 USDC, the coin refused it (correct)"
+      ],
+      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
+    },
+    {
+      "contract": "CDYBU45O6BUGGY3HHWNANIQXHGTVSKJA2CKGGOCYPHJGCH4X2VDUOCZY",
+      "symbol": "LCAT",
+      "decimals": 7,
+      "kind": "wasm",
+      "wasmHash": "bdee9493a0b2389721129295f5cf374637794fd530263a309c29fda315a4420f",
+      "exports": 17,
+      "sampledTransfers": 0,
+      "foundOn": [
+        "Aquarius pool"
+      ],
+      "holder": "CA75NYUHBJV72S3CBA7EISFFLMZMG4GXV57KJPKVNAVQIU43NDALU555",
+      "verdict": "PASS",
+      "reason": "matched on all 4 probes",
+      "mismatches": [],
+      "probes": [
+        "probe: claimed 1 LCAT, sender down 1 LCAT, receiver up 1 LCAT, event 1 LCAT",
+        "probe: claimed 0.0000001 LCAT, sender down 0.0000001 LCAT, receiver up 0.0000001 LCAT, event 0.0000001 LCAT",
+        "probe: claimed 100 LCAT, sender down 100 LCAT, receiver up 100 LCAT, event 100 LCAT",
+        "probe: claimed -0.0000001 LCAT, the coin refused it (correct)"
+      ],
+      "explanation": "This is custom code. In every simulated transfer the sender lost, and the receiver gained, exactly the amount claimed, and a negative transfer was refused. That is what it did today, from one holder. It is a screen, not proof."
+    },
+    {
+      "contract": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+      "symbol": "native",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 16796,
+      "foundOn": [
+        "transfer events",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+      "symbol": "USDC",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 6163,
+      "foundOn": [
+        "transfer events",
+        "Soroswap token list",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK",
+      "symbol": "AQUA",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 1327,
+      "foundOn": [
+        "transfer events",
+        "Soroswap token list",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CAAV3AE3VKD2P4TY7LWTQMMJHIJ4WOCZ5ANCIJPC3NRSERKVXNHBU2W7",
+      "symbol": "XRP",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 1132,
+      "foundOn": [
+        "transfer events",
+        "Soroswap token list",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CAESLMGW5LYTIEJI7FJHK6SFSWRELLNVX5Q4WR4UZEALMTRWQDBKDPAG",
+      "symbol": "VELO",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 983,
+      "foundOn": [
+        "transfer events",
+        "Soroswap token list",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CBZVSNVB55ANF24QVJL2K5QCLOAB6XITGTGXYEAF6NPTXYKEJUYQOHFC",
+      "symbol": "yXLM",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 878,
+      "foundOn": [
+        "transfer events",
+        "Soroswap token list",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CAU7TR4L52CSCYOLOPXPJJ7T6EMEXTEE4XKRH2ASY23EFYEMU5WUFYP2",
+      "symbol": "ACT",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 809,
+      "foundOn": [
+        "transfer events",
+        "Soroswap token list",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CCKCKCPHYVXQD4NECBFJTFSCU2AMSJGCNG4O6K4JVRE2BLPR7WNDBQIQ",
+      "symbol": "SHX",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 795,
+      "foundOn": [
+        "transfer events",
+        "Soroswap token list",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CDOFW7HNKLUZRLFZST4EW7V3AV4JI5IHMT6BPXXSY2IEFZ4NE5TWU2P4",
+      "symbol": "yUSDC",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 558,
+      "foundOn": [
+        "transfer events",
+        "Soroswap token list",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CDUYP3U6HGTOBUNQD2WTLWNMNADWMENROKZZIHGEVGKIU3ZUDF42CDOK",
+      "symbol": "EURMTL",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 419,
+      "foundOn": [
+        "transfer events",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CBSYK5KDSEQCPFLVWXIUUIAWINGNQMJIGZURJBR4BVNITPYA2JRTGRPF",
+      "symbol": "LDEX",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 411,
+      "foundOn": [
+        "transfer events"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CBHBD77PWZ3AXPQVYVDBHDKEMVNOR26UZUZHWCB6QC7J5SETQPRUQAS4",
+      "symbol": "SSLX",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 351,
+      "foundOn": [
+        "transfer events",
+        "Soroswap token list",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CC5UXAGZOU27OQBKBYTQMES3NVO6EV6FCMWSNPPHAPIS6S24ENM3C24A",
+      "symbol": "XAU",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 348,
+      "foundOn": [
+        "transfer events",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CBEM2CAIYLM3HBOPU5HLQL7V5BUAKM3N77DYQKX4FNHTQLQUUD2ZFBOX",
+      "symbol": "LIBRE",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 291,
+      "foundOn": [
+        "transfer events",
+        "Soroswap token list",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CDCKFBZYF2AQCSM3JOF2ZM27O3Y6AJAI4OTCQKAFNZ3FHBYUTFOKICIY",
+      "symbol": "XTAR",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 288,
+      "foundOn": [
+        "transfer events",
+        "Soroswap token list",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CCG27OZ5AV4WUXS6XTECWAXEY5UOMEFI2CWFA3LHZGBTLYZWTJF3MJYQ",
+      "symbol": "AFR",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 266,
+      "foundOn": [
+        "transfer events",
+        "Soroswap token list",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV",
+      "symbol": "EURC",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 264,
+      "foundOn": [
+        "transfer events",
+        "Soroswap token list",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CB23WRDQWGSP6YPMY4UV5C4OW5CBTXKYN3XEATG7KJEZCXMJBYEHOUOV",
+      "symbol": "KALE",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 253,
+      "foundOn": [
+        "transfer events",
+        "Soroswap token list",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CAWY2NJVGFNRLA4OSGEKKJSS2JN5RHC4WXFQYPVTJ3QXSOR3AHCSLFBL",
+      "symbol": "DicInu",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 221,
+      "foundOn": [
+        "transfer events"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CAKQOAJY46GIXT36XJXATTBTRERL66LGLPZUWSXODE6D2LPEZYH6TY2C",
+      "symbol": "XPi",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 203,
+      "foundOn": [
+        "transfer events"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR",
+      "symbol": "USTRY",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 184,
+      "foundOn": [
+        "transfer events",
+        "Soroswap token list",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CD2GNQFE3GRUY5LRE5WT26OQIUBUQ5YKRVDRQ3FWCW7A7NZAPPFIHFAY",
+      "symbol": "TZS",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 178,
+      "foundOn": [
+        "transfer events"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CDRHKM4ABKF4IO2E56YCNEZ4TXB2KJQSLCB5DZTBQ425ELRAMW76R36O",
+      "symbol": "LFI",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 150,
+      "foundOn": [
+        "transfer events"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CCJVS6IVXAAXWCMFVK6QLWHZHR4RTVRSEZRQ53GOAEDN3VY2BLPVY72J",
+      "symbol": "SCOP",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 148,
+      "foundOn": [
+        "transfer events",
+        "Soroswap token list",
+        "Aquarius pool"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    },
+    {
+      "contract": "CC6ND3DVRKSSYAZVNRF63XPZUDMPCQPHCMQSTY6FHNM6ZIAAMDOLRENJ",
+      "symbol": "TREAD",
+      "decimals": 7,
+      "kind": "sac",
+      "exports": null,
+      "sampledTransfers": 115,
+      "foundOn": [
+        "transfer events"
+      ],
+      "verdict": "PASS",
+      "reason": "Stellar Asset Contract: built into the protocol, transfer moves exactly the amount.",
+      "mismatches": [],
+      "probes": [],
+      "explanation": "This is a Stellar Asset Contract: the transfer code is built into the network, so it moves exactly what it says. The issuer may still be able to freeze or claw back balances, which this check does not look at."
+    }
+  ]
+}

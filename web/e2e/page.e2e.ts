@@ -21,7 +21,7 @@ const recorded = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "replay-resu
   summary: { proofLine: string; pawlAttempts: number };
   attacks: unknown[];
 };
-const MIME: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+const MIME: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".md": "text/markdown; charset=utf-8" };
 
 let server: http.Server;
 let base = "";
@@ -226,7 +226,7 @@ test("the look: light on any system, Geist and JetBrains Mono, one cobalt action
   assert.equal(h.card, "rgb(255, 255, 255)");
   assert.equal(h.run, "rgb(29, 78, 216)");
   assert.equal(h.toggle, null);
-  assert.deepEqual(h.nav, ["Replay", "Token Probe", "Two DEXs", "Judges", "GitHub"]);
+  assert.deepEqual(h.nav, ["Replay", "Token Probe", "Two DEXs", "SKILL.md", "Judges", "GitHub"]);
   await page.context().close();
 });
 
@@ -335,6 +335,25 @@ test("one canonical address, https://getpawl.vercel.app, and no stale one", asyn
     assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), "utf8"), /pawl-rho/, `${f} has the old address`);
   }
   assert.match(fs.readFileSync(path.join(ROOT, "README.md"), "utf8"), /https:\/\/getpawl\.vercel\.app/);
+});
+
+test("/SKILL.md is served, short, and its workflow is the one this repo runs", async () => {
+  const res = await fetch(`${base}SKILL.md`);
+  assert.equal(res.status, 200);
+  const md = await res.text();
+  assert.ok(Buffer.byteLength(md) < 10_000, "under 10 KB");
+  assert.doesNotMatch(md, /[\u2013\u2014]|@@/);
+  const yaml = /```yaml\n([\s\S]*?)```/.exec(md)![1]!;
+  assert.equal(yaml, fs.readFileSync(path.join(ROOT, ".github", "workflows", "pawl-check.yml"), "utf8"));
+  for (const dir of [ROOT, path.join(ROOT, "web", "dist")]) {
+    const cfg = JSON.parse(fs.readFileSync(path.join(dir, "vercel.json"), "utf8")) as { headers: { source: string; headers: { key: string; value: string }[] }[] };
+    assert.match(cfg.headers.find((h) => h.source === "/SKILL.md")!.headers[0]!.value, /^text\/markdown/);
+  }
+  const page = await open(390, 844);
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  assert.match((await page.textContent("#agent-prompt")) ?? "", /getpawl\.vercel\.app\/SKILL\.md/);
+  assert.equal(await page.locator('#ci a[href="./SKILL.md"]').count(), 1);
+  await page.context().close();
 });
 
 test("the built site ships security headers for Vercel", () => {
@@ -672,7 +691,7 @@ test("/judges puts the attack menu, the refusal, both DEX patches, the probe and
   const page = await open(390, 844);
   await page.goto(`${base}judges`, { waitUntil: "domcontentloaded" });
   const hrefs = await page.$$eval("#shortcuts a", (as) => as.map((a) => a.getAttribute("href")!));
-  assert.equal(hrefs.length, 5);
+  assert.equal(hrefs.length, 6);
   for (const h of hrefs.filter((x) => x.includes("/blob/main/"))) assert.ok(fs.existsSync(path.join(ROOT, h.split("/blob/main/")[1]!)), h);
   assert.ok(hrefs.some((h) => h.includes("soroswap-pair")) && hrefs.some((h) => h.includes("phoenix-pool")));
   assert.match((await page.textContent("#decision")) ?? "", /No model decides.*fixed rule in Rust/);
@@ -682,7 +701,7 @@ test("/judges puts the attack menu, the refusal, both DEX patches, the probe and
 
 test("/judges answers 200 with the quick start, evidence, cost, snippet and limits, and no errors", async () => {
   const cfg = JSON.parse(fs.readFileSync(path.join(DIST, "vercel.json"), "utf8")) as { rewrites: { source: string; destination: string }[] };
-  assert.deepEqual(cfg.rewrites, [{ source: "/judges", destination: "/judges.html" }]);
+  assert.deepEqual(cfg.rewrites, [{ source: "/judges", destination: "/judges.html" }, { source: "/skill.md", destination: "/SKILL.md" }]);
   const md = fs.readFileSync(path.join(ROOT, "JUDGES.md"), "utf8");
   for (const w of [
     390, 1280,

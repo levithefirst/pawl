@@ -458,6 +458,7 @@ async function run(): Promise<void> {
 function renderStatic(): void {
   mountSnippet($("snippet"), $("copy"), extractSnippet(poolPawlSource));
   mountSnippet($("ci-snippet"), $("copy-ci"), $("ci-snippet").textContent!, false);
+  mountSnippet($("agent-prompt"), $("copy-agent"), $("agent-prompt").textContent!, false);
   $("checker-sample").textContent = checkerSample(checkerText, "PhantomTransfer");
   $("checker-table").querySelector("tbody")!.innerHTML = checkerVerdicts(checkerText)
     .map((v) => `<tr><td>${v.name}</td><td class="mono">${v.verdict}</td><td class="mono">${v.exit}</td></tr>`)

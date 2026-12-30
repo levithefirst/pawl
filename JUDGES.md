@@ -8,7 +8,8 @@ with a live check button: https://getpawl.vercel.app/judges
 [the refusal](https://stellar.expert/explorer/testnet/tx/8fefca2f388e4104c9efc4d935428f640230203c81f61bb18eb3ff1028f47b14) on testnet |
 [Soroswap patch](examples/soroswap-pair/pawl-guard-crate.patch) |
 [Phoenix patch](examples/phoenix-pool/pawl-guard-crate.patch) |
-[the token probe](https://getpawl.vercel.app/#checker)
+[the token probe](https://getpawl.vercel.app/#checker) |
+[SKILL.md for coding agents](https://getpawl.vercel.app/SKILL.md)
 
 **No model decides.** The refusal is a fixed rule in Rust, run by Soroban inside the swap: compare the balance before and after, and return an error if they do not match the claim. No AI model, risk score or operator is involved, so the same transfer always gets the same answer.
 

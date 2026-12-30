@@ -1,0 +1,11 @@
+name: pawl-check
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  testnet:
+    uses: levithefirst/pawl/.github/workflows/pawl-check-template.yml@v0.1.0
+    with:
+      token-file: tokens.txt
+      network: testnet
+      allow-unknown: true

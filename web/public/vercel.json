@@ -4,9 +4,22 @@
     {
       "source": "/judges",
       "destination": "/judges.html"
+    },
+    {
+      "source": "/skill.md",
+      "destination": "/SKILL.md"
     }
   ],
   "headers": [
+    {
+      "source": "/SKILL.md",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/markdown; charset=utf-8"
+        }
+      ]
+    },
     {
       "source": "/(.*)",
       "headers": [

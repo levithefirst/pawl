@@ -27,6 +27,7 @@
           <a class="wide" href="#live">Replay</a>
           <a href="#checker">Token Probe</a>
           <a class="wide" href="#dexs">Two DEXs</a>
+          <a class="wide" href="./SKILL.md">SKILL.md</a>
           <a href="./judges">Judges</a>
           <a data-repo href="https://github.com/levithefirst/pawl">GitHub</a>
         </nav>
@@ -337,6 +338,11 @@ jobs:
     with:
       token-file: tokens.txt</pre>
             </div>
+            <div class="card codebox" id="agent" style="margin-top:16px">
+              <div class="codebox-head"><span>Prompt for Claude Code or Cursor</span><button class="btn-quiet" id="copy-agent" type="button">Copy</button></div>
+              <pre class="code" id="agent-prompt" tabindex="0" role="region" aria-label="Prompt for a coding agent" style="white-space:pre-wrap;overflow-wrap:anywhere">Read https://getpawl.vercel.app/SKILL.md and add Pawl to this repo.</pre>
+            </div>
+            <p class="caption">The agent follows <a href="./SKILL.md">SKILL.md</a>: the token check in CI, and the Rust guard if your contract takes deposits.</p>
             <p class="caption">What it runs: <a data-repo href="https://github.com/levithefirst/pawl/blob/main/.github/workflows/pawl-check-template.yml">pawl-check-template.yml</a>. In a terminal, <code>npm run pawl-check -- &lt;id&gt; --network mainnet</code> exits 0 for PASS, 2 for SUSPECT and 3 for UNKNOWN.</p>
             <details class="more">
               <summary>Recorded output for my test tokens</summary>

@@ -32,6 +32,7 @@ Two tools that stop Aquarius-style phantom deposit drains:
 | **The refusal moment:** same lie, two outcomes | Attack 1 [paid by the unguarded pool](https://stellar.expert/explorer/testnet/tx/f1116ada29aa8135b35550dda799c0d777d549f547c8891ae7c77f215e1d3924), [refused by the guarded one](https://stellar.expert/explorer/testnet/tx/8fefca2f388e4104c9efc4d935428f640230203c81f61bb18eb3ff1028f47b14). The 6 Dec method, [refused with #103](https://stellar.expert/explorer/testnet/tx/082cbd3a7606e3e8ef5a03dc5035c78afb62f3041fe2f81e303194113fe64837) |
 | **Two outside DEX patches** | [Soroswap pair patch](examples/soroswap-pair/pawl-guard-crate.patch), [Phoenix pool patch](examples/phoenix-pool/pawl-guard-crate.patch), [side by side](#the-same-crate-in-two-dexs) |
 | **The token probe,** mainnet and testnet | [In your browser](https://getpawl.vercel.app/#checker), code in [cli/src/probe.ts](cli/src/probe.ts) |
+| **Add it with a coding agent** | Paste `Read https://getpawl.vercel.app/SKILL.md and add Pawl to this repo.` into Claude Code or Cursor. The file: [SKILL.md](web/public/SKILL.md) |
 | **What existed before the event** | [Pre-existing work](#15-pre-existing-work-and-what-was-built-during-full-orbit) |
 
 **No model decides.** The refusal is a fixed rule in Rust, run by Soroban inside the swap: compare the balance before and after, and return an error if they do not match the claim. No AI model, risk score or operator is involved, so the same transfer always gets the same answer.

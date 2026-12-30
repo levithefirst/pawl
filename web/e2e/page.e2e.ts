@@ -668,6 +668,18 @@ test("the mainnet table lists the 50 scanned tokens, filters by kind and text, a
   await page.context().close();
 });
 
+test("/judges puts the attack menu, the refusal, both DEX patches, the probe and the decision rule before the quick start", async () => {
+  const page = await open(390, 844);
+  await page.goto(`${base}judges`, { waitUntil: "domcontentloaded" });
+  const hrefs = await page.$$eval("#shortcuts a", (as) => as.map((a) => a.getAttribute("href")!));
+  assert.equal(hrefs.length, 5);
+  for (const h of hrefs.filter((x) => x.includes("/blob/main/"))) assert.ok(fs.existsSync(path.join(ROOT, h.split("/blob/main/")[1]!)), h);
+  assert.ok(hrefs.some((h) => h.includes("soroswap-pair")) && hrefs.some((h) => h.includes("phoenix-pool")));
+  assert.match((await page.textContent("#decision")) ?? "", /No model decides.*fixed rule in Rust/);
+  assert.equal(await page.evaluate(() => !!(document.getElementById("decision")!.compareDocumentPosition(document.querySelector(".quick")!) & Node.DOCUMENT_POSITION_FOLLOWING)), true);
+  await page.context().close();
+});
+
 test("/judges answers 200 with the quick start, evidence, cost, snippet and limits, and no errors", async () => {
   const cfg = JSON.parse(fs.readFileSync(path.join(DIST, "vercel.json"), "utf8")) as { rewrites: { source: string; destination: string }[] };
   assert.deepEqual(cfg.rewrites, [{ source: "/judges", destination: "/judges.html" }]);
@@ -689,7 +701,7 @@ test("/judges answers 200 with the quick start, evidence, cost, snippet and limi
     assert.match((await page.textContent("#limits")) ?? "", /also lies in balance\(\)/);
     // Every file the evidence table points at exists.
     for (const href of await page.locator('a[href*="/blob/main/"], a[href*="/tree/main/"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")!)))
-      assert.ok(fs.existsSync(path.join(ROOT, href.split("/main/")[1]!)), href);
+      assert.ok(fs.existsSync(path.join(ROOT, href.split("/main/")[1]!.split("#")[0]!)), href);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
     await page.addScriptTag({ content: AXE });
     const serious = await page.evaluate(async () => {

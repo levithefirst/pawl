@@ -4,6 +4,14 @@ Pawl is a 5-line swap guard for Soroban pools and a probe that checks a token
 before you list it. You need no wallet, no login and no install. The same page
 with a live check button: https://getpawl.vercel.app/judges
 
+**Shortcuts:** [the attack menu](https://getpawl.vercel.app/#live), 7 attacks at two pools |
+[the refusal](https://stellar.expert/explorer/testnet/tx/8fefca2f388e4104c9efc4d935428f640230203c81f61bb18eb3ff1028f47b14) on testnet |
+[Soroswap patch](examples/soroswap-pair/pawl-guard-crate.patch) |
+[Phoenix patch](examples/phoenix-pool/pawl-guard-crate.patch) |
+[the token probe](https://getpawl.vercel.app/#checker)
+
+**No model decides.** The refusal is a fixed rule in Rust, run by Soroban inside the swap: compare the balance before and after, and return an error if they do not match the claim. No AI model, risk score or operator is involved, so the same transfer always gets the same answer.
+
 ## Quick start
 
 | Time | Do this | You see |
@@ -64,6 +72,8 @@ the demo attacks. A test fails if this copy differs.
 - The probe is a screen. A token can behave today and lie later.
 - Not audited. My pools are testnet replicas of the bug type, not the Aquarius contracts.
 
-## Built during Full Orbit
+## Pre-existing work, and what was built during Full Orbit
 
-All of this was written during Stellar Hacks: Full Orbit. The first commit is `c881dc00fef096895e1caf9f9194b28dbe1433b5`, 16 Dec 2026 15:18:25 UTC.
+**Pre-existing work:** none of my code. The before and after balance check is a known pattern, and Phoenix, Soroswap core, Stellar Router and the SDKs belong to their authors ([full list](README.md#15-pre-existing-work-and-what-was-built-during-full-orbit)).
+
+Everything else was written during Stellar Hacks: Full Orbit. The first commit is `c881dc00fef096895e1caf9f9194b28dbe1433b5`, 16 Dec 2026 15:18:25 UTC.

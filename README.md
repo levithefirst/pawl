@@ -1,5 +1,9 @@
 # Pawl: a drop-in 5-line swap guard for Soroban pools, and a live token probe
 
+[<img src="docs/demo-thumbnail.jpg" alt="Watch the 1:24 demo: the Dec 6 replay, the unguarded pool drained and the guarded pool refusing 7 of 7" width="720">](https://youtu.be/oacKpkmBTpM)
+
+**[Watch the 1:24 demo](https://youtu.be/oacKpkmBTpM)** or [try it live](https://getpawl.vercel.app), no wallet needed.
+
 Two tools that stop Aquarius-style phantom deposit drains:
 
 - **`pawl_guard`**, a small crate a pool calls in 5 lines. It reads the pool's
@@ -20,6 +24,30 @@ Two tools that stop Aquarius-style phantom deposit drains:
 **What I do not claim:** a coin that also lies inside its own balance() call can fool the check. Section 10.  
 **Not an existing build:** Pawl cancels the swap inside the pool, in the same transaction. It does not move funds out afterwards like Emporia, an autonomous circuit breaker that exits a holder's position.
 
+## Start here
+
+| See | Where |
+|---|---|
+| **The attack menu:** 7 attacks, each sent to an unguarded and a guarded pool | [Replay on the page](https://getpawl.vercel.app/#live), the list with results in [section 3](#3-what-pawl-does) |
+| **The refusal moment:** same lie, two outcomes | Attack 1 [paid by the unguarded pool](https://stellar.expert/explorer/testnet/tx/f1116ada29aa8135b35550dda799c0d777d549f547c8891ae7c77f215e1d3924), [refused by the guarded one](https://stellar.expert/explorer/testnet/tx/8fefca2f388e4104c9efc4d935428f640230203c81f61bb18eb3ff1028f47b14). The 6 Dec method, [refused with #103](https://stellar.expert/explorer/testnet/tx/082cbd3a7606e3e8ef5a03dc5035c78afb62f3041fe2f81e303194113fe64837) |
+| **Two outside DEX patches** | [Soroswap pair patch](examples/soroswap-pair/pawl-guard-crate.patch), [Phoenix pool patch](examples/phoenix-pool/pawl-guard-crate.patch), [side by side](#the-same-crate-in-two-dexs) |
+| **The token probe,** mainnet and testnet | [In your browser](https://getpawl.vercel.app/#checker), code in [cli/src/probe.ts](cli/src/probe.ts) |
+| **What existed before the event** | [Pre-existing work](#15-pre-existing-work-and-what-was-built-during-full-orbit) |
+
+**No model decides.** The refusal is a fixed rule in Rust, run by Soroban inside the swap: compare the balance before and after, and return an error if they do not match the claim. No AI model, risk score or operator is involved, so the same transfer always gets the same answer.
+The code: [crates/pawl_guard/src/lib.rs](crates/pawl_guard/src/lib.rs), 138 lines.
+
+## Evidence by criterion
+
+| Criterion | Weight | Evidence |
+|---|---|---|
+| Working product | 30% | [Live demo](https://getpawl.vercel.app/), [token probe](https://getpawl.vercel.app/#checker), [180-transaction Horizon check](https://getpawl.vercel.app/judges).<br>Recorded run: [data/replay-results.json](data/replay-results.json).<br>`npm run replay -- --verify` ends with `VERIFY OK (180/180)` |
+| Innovation | 25% | The check runs inside the swap, in the same transaction: [crates/pawl_guard/src/lib.rs](crates/pawl_guard/src/lib.rs), negative transfer [refused on testnet](https://stellar.expert/explorer/testnet/tx/082cbd3a7606e3e8ef5a03dc5035c78afb62f3041fe2f81e303194113fe64837).<br>The probe needs no contract of mine on mainnet: [cli/src/probe.ts](cli/src/probe.ts).<br>`cargo test -p attack_tests` |
+| Market fit | 25% | Six Aquarius pools lost about $119.6K this way ([section 2](#2-what-happened-on-6-dec)).<br>Patched into two outside DEXs: `examples/soroswap-pair/run.sh`, `examples/phoenix-pool/run.sh`.<br>50 mainnet tokens probed: [data/pawl-check-mainnet.json](data/pawl-check-mainnet.json).<br>[CI listing gate](.github/workflows/pawl-check-template.yml). No pool team has adopted it yet |
+| Code quality | 20% | Seeded fuzz test of 400 lying tokens: [guard_fuzz.rs](crates/attack_tests/tests/guard_fuzz.rs).<br>[Browser tests](web/e2e/page.e2e.ts) and [CI](.github/workflows/ci.yml) on every push, with a WASM rebuild check and both DEX patches.<br>`cargo test --workspace && npm test` |
+
+The same table, with a timed walk through: [JUDGES.md](JUDGES.md).
+
 ## Proof on chain
 
 Every number in this repository comes from a real run. The transactions are all
@@ -27,7 +55,7 @@ on Stellar testnet. Mainnet is only read.
 
 - **180 transactions** are recorded in `data/*.json`, and `npm run replay --
   --verify` reads every one of them back from Horizon testnet. Last checked on
-  24 Dec 2026: 180 of 180 found. 143 succeeded and 37 failed on chain by
+  30 Dec 2026: 180 of 180 found. 143 succeeded and 37 failed on chain by
   design: those 37 are refused swaps (7 in the Proof Line, 10 in the Phoenix
   outside proof and 20 under the 10% spread cap), where the contract error rolls
   the whole swap back.
@@ -44,6 +72,11 @@ on Stellar testnet. Mainnet is only read.
   code 1 if a transaction is missing or does not match its record. Or press
   Verify live on Horizon on https://getpawl.vercel.app/judges and your own
   browser does the same lookup. In the terminal, add `--save` to update `data/replay-verify.json`.
+
+- Testnet archives idle contracts. The four Phoenix pool copies had lapsed by
+  30 Dec 2026, so I [restored](https://stellar.expert/explorer/testnet/tx/b7c0cb686b9f41db6e20fdbe112f5ee8498d5657650bfe82a1354deb2ad4026e)
+  and [extended](https://stellar.expert/explorer/testnet/tx/707434b2a15cf21802ed147022d5069971731949ea5af0a3c0a9eee7b6b45b30)
+  them. Those two transactions are upkeep and are not in the 180.
 
 ## Threat model and limits
 
@@ -658,9 +691,23 @@ Every command is in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 The page uses Geist and JetBrains Mono, self hosted (SIL Open Font License).
 
-## 15. Built during Full Orbit
+## 15. Pre-existing work, and what was built during Full Orbit
 
-All of this was written during Stellar Hacks: Full Orbit. The first commit is
+**Before the event:** none of the code in this repository. These things existed
+and are not mine:
+
+| Pre-existing | Whose | How Pawl uses it |
+|---|---|---|
+| Comparing a balance before and after a transfer | A known pattern on other chains; Soroswap's pair already prices from its own balance | The starting idea for the guard |
+| Phoenix pool contracts, commit `aa9bfc0` | Phoenix, GPL-3.0 | Cloned by `run.sh` and patched in `examples/phoenix-pool` |
+| Soroswap core, commit `2adfed2` | Soroswap, Apache-2.0 | Cloned by `run.sh` and patched in `examples/soroswap-pair` |
+| Stellar Router v0 on mainnet | Creit Tech | `pawl-check` simulates its mainnet probes through it |
+| soroban-sdk, @stellar/stellar-sdk, Vite, Playwright, axe-core, Geist, JetBrains Mono | Their authors | Dependencies, test tools and fonts (section 14) |
+
+**During Stellar Hacks: Full Orbit:** everything else. That is the `pawl_guard`
+crate, the test coin and the two replica pools, the 7 attacks and their testnet
+runs, `pawl-check` with the mainnet scan and the CI gate, both DEX patches with
+their tests, the web page and these docs. The first commit is
 `c881dc00fef096895e1caf9f9194b28dbe1433b5`, 16 Dec 2026 15:18:25 UTC
 ("Scaffold Cargo workspace and add checked constant product math crate").
 
